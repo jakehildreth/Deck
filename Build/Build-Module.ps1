@@ -5,7 +5,11 @@
     [string]$Prerelease,
     [switch]$PublishToPSGallery,
     [string]$PSGalleryAPIPath,
-    [string]$PSGalleryAPIKey
+    [string]$PSGalleryAPIKey,
+    # When present, creates a GitHub release and attaches the artefact as a zip asset.
+    [switch]$PublishToGitHub,
+    # GitHub token for creating releases. Used in CI via a secret environment variable.
+    [string]$GitHubAPIKey
 )
 
 # The VS Code PowerShell Extension pre-loads PSScriptAnalyzer into the host
@@ -23,6 +27,8 @@ if ($Host.Name -eq 'Visual Studio Code Host' -or
     if ($PublishToPSGallery) { $passThrough += '-PublishToPSGallery' }
     if ($PSGalleryAPIPath) { $passThrough += '-PSGalleryAPIPath'; $passThrough += $PSGalleryAPIPath }
     if ($PSGalleryAPIKey) { $passThrough += '-PSGalleryAPIKey'; $passThrough += $PSGalleryAPIKey }
+    if ($PublishToGitHub) { $passThrough += '-PublishToGitHub' }
+    if ($GitHubAPIKey) { $passThrough += '-GitHubAPIKey'; $passThrough += $GitHubAPIKey }
     & pwsh @passThrough
     exit $LASTEXITCODE
 }
@@ -157,4 +163,14 @@ if ($PublishToPSGallery) {
     } else {
         Write-Error "PublishToPSGallery specified but neither PSGalleryAPIKey nor PSGalleryAPIPath provided."
     }
+}
+
+if ($PublishToGitHub) {
+    . (Join-Path $PSScriptRoot 'Invoke-DeckGitHubRelease.ps1')
+    $releaseParams = @{
+        ArtefactRoot = $artefactPath
+        Prerelease   = $Prerelease
+    }
+    if ($GitHubAPIKey) { $releaseParams['GitHubAPIKey'] = $GitHubAPIKey }
+    Invoke-DeckGitHubRelease @releaseParams -ErrorAction Stop
 }

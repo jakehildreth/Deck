@@ -21,3 +21,9 @@ testResults.xml
 
 # macOS
 .DS_Store
+
+# Local-only fonts (not shipped)
+Fonts/Dust 7.flf
+Fonts/Dust 7 Clean.flf
+Fonts/Jewel 6.flf
+Fonts/Empire 7.flf
