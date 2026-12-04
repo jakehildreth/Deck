@@ -44,12 +44,17 @@ Describe 'Invoke-DeckGitHubRelease' {
             }
         }
 
-        It 'Should mark the release as prerelease with the tag appended' {
+        It 'Should mark the release as prerelease' {
             Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -Prerelease 'pre' -GitHubSha 'abc123'
             Should -Invoke Invoke-RestMethod -ParameterFilter {
-                $Method -eq 'Post' -and
-                ($Body | ConvertFrom-Json).prerelease -eq $true -and
-                ($Body | ConvertFrom-Json).tag_name -eq '2026.12.41234-pre'
+                $Method -eq 'Post' -and ($Body | ConvertFrom-Json).prerelease -eq $true
+            } -Exactly 1 -Scope It
+        }
+
+        It 'Should append the prerelease tag to the version' {
+            Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -Prerelease 'pre' -GitHubSha 'abc123'
+            Should -Invoke Invoke-RestMethod -ParameterFilter {
+                $Method -eq 'Post' -and ($Body | ConvertFrom-Json).tag_name -eq '2026.12.41234-pre'
             } -Exactly 1 -Scope It
         }
 
