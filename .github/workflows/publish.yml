@@ -6,6 +6,7 @@ on:
       - 'Public/**'
       - 'Private/**'
       - 'Build/**'
+      - 'Tests/**'
       - 'Deck.psm1'
       - 'Deck.psd1'
       - 'LICENSE'
