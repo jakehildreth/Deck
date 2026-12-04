@@ -1,0 +1,198 @@
+BeforeAll {
+    . "$PSScriptRoot\..\Build\Invoke-DeckGitHubRelease.ps1"
+
+    function New-FakeArtefactRoot {
+        param([string]$Root)
+        $null = New-Item -ItemType Directory -Path $Root -Force
+        Set-Content -Path (Join-Path $Root 'Deck.psd1') -Value "@{ ModuleVersion = '2026.12.41234' }"
+    }
+}
+
+Describe 'Invoke-DeckGitHubRelease' {
+
+    Context 'When creating a true release' {
+        BeforeAll {
+            $artefactRoot = 'TestDrive:\root-true-release'
+            New-FakeArtefactRoot -Root $artefactRoot
+            Mock Compress-Archive {}
+            Mock Invoke-WebRequest {
+                [PSCustomObject]@{ Content = '[]'; Headers = @{} }
+            }
+            Mock Invoke-RestMethod {
+                [PSCustomObject]@{
+                    upload_url = 'https://uploads.github.com/repos/jakehildreth/Deck/releases/1/assets{?name,label}'
+                }
+            }
+        }
+
+        It 'Should create a release via POST to the GitHub API' {
+            Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -GitHubSha 'abc123'
+            Should -Invoke Invoke-RestMethod -ParameterFilter {
+                $Method -eq 'Post' -and $Uri -eq 'https://api.github.com/repos/jakehildreth/Deck/releases'
+            } -Exactly 1
+        }
+    }
+    Context 'When creating a prerelease' {
+        BeforeAll {
+            $artefactRoot = 'TestDrive:\root-prerelease'
+            New-FakeArtefactRoot -Root $artefactRoot
+            Mock Compress-Archive {}
+            Mock Invoke-RestMethod {
+                [PSCustomObject]@{
+                    upload_url = 'https://uploads.github.com/repos/jakehildreth/Deck/releases/1/assets{?name,label}'
+                }
+            }
+        }
+
+        It 'Should mark the release as prerelease with the tag appended' {
+            Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -Prerelease 'pre' -GitHubSha 'abc123'
+            Should -Invoke Invoke-RestMethod -ParameterFilter {
+                $Method -eq 'Post' -and
+                ($Body | ConvertFrom-Json).prerelease -eq $true -and
+                ($Body | ConvertFrom-Json).tag_name -eq '2026.12.41234-pre'
+            } -Exactly 1 -Scope It
+        }
+
+        It 'Should not issue any GET or DELETE (no cleanup on prereleases)' {
+            Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -Prerelease 'pre' -GitHubSha 'abc123'
+            Should -Invoke Invoke-RestMethod -ParameterFilter { $Method -eq 'Get' } -Exactly 0 -Scope It
+            Should -Invoke Invoke-RestMethod -ParameterFilter { $Method -eq 'Delete' } -Exactly 0 -Scope It
+        }
+    }
+
+    Context 'When a true release deletes accumulated prereleases' {
+        BeforeAll {
+            $artefactRoot = 'TestDrive:\root-cleanup'
+            New-FakeArtefactRoot -Root $artefactRoot
+            Mock Compress-Archive {}
+            Mock Invoke-WebRequest {
+                [PSCustomObject]@{
+                    Content = '[
+                        {"id":11,"tag_name":"2026.12.11000-pre","prerelease":true},
+                        {"id":10,"tag_name":"2026.11.301200","prerelease":false},
+                        {"id":9,"tag_name":"2026.11.290900-pre","prerelease":true}
+                    ]'
+                    Headers = @{}
+                }
+            }
+            Mock Invoke-RestMethod {
+                [PSCustomObject]@{
+                    upload_url = 'https://uploads.github.com/repos/jakehildreth/Deck/releases/1/assets{?name,label}'
+                }
+            }
+        }
+
+        It 'Should delete each prerelease and its git tag' {
+            Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -GitHubSha 'abc123'
+            Should -Invoke Invoke-RestMethod -ParameterFilter {
+                $Method -eq 'Delete' -and $Uri -eq 'https://api.github.com/repos/jakehildreth/Deck/releases/11'
+            } -Exactly 1 -Scope It
+            Should -Invoke Invoke-RestMethod -ParameterFilter {
+                $Method -eq 'Delete' -and $Uri -eq 'https://api.github.com/repos/jakehildreth/Deck/git/refs/tags/2026.12.11000-pre'
+            } -Exactly 1 -Scope It
+            Should -Invoke Invoke-RestMethod -ParameterFilter {
+                $Method -eq 'Delete' -and $Uri -eq 'https://api.github.com/repos/jakehildreth/Deck/releases/9'
+            } -Exactly 1 -Scope It
+            Should -Invoke Invoke-RestMethod -ParameterFilter {
+                $Method -eq 'Delete' -and $Uri -eq 'https://api.github.com/repos/jakehildreth/Deck/git/refs/tags/2026.11.290900-pre'
+            } -Exactly 1 -Scope It
+        }
+
+        It 'Should not delete the non-prerelease' {
+            Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -GitHubSha 'abc123'
+            Should -Invoke Invoke-RestMethod -ParameterFilter {
+                $Method -eq 'Delete' -and $Uri -like '*releases/10*'
+            } -Exactly 0 -Scope It
+            Should -Invoke Invoke-RestMethod -ParameterFilter {
+                $Method -eq 'Delete' -and $Uri -like '*tags/2026.11.301200*'
+            } -Exactly 0 -Scope It
+        }
+    }
+
+    Context 'When the releases list spans multiple pages' {
+        BeforeAll {
+            $artefactRoot = 'TestDrive:\root-paged'
+            New-FakeArtefactRoot -Root $artefactRoot
+            Mock Compress-Archive {}
+            $script:pageTwoUri = 'https://api.github.com/repos/jakehildreth/Deck/releases?per_page=100&page=2'
+            Mock Invoke-WebRequest {
+                if ($Uri -notlike '*page=2*') {
+                    [PSCustomObject]@{
+                        Content = '[{"id":11,"tag_name":"t1-pre","prerelease":true}]'
+                        Headers = @{ Link = "<$script:pageTwoUri>; rel=`"next`"" }
+                    }
+                } else {
+                    [PSCustomObject]@{
+                        Content = '[{"id":12,"tag_name":"t2-pre","prerelease":true}]'
+                        Headers = @{}
+                    }
+                }
+            }
+            Mock Invoke-RestMethod {
+                [PSCustomObject]@{
+                    upload_url = 'https://uploads.github.com/repos/jakehildreth/Deck/releases/1/assets{?name,label}'
+                }
+            }
+        }
+
+        It 'Should follow the Link header and delete prereleases from both pages' {
+            Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -GitHubSha 'abc123'
+            Should -Invoke Invoke-WebRequest -ParameterFilter {
+                $Uri -eq $script:pageTwoUri
+            } -Exactly 1 -Scope It
+            Should -Invoke Invoke-RestMethod -ParameterFilter {
+                $Method -eq 'Delete' -and $Uri -like '*releases/12'
+            } -Exactly 1 -Scope It
+        }
+    }
+
+    Context 'When no token is provided' {
+        BeforeAll {
+            $artefactRoot = 'TestDrive:\root-no-token'
+            New-FakeArtefactRoot -Root $artefactRoot
+            Mock Compress-Archive {}
+            Mock Invoke-RestMethod {}
+        }
+
+        It 'Should write an error and make no REST calls' {
+            { Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubSha 'abc123' -ErrorAction Stop } |
+                Should -Throw '*Neither -GitHubAPIKey nor -GitHubAPIPath was provided.*'
+            Should -Invoke Invoke-RestMethod -Exactly 0 -Scope It
+        }
+    }
+
+    Context 'When no commit SHA is available' {
+        BeforeAll {
+            $artefactRoot = 'TestDrive:\root-no-sha'
+            New-FakeArtefactRoot -Root $artefactRoot
+            Mock Compress-Archive {}
+            Mock Invoke-RestMethod {}
+        }
+
+        It 'Should write an error and make no REST calls' {
+            { Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -GitHubSha '' -ErrorAction Stop } |
+                Should -Throw '*GitHub releases must be created from GitHub Actions.*'
+            Should -Invoke Invoke-RestMethod -Exactly 0 -Scope It
+        }
+    }
+
+    Context 'When the GitHub API call fails' {
+        BeforeAll {
+            $artefactRoot = 'TestDrive:\root-api-fail'
+            New-FakeArtefactRoot -Root $artefactRoot
+            Mock Compress-Archive {}
+            Mock Invoke-WebRequest {
+                [PSCustomObject]@{ Content = '[]'; Headers = @{} }
+            }
+            Mock Invoke-RestMethod {
+                throw 'API rate limit exceeded'
+            }
+            Mock Write-Host {}
+        }
+
+        It 'Should surface the failure as an error' {
+            { Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -GitHubSha 'abc123' -ErrorAction Stop } |
+                Should -Throw '*API rate limit exceeded*'
+        }
+    }
+}

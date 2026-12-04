@@ -12,6 +12,10 @@ on:
       - '.github/workflows/publish.yml'
   workflow_dispatch:  # Allow manual trigger
 
+
+permissions:
+  contents: write
+
 jobs:
   build-and-publish:
     runs-on: ubuntu-latest
@@ -50,9 +54,10 @@ jobs:
       shell: pwsh
       env:
         PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         Write-Host "Building and publishing Deck (release)..." -ForegroundColor Cyan
-        ./Build/Build-Module.ps1 -PublishToPSGallery -PSGalleryAPIKey $env:PSGALLERY_API_KEY
+        ./Build/Build-Module.ps1 -PublishToPSGallery -PSGalleryAPIKey $env:PSGALLERY_API_KEY -PublishToGitHub -GitHubAPIKey $env:GITHUB_TOKEN
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         Write-Host "Published successfully" -ForegroundColor Green
 
@@ -61,9 +66,10 @@ jobs:
       shell: pwsh
       env:
         PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         Write-Host "Building and publishing Deck (prerelease)..." -ForegroundColor Cyan
-        ./Build/Build-Module.ps1 -PublishToPSGallery -PSGalleryAPIKey $env:PSGALLERY_API_KEY -Prerelease 'pre'
+        ./Build/Build-Module.ps1 -PublishToPSGallery -PSGalleryAPIKey $env:PSGALLERY_API_KEY -PublishToGitHub -GitHubAPIKey $env:GITHUB_TOKEN -Prerelease 'pre'
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         Write-Host "Published successfully" -ForegroundColor Green
 
