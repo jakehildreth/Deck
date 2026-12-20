@@ -16,6 +16,23 @@ function New-PresenterNavigationState {
         PSCustomObject containing absolute presenter navigation state.
     .EXAMPLE
         New-PresenterNavigationState -ProgressiveBulletCounts @(2, 0) -AutoAdvanceMilliseconds @(1000, 0) -Now ([DateTimeOffset]::UtcNow)
+
+        Creates state for two slides and enables a one-second delay on the first slide.
+    .EXAMPLE
+        New-PresenterNavigationState -ProgressiveBulletCounts @(2, 3) -AutoAdvanceMilliseconds @(0, 500) -StartSlide 2 -Now ([DateTimeOffset]::UtcNow)
+
+        Starts on the second slide with every progressive bullet hidden.
+    .EXAMPLE
+        New-PresenterNavigationState -ProgressiveBulletCounts @(1, 1) -AutoAdvanceMilliseconds @(0, 0) -StartSlide 0 -Now ([DateTimeOffset]::UtcNow)
+
+        Uses the existing zero-reset behavior to select the first slide.
+    .EXAMPLE
+        New-PresenterNavigationState -ProgressiveBulletCounts @(0) -AutoAdvanceMilliseconds @(0) -Now ([DateTimeOffset]::UtcNow)
+
+        Creates one slide with auto-advance disabled.
+    .NOTES
+        SlideIndex is zero-based, while StartSlide is one-based. Revision starts at zero.
+        The caller supplies Now so tests and presentation loops control time explicitly.
     #>
     [CmdletBinding()]
     [OutputType([PSCustomObject])]
@@ -35,10 +52,24 @@ function New-PresenterNavigationState {
     )
 
     if ($AutoAdvanceMilliseconds.Count -ne $ProgressiveBulletCounts.Count) {
-        throw [ArgumentException]::new('AutoAdvanceMilliseconds must contain one delay per slide.')
+        $exception = [ArgumentException]::new('AutoAdvanceMilliseconds must contain one delay per slide.')
+        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+            $exception,
+            'AutoAdvanceDelayCountMismatch',
+            [System.Management.Automation.ErrorCategory]::InvalidArgument,
+            $AutoAdvanceMilliseconds
+        )
+        $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
     if ($StartSlide -gt $ProgressiveBulletCounts.Count) {
-        throw [ArgumentOutOfRangeException]::new('StartSlide', $StartSlide, "The presentation has $($ProgressiveBulletCounts.Count) slide(s).")
+        $exception = [ArgumentOutOfRangeException]::new('StartSlide', $StartSlide, "The presentation has $($ProgressiveBulletCounts.Count) slide(s).")
+        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+            $exception,
+            'StartSlideOutOfRange',
+            [System.Management.Automation.ErrorCategory]::InvalidArgument,
+            $StartSlide
+        )
+        $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
 
     $slideIndex = if ($StartSlide -gt 0) { $StartSlide - 1 } else { 0 }

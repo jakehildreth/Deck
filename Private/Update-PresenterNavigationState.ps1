@@ -18,6 +18,24 @@ function Update-PresenterNavigationState {
         PSCustomObject containing the next absolute presenter navigation state.
     .EXAMPLE
         Update-PresenterNavigationState -State $state -Action Next -ProgressiveBulletCounts @(2, 0) -AutoAdvanceMilliseconds @(1000, 0) -Now ([DateTimeOffset]::UtcNow)
+
+        Reveals one progressive bullet or advances to the next slide.
+    .EXAMPLE
+        Update-PresenterNavigationState -State $state -Action Previous -ProgressiveBulletCounts @(2, 0) -AutoAdvanceMilliseconds @(1000, 0) -Now ([DateTimeOffset]::UtcNow)
+
+        Hides one revealed bullet or enters the previous slide with all bullets revealed.
+    .EXAMPLE
+        Update-PresenterNavigationState -State $state -Action Help -ProgressiveBulletCounts @(2, 0) -AutoAdvanceMilliseconds @(1000, 0) -Now ([DateTimeOffset]::UtcNow)
+
+        Enters presenter-only help and pauses auto-advance without changing the revision.
+    .EXAMPLE
+        Update-PresenterNavigationState -State $state -Action None -ProgressiveBulletCounts @(2, 0) -AutoAdvanceMilliseconds @(1000, 0) -Now ([DateTimeOffset]::UtcNow)
+
+        Polls the explicit deadline and reduces an expired timer through the Next action.
+    .NOTES
+        Actual slide and bullet changes increment Revision exactly once. Help, notes scrolling,
+        resize, connection status, End of Deck, and exit do not increment Revision.
+        The function is synchronous and never waits for an audience acknowledgement.
     #>
     [CmdletBinding()]
     [OutputType([PSCustomObject])]
@@ -48,6 +66,8 @@ function Update-PresenterNavigationState {
         $next.View = 'Slide'
         if ($State.AutoAdvanceRemainingMilliseconds -gt 0) {
             $next.AutoAdvanceDueAt = $Now.AddMilliseconds($State.AutoAdvanceRemainingMilliseconds)
+        } elseif ($AutoAdvanceMilliseconds[$State.SlideIndex] -gt 0) {
+            $next.AutoAdvanceDueAt = $Now
         }
         $next.AutoAdvanceRemainingMilliseconds = 0.0
         return $next

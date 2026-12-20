@@ -1,11 +1,11 @@
 BeforeAll {
     . "$PSScriptRoot/../Private/New-PresenterNavigationState.ps1"
     . "$PSScriptRoot/../Private/Update-PresenterNavigationState.ps1"
+    $script:now = [DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
 }
 
 Describe 'Presenter navigation state' {
     It 'Starts at the requested slide with absolute zero bullet counts and notes at the top' {
-        $now = [DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
 
         $state = New-PresenterNavigationState -ProgressiveBulletCounts @(2, 3, 0) -AutoAdvanceMilliseconds @(0, 0, 0) -StartSlide 2 -Now $now
 
@@ -17,7 +17,6 @@ Describe 'Presenter navigation state' {
     }
 
     It 'Reveals one progressive bullet and increments the revision without scrolling notes' {
-        $now = [DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
         $state = New-PresenterNavigationState -ProgressiveBulletCounts @(2, 0) -AutoAdvanceMilliseconds @(0, 0) -Now $now
         $state.NotesOffset = 4
 
@@ -30,7 +29,6 @@ Describe 'Presenter navigation state' {
     }
 
     It 'Advances to an absolute slide with zero bullets and notes at the top' {
-        $now = [DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
         $state = New-PresenterNavigationState -ProgressiveBulletCounts @(2, 3) -AutoAdvanceMilliseconds @(0, 0) -Now $now
         $state.VisibleBullets = [int[]]@(2, 3)
         $state.NotesOffset = 4
@@ -44,7 +42,6 @@ Describe 'Presenter navigation state' {
     }
 
     It 'Hides one revealed bullet before moving to the previous slide' {
-        $now = [DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
         $state = New-PresenterNavigationState -ProgressiveBulletCounts @(2, 3) -AutoAdvanceMilliseconds @(0, 0) -StartSlide 2 -Now $now
         $state.VisibleBullets = [int[]]@(0, 2)
         $state.NotesOffset = 3
@@ -58,7 +55,6 @@ Describe 'Presenter navigation state' {
     }
 
     It 'Enters the previous slide with all bullets revealed and notes at the top' {
-        $now = [DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
         $state = New-PresenterNavigationState -ProgressiveBulletCounts @(2, 3) -AutoAdvanceMilliseconds @(0, 0) -StartSlide 2 -Now $now
         $state.VisibleBullets = [int[]]@(1, 0)
         $state.NotesOffset = 3
@@ -72,7 +68,6 @@ Describe 'Presenter navigation state' {
     }
 
     It 'Pauses auto-advance for presenter-only help and returns on any key without a revision' {
-        $now = [DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
         $state = New-PresenterNavigationState -ProgressiveBulletCounts @(2) -AutoAdvanceMilliseconds @(1000) -Now $now
         $state.NotesOffset = 6
         $state.Revision = 7
@@ -92,7 +87,6 @@ Describe 'Presenter navigation state' {
     }
 
     It 'Shows presenter-only End of Deck without changing the final absolute slide or revision' {
-        $now = [DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
         $state = New-PresenterNavigationState -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now
         $state.VisibleBullets = [int[]]@(1)
         $state.NotesOffset = 6
@@ -116,7 +110,6 @@ Describe 'Presenter navigation state' {
     }
 
     It 'Uses the same Next reduction when the controllable auto-advance deadline expires' {
-        $now = [DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
         $state = New-PresenterNavigationState -ProgressiveBulletCounts @(1, 0) -AutoAdvanceMilliseconds @(1000, 500) -Now $now
 
         $early = Update-PresenterNavigationState -State $state -Action None -ProgressiveBulletCounts @(1, 0) -AutoAdvanceMilliseconds @(1000, 500) -Now $now.AddMilliseconds(999)
@@ -140,7 +133,6 @@ Describe 'Presenter navigation state' {
         @{ Action = 'Resize' }
         @{ Action = 'ConnectionStatus' }
     ) {
-        $now = [DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
         $state = New-PresenterNavigationState -ProgressiveBulletCounts @(2) -AutoAdvanceMilliseconds @(1000) -Now $now
         $state.VisibleBullets = [int[]]@(1)
         $state.NotesOffset = 5
@@ -156,7 +148,6 @@ Describe 'Presenter navigation state' {
     }
 
     It 'Marks local exit without an absolute navigation revision' {
-        $now = [DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
         $state = New-PresenterNavigationState -ProgressiveBulletCounts @(2) -AutoAdvanceMilliseconds @(1000) -Now $now
         $state.Revision = 3
 
@@ -170,7 +161,6 @@ Describe 'Presenter navigation state' {
     }
 
     It 'Keeps End of Deck displayed for input other than Previous or Exit' {
-        $now = [DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
         $state = New-PresenterNavigationState -ProgressiveBulletCounts @(0) -AutoAdvanceMilliseconds @(1000) -Now $now
         $state.View = 'End'
         $state.Revision = 3
@@ -185,7 +175,6 @@ Describe 'Presenter navigation state' {
     }
 
     It 'Does not increment the revision when Previous cannot change the initial state' {
-        $now = [DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
         $state = New-PresenterNavigationState -ProgressiveBulletCounts @(2) -AutoAdvanceMilliseconds @(1000) -Now $now
 
         $result = Update-PresenterNavigationState -State $state -Action Previous -ProgressiveBulletCounts @(2) -AutoAdvanceMilliseconds @(1000) -Now $now.AddMilliseconds(100)
@@ -194,5 +183,21 @@ Describe 'Presenter navigation state' {
         $result.VisibleBullets | Should -Be @(0)
         $result.Revision | Should -Be 0
         $result.AutoAdvanceDueAt | Should -Be $now.AddMilliseconds(1000)
+    }
+
+    It 'Restores an immediately due timer after Help with <Description>' -ForEach @(
+        @{ Description = 'zero remaining'; HelpAt = 1000 }
+        @{ Description = 'an overdue timer'; HelpAt = 1500 }
+    ) {
+        $state = New-PresenterNavigationState -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now
+
+        $help = Update-PresenterNavigationState -State $state -Action Help -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now.AddMilliseconds($HelpAt)
+        $returned = Update-PresenterNavigationState -State $help -Action None -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now.AddMilliseconds(2000)
+        $advanced = Update-PresenterNavigationState -State $returned -Action None -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now.AddMilliseconds(2000)
+
+        $help.AutoAdvanceRemainingMilliseconds | Should -Be 0
+        $returned.AutoAdvanceDueAt | Should -Be $now.AddMilliseconds(2000)
+        $advanced.VisibleBullets | Should -Be @(1)
+        $advanced.Revision | Should -Be 1
     }
 }
