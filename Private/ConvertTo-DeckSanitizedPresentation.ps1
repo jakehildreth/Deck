@@ -15,6 +15,20 @@ function ConvertTo-DeckSanitizedPresentation {
 
         Creates an audience-safe presentation while retaining notes in $presentation.
 
+    .EXAMPLE
+        $json = $sanitized | ConvertTo-Json -Depth 10
+
+        Serializes the sanitized presentation for transport without speaker notes.
+
+    .EXAMPLE
+        $presentation = ConvertFrom-DeckMarkdown -Path './slides.md'
+        Set-Location $HOME
+        $sanitized = ConvertTo-DeckSanitizedPresentation -Presentation $presentation
+        $sanitized.Slides[0].SourceFile
+
+        Shows that the absolute source metadata captured during parsing remains correct
+        after the session location changes.
+
     .OUTPUTS
         PSCustomObject
 

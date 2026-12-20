@@ -506,6 +506,37 @@ Visible content.
             $result.Slides[0].Content | Should -Match 'Audience text\. -->'
         }
 
+        It 'Should keep <Delimiter> lines inside notes in one slide' -ForEach @(
+            @{ Delimiter = '---' }
+            @{ Delimiter = '***' }
+            @{ Delimiter = '___' }
+        ) {
+            $testFile = Join-Path $script:testDir "speaker-notes-delimiter-$Delimiter.md"
+            $content = @"
+# Test Slide
+
+<!-- [NOTES] Before delimiter. -->
+<!-- [NOTES]
+Delimiter follows.
+$Delimiter
+Delimiter complete.
+-->
+Visible content.
+
+---
+
+# Next Slide
+"@
+            Set-Content -Path $testFile -Value $content
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile
+
+            $result.Slides | Should -HaveCount 2
+            ($result.Slides[0].Notes -replace "\r\n", "`n") | Should -Be "Before delimiter.`n`nDelimiter follows.`n$Delimiter`nDelimiter complete."
+            $result.Slides[0].Content | Should -Match 'Visible content\.'
+            $result.Slides[0].Content | Should -Not -Match 'Before delimiter|Delimiter follows|Delimiter complete'
+        }
+
         It 'Should leave notes-looking comments inside triple-backtick fences untouched' {
             $testFile = Join-Path $script:testDir 'speaker-notes-fences.md'
             $content = @'
@@ -527,6 +558,28 @@ Visible content.
 
             $result.Slides[0].Notes | Should -Be 'Presenter-only note.'
             $result.Slides[0].Content | Should -Match '<!-- \[NOTES\] Audience code example\. -->'
+            $result.Slides[0].Content | Should -Not -Match 'Presenter-only note\.'
+        }
+
+        It 'Should leave notes-looking comments inside inline code spans untouched' {
+            $testFile = Join-Path $script:testDir 'speaker-notes-inline-code.md'
+            $content = @'
+# Test Slide
+
+`<!-- [NOTES] Inline audience example. -->`
+
+<!-- [NOTES] Presenter-only note. -->
+
+---
+
+# Next Slide
+'@
+            Set-Content -Path $testFile -Value $content
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile
+
+            $result.Slides[0].Notes | Should -Be 'Presenter-only note.'
+            $result.Slides[0].Content | Should -Match '`<!-- \[NOTES\] Inline audience example\. -->`'
             $result.Slides[0].Content | Should -Not -Match 'Presenter-only note\.'
         }
 

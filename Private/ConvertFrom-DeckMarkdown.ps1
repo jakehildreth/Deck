@@ -125,8 +125,11 @@ function ConvertFrom-DeckMarkdown {
 
     process {
         try {
+            # Capture the resolution base before any caller can change session location.
+            $sourcePath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+
             # Read the entire file
-            $content = Get-Content -Path $Path -Raw
+            $content = Get-Content -Path $sourcePath -Raw
             
             # Extract YAML frontmatter
             $settings = $defaultSettings.Clone()
@@ -219,8 +222,38 @@ function ConvertFrom-DeckMarkdown {
                 $protectedContent = $protectedContent.Replace($match.Value, $placeholder)
                 $codeBlockIndex++
             }
+
+            # Protect inline code before notes extraction so comments in code stay audience content.
+            $inlineCodePattern = '`([^`]+)`'
+            $inlineCodeBlocks = [ordered]@{}
+            $inlineCodeIndex = 0
+            while ($true) {
+                $inlineCodeMatch = [regex]::Match($protectedContent, $inlineCodePattern)
+                if (-not $inlineCodeMatch.Success) {
+                    break
+                }
+                $placeholder = "___INLINECODE_${inlineCodeIndex}___"
+                $inlineCodeBlocks[$placeholder] = $inlineCodeMatch.Value
+                $protectedContent = $protectedContent.Remove($inlineCodeMatch.Index, $inlineCodeMatch.Length).Insert($inlineCodeMatch.Index, $placeholder)
+                $inlineCodeIndex++
+            }
+
+            # Protect notes before splitting so delimiter lines inside notes stay in one slide.
+            $notesPattern = '(?is)<!--\s*\[NOTES\](.*?)-->'
+            $notesBlocks = [ordered]@{}
+            $notesIndex = 0
+            while ($true) {
+                $notesMatch = [regex]::Match($protectedContent, $notesPattern)
+                if (-not $notesMatch.Success) {
+                    break
+                }
+                $placeholder = "___SPEAKERNOTES_${notesIndex}___"
+                $notesBlocks[$placeholder] = $notesMatch.Groups[1].Value.Trim()
+                $protectedContent = $protectedContent.Remove($notesMatch.Index, $notesMatch.Length).Insert($notesMatch.Index, $placeholder)
+                $notesIndex++
+            }
             
-            # Now split by horizontal rules (which won't match rules inside code blocks)
+            # Now split by horizontal rules (which won't match rules inside code blocks or notes)
             $slidePattern = '(?m)^(?:---|___|\*\*\*)[ \t]*\r?$'
             $slideContents = $protectedContent -split $slidePattern
             
@@ -236,20 +269,29 @@ function ConvertFrom-DeckMarkdown {
             $currentLineInContent = $contentStartLine
             
             foreach ($slideContent in $slideContents) {
-                $notesBlocks = [System.Collections.Generic.List[string]]::new()
-                $notesPattern = '(?is)<!--\s*\[NOTES\](.*?)-->'
-                foreach ($match in [regex]::Matches($slideContent, $notesPattern)) {
-                    $notes = $match.Groups[1].Value.Trim()
-                    if ($notes.Length -gt 0) {
-                        $notesBlocks.Add($notes)
+                $slideNotes = [System.Collections.Generic.List[string]]::new()
+                $contentWithoutNotes = $slideContent
+                foreach ($match in [regex]::Matches($slideContent, '___SPEAKERNOTES_\d+___')) {
+                    $notes = $notesBlocks[$match.Value]
+                    if (-not [string]::IsNullOrWhiteSpace($notes)) {
+                        $slideNotes.Add($notes)
+                    }
+                    $contentWithoutNotes = $contentWithoutNotes.Replace($match.Value, '')
+                }
+                $combinedNotes = if ($slideNotes.Count -gt 0) { $slideNotes -join "`n`n" } else { $null }
+
+                # Restore protected code in audience content and presenter notes.
+                foreach ($placeholder in $inlineCodeBlocks.Keys) {
+                    $contentWithoutNotes = $contentWithoutNotes.Replace($placeholder, $inlineCodeBlocks[$placeholder])
+                    if ($null -ne $combinedNotes) {
+                        $combinedNotes = $combinedNotes.Replace($placeholder, $inlineCodeBlocks[$placeholder])
                     }
                 }
-                $combinedNotes = if ($notesBlocks.Count -gt 0) { $notesBlocks -join "`n`n" } else { $null }
-
-                # Extract notes while code fences are protected, then restore audience code.
-                $contentWithoutNotes = [regex]::Replace($slideContent, $notesPattern, '')
                 foreach ($placeholder in $codeBlocks.Keys) {
                     $contentWithoutNotes = $contentWithoutNotes.Replace($placeholder, $codeBlocks[$placeholder])
+                    if ($null -ne $combinedNotes) {
+                        $combinedNotes = $combinedNotes.Replace($placeholder, $codeBlocks[$placeholder])
+                    }
                 }
                 $trimmed = $contentWithoutNotes.Trim()
                 
@@ -388,7 +430,7 @@ function ConvertFrom-DeckMarkdown {
             [PSCustomObject]@{
                 Settings   = $settings
                 Slides     = $slides
-                SourcePath = $Path
+                SourcePath = $sourcePath
             }
         } catch {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(

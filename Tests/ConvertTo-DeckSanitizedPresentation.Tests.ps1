@@ -40,4 +40,30 @@ background: blue
         $json | Should -Not -Match 'Presenter secret 7f3c9a'
         $json | Should -Not -Match '"Notes"'
     }
+
+    It 'Should retain the parse-time source base when the location changes before sanitization' {
+        $testFile = Join-Path $script:testDir 'location-change.md'
+        @'
+# Test Slide
+
+<!-- [NOTES] Presenter-only note. -->
+'@ | Set-Content -Path $testFile
+        $otherDir = Join-Path $TestDrive 'OtherLocation'
+        New-Item -Path $otherDir -ItemType Directory -Force | Out-Null
+        $originalLocation = (Get-Location).Path
+
+        try {
+            Set-Location $script:testDir
+            $presentation = ConvertFrom-DeckMarkdown -Path 'location-change.md' -WarningAction SilentlyContinue
+            Set-Location $otherDir
+            $sanitized = ConvertTo-DeckSanitizedPresentation -Presentation $presentation
+
+            $presentation.SourcePath | Should -Be $testFile
+            $sanitized.SourcePath | Should -Be $testFile
+            $sanitized.Slides[0].SourceFile | Should -Be $testFile
+            $sanitized.Slides[0].PSObject.Properties['Notes'] | Should -BeNullOrEmpty
+        } finally {
+            Set-Location $originalLocation
+        }
+    }
 }
