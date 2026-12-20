@@ -10,6 +10,16 @@ function Connect-DeckAudience {
         The opaque presenter endpoint.
     .PARAMETER TimeoutMilliseconds
         The connection attempt timeout. The default is 10000 milliseconds.
+    .EXAMPLE
+        $connection = Connect-DeckAudience -SessionId $sessionId -Endpoint $endpoint
+        Connects an audience and sends its identity hello.
+    .EXAMPLE
+        $connection = Connect-DeckAudience -SessionId $sessionId -Endpoint $endpoint -TimeoutMilliseconds 2000
+        Connects an audience with a two-second attempt timeout.
+    .EXAMPLE
+        $connection = Connect-DeckAudience -SessionId $sessionId -Endpoint $endpoint
+        $connection.Stream.Dispose()
+        Connects and then closes only the local audience connection.
     .OUTPUTS
         System.Management.Automation.PSCustomObject
         The connected audience stream and opaque connection data.
@@ -48,7 +58,12 @@ function Connect-DeckAudience {
             Endpoint = $Endpoint
         }
     } catch {
-        $client.Dispose()
-        throw
+        $primaryError = $_
+        try {
+            $client.Dispose()
+        } catch {
+            Write-Warning -Message "Failed to dispose the Deck audience connection: $_" -WarningAction Continue
+        }
+        $PSCmdlet.ThrowTerminatingError($primaryError)
     }
 }

@@ -1,4 +1,5 @@
 BeforeAll {
+    . "$PSScriptRoot/../Private/Get-DeckProtocolDefinition.ps1"
     . "$PSScriptRoot/../Private/Write-DeckProtocolMessage.ps1"
     . "$PSScriptRoot/../Private/Read-DeckProtocolMessage.ps1"
 }
@@ -40,7 +41,7 @@ Describe 'Deck protocol framing' {
         $stream.Position = 0
 
         { Read-DeckProtocolMessage -Stream $stream -ExpectedMessageType $MessageType } |
-            Should -Throw '*Invalid protocol payload length*'
+            Should -Throw -ExpectedMessage '*Invalid protocol payload length*' -ErrorId 'DeckProtocolInvalidFrameLength,Read-DeckProtocolMessage'
     }
 
     It 'Rejects an oversized control frame before writing it' {
@@ -48,7 +49,7 @@ Describe 'Deck protocol framing' {
         $payload = @{ reason = [string]::new('x', 64KB) }
 
         { Write-DeckProtocolMessage -Stream $stream -MessageType 'renderError' -SessionId 'session-1' -Revision 1 -Payload $payload } |
-            Should -Throw '*exceeds*'
+            Should -Throw -ExpectedMessage '*exceeds*' -ErrorId 'DeckProtocolFrameTooLarge,Write-DeckProtocolMessage'
         $stream.Length | Should -Be 0
     }
 
@@ -57,7 +58,7 @@ Describe 'Deck protocol framing' {
         $payload = @{ content = [string]::new('x', 16MB) }
 
         { Write-DeckProtocolMessage -Stream $stream -MessageType 'presentation' -SessionId 'session-1' -Revision 1 -Payload $payload } |
-            Should -Throw '*exceeds*'
+            Should -Throw -ExpectedMessage '*exceeds*' -ErrorId 'DeckProtocolFrameTooLarge,Write-DeckProtocolMessage'
         $stream.Length | Should -Be 0
     }
 
@@ -69,7 +70,8 @@ Describe 'Deck protocol framing' {
         $stream.Write($bytes, 0, $bytes.Length)
         $stream.Position = 0
 
-        { Read-DeckProtocolMessage -Stream $stream } | Should -Throw
+        { Read-DeckProtocolMessage -Stream $stream } |
+            Should -Throw -ErrorId 'DeckProtocolMalformedJson,Read-DeckProtocolMessage'
     }
 
     It 'Rejects an envelope without a payload property' {
@@ -86,7 +88,8 @@ Describe 'Deck protocol framing' {
         $stream.Write($bytes, 0, $bytes.Length)
         $stream.Position = 0
 
-        { Read-DeckProtocolMessage -Stream $stream } | Should -Throw '*missing payload*'
+        { Read-DeckProtocolMessage -Stream $stream } |
+            Should -Throw -ExpectedMessage '*missing payload*' -ErrorId 'DeckProtocolInvalidEnvelope,Read-DeckProtocolMessage'
     }
 
     It 'Rejects a wrong session before returning the envelope' {
@@ -95,14 +98,37 @@ Describe 'Deck protocol framing' {
         $stream.Position = 0
 
         { Read-DeckProtocolMessage -Stream $stream -SessionId 'session-2' } |
-            Should -Throw '*session identifier does not match*'
+            Should -Throw -ExpectedMessage '*session identifier does not match*' -ErrorId 'DeckProtocolWrongSession,Read-DeckProtocolMessage'
     }
 
     It 'Rejects an incompatible protocol version' {
         $stream = [System.IO.MemoryStream]::new()
-        Write-DeckProtocolMessage -Stream $stream -MessageType 'navigationSnapshot' -SessionId 'session-1' -Revision 1 -Payload @{} -ProtocolVersion 2
+        $json = ConvertTo-Json -InputObject ([ordered]@{
+            protocolVersion = 2
+            messageType = 'navigationSnapshot'
+            sessionId = 'session-1'
+            revision = 1
+            payload = @{}
+        }) -Compress
+        $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
+        $header = [System.BitConverter]::GetBytes($bytes.Length)
+        $stream.Write($header, 0, $header.Length)
+        $stream.Write($bytes, 0, $bytes.Length)
         $stream.Position = 0
 
-        { Read-DeckProtocolMessage -Stream $stream } | Should -Throw '*Unsupported protocol version*'
+        { Read-DeckProtocolMessage -Stream $stream } |
+            Should -Throw -ExpectedMessage '*Unsupported protocol version*' -ErrorId 'DeckProtocolIncompatibleVersion,Read-DeckProtocolMessage'
+    }
+
+    It 'Rejects an unknown outgoing message type with a protocol error' {
+        $stream = [System.IO.MemoryStream]::new()
+
+        { Write-DeckProtocolMessage -Stream $stream -MessageType 'unknownMessage' -SessionId 'session-1' -Revision 1 -Payload @{} } |
+            Should -Throw -ErrorId 'DeckProtocolUnknownMessageType,Write-DeckProtocolMessage'
+    }
+
+    It 'Does not expose a production protocol version override' {
+        (Get-Command Write-DeckProtocolMessage).Parameters.ContainsKey('ProtocolVersion') |
+            Should -Be $false
     }
 }

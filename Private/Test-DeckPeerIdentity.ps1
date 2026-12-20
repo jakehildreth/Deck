@@ -10,6 +10,15 @@ function Test-DeckPeerIdentity {
         The audience identity supplied in its hello envelope.
     .PARAMETER Platform
         The platform whose identity rules apply.
+    .EXAMPLE
+        Test-DeckPeerIdentity -Presenter $presenter -Audience $audience -Platform 'Windows'
+        Checks the user and elevation of two Windows peers.
+    .EXAMPLE
+        Test-DeckPeerIdentity -Presenter $presenter -Audience $audience -Platform 'Unix'
+        Checks the user identity of two Unix peers.
+    .EXAMPLE
+        $accepted = Test-DeckPeerIdentity -Presenter $presenter -Audience $hello.payload -Platform $presenter.Platform
+        Validates an audience hello payload before presentation content is sent.
     .OUTPUTS
         System.Boolean
         True when the peer identity is accepted; otherwise false.
@@ -32,8 +41,16 @@ function Test-DeckPeerIdentity {
     if ([string]$Presenter.User -cne [string]$Audience.User) {
         return $false
     }
-    if ($Platform -eq 'Windows' -and [bool]$Presenter.IsElevated -ne [bool]$Audience.IsElevated) {
-        return $false
+    if ($Platform -eq 'Windows') {
+        foreach ($identity in @($Presenter, $Audience)) {
+            $elevationProperty = $identity.PSObject.Properties['IsElevated']
+            if ($null -eq $elevationProperty -or $identity.IsElevated -isnot [bool]) {
+                return $false
+            }
+        }
+        if ($Presenter.IsElevated -ne $Audience.IsElevated) {
+            return $false
+        }
     }
 
     return $true

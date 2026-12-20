@@ -8,6 +8,26 @@ function Receive-DeckPresentation {
         The connected audience.
     .PARAMETER Render
         A script block that receives the sanitized presentation and absolute snapshot.
+    .EXAMPLE
+        $result = Receive-DeckPresentation -Connection $connection -Render {
+            param($presentation, $snapshot)
+            [Console]::WriteLine("Rendering slide $($snapshot.slideIndex)")
+        }
+        Renders the received state and acknowledges its revision.
+    .EXAMPLE
+        $result = Receive-DeckPresentation -Connection $connection -Render {
+            param($presentation, $snapshot)
+            $script:currentPresentation = $presentation
+            $script:currentSnapshot = $snapshot
+        }
+        Stores the sanitized presentation and absolute snapshot during the audience render.
+    .EXAMPLE
+        try {
+            $result = Receive-DeckPresentation -Connection $connection -Render $renderAudience
+        } catch {
+            Write-Warning 'The presenter rejected the connection or sent invalid state.'
+        }
+        Handles handshake or protocol failure without acknowledging a render.
     .OUTPUTS
         System.Management.Automation.PSCustomObject
         The received presentation, snapshot, and revision.
@@ -23,20 +43,40 @@ function Receive-DeckPresentation {
         [scriptblock]$Render
     )
 
+    $operationError = $null
     try {
         $response = Read-DeckProtocolMessage -Stream $Connection.Stream -SessionId $Connection.SessionId -ExpectedMessageType 'connectionAccepted', 'connectionRejected'
         if ($response.messageType -eq 'connectionRejected') {
-            throw [System.UnauthorizedAccessException]::new([string]$response.payload.reason)
-        }
-        $presentationMessage = Read-DeckProtocolMessage -Stream $Connection.Stream -SessionId $Connection.SessionId -ExpectedMessageType 'presentation'
-        $snapshotMessage = Read-DeckProtocolMessage -Stream $Connection.Stream -SessionId $Connection.SessionId -ExpectedMessageType 'navigationSnapshot'
-        $snapshotProperties = $snapshotMessage.payload.PSObject.Properties.Name
-        if ($snapshotProperties -notcontains 'slideIndex' -or $snapshotProperties -notcontains 'visibleBulletCounts') {
-            throw [System.IO.InvalidDataException]::new('The navigation snapshot is not absolute.')
+            $operationError = [System.Management.Automation.ErrorRecord]::new(
+                [System.UnauthorizedAccessException]::new([string]$response.payload.reason),
+                'DeckAudienceConnectionRejected',
+                [System.Management.Automation.ErrorCategory]::PermissionDenied,
+                $Connection.SessionId
+            )
+        } else {
+            $presentationMessage = Read-DeckProtocolMessage -Stream $Connection.Stream -SessionId $Connection.SessionId -ExpectedMessageType 'presentation'
+            $snapshotMessage = Read-DeckProtocolMessage -Stream $Connection.Stream -SessionId $Connection.SessionId -ExpectedMessageType 'navigationSnapshot'
+            $snapshotProperties = $snapshotMessage.payload.PSObject.Properties.Name
+            if ($snapshotProperties -notcontains 'slideIndex' -or $snapshotProperties -notcontains 'visibleBulletCounts') {
+                $operationError = [System.Management.Automation.ErrorRecord]::new(
+                    [System.IO.InvalidDataException]::new('The navigation snapshot is not absolute.'),
+                    'DeckProtocolInvalidSnapshot',
+                    [System.Management.Automation.ErrorCategory]::InvalidData,
+                    $snapshotMessage.payload
+                )
+            }
         }
     } catch {
-        $Connection.Stream.Dispose()
-        throw
+        $operationError = $_
+    }
+
+    if ($null -ne $operationError) {
+        try {
+            $Connection.Stream.Dispose()
+        } catch {
+            Write-Warning -Message "Failed to dispose the Deck audience connection: $_" -WarningAction Continue
+        }
+        $PSCmdlet.ThrowTerminatingError($operationError)
     }
 
     & $Render $presentationMessage.payload $snapshotMessage.payload | Out-Null

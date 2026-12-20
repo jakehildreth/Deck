@@ -14,12 +14,19 @@ function Write-DeckProtocolMessage {
         The monotonically increasing navigation revision.
     .PARAMETER Payload
         The message payload.
-    .PARAMETER ProtocolVersion
-        The protocol version. The default is 1.
+    .EXAMPLE
+        Write-DeckProtocolMessage -Stream $stream -MessageType 'navigationSnapshot' -SessionId $sessionId -Revision 4 -Payload $snapshot
+        Writes an absolute navigation snapshot.
+    .EXAMPLE
+        Write-DeckProtocolMessage -Stream $stream -MessageType 'presentation' -SessionId $sessionId -Revision 0 -Payload $presentation
+        Writes a sanitized presentation frame.
+    .EXAMPLE
+        Write-DeckProtocolMessage -Stream $stream -MessageType 'renderComplete' -SessionId $sessionId -Revision 4 -Payload @{}
+        Acknowledges a completed audience render.
     .OUTPUTS
         None.
     .NOTES
-        Presentation frames are limited to 16 MiB. All other frames are limited to 64 KiB.
+        Message names, the protocol version, and frame limits come from Get-DeckProtocolDefinition.
     #>
     [CmdletBinding()]
     param(
@@ -27,7 +34,6 @@ function Write-DeckProtocolMessage {
         [System.IO.Stream]$Stream,
 
         [Parameter(Mandatory = $true)]
-        [ValidateSet('audienceHello', 'connectionAccepted', 'connectionRejected', 'presentation', 'navigationSnapshot', 'renderComplete', 'renderError')]
         [string]$MessageType,
 
         [Parameter(Mandatory = $true)]
@@ -40,14 +46,22 @@ function Write-DeckProtocolMessage {
 
         [Parameter(Mandatory = $true)]
         [AllowNull()]
-        [object]$Payload,
-
-        [Parameter()]
-        [int]$ProtocolVersion = 1
+        [object]$Payload
     )
 
+    $definition = Get-DeckProtocolDefinition
+    if ($MessageType -notin $definition.MessageTypes) {
+        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+            [System.IO.InvalidDataException]::new("Unknown protocol message type $MessageType."),
+            'DeckProtocolUnknownMessageType',
+            [System.Management.Automation.ErrorCategory]::InvalidData,
+            $MessageType
+        )
+        $PSCmdlet.ThrowTerminatingError($errorRecord)
+    }
+
     $envelope = [ordered]@{
-        protocolVersion = $ProtocolVersion
+        protocolVersion = $definition.ProtocolVersion
         messageType = $MessageType
         sessionId = $SessionId
         revision = $Revision
@@ -55,9 +69,15 @@ function Write-DeckProtocolMessage {
     }
     $json = ConvertTo-Json -InputObject $envelope -Depth 32 -Compress
     $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes($json)
-    $maximumLength = if ($MessageType -eq 'presentation') { 16MB } else { 64KB }
+    $maximumLength = $definition.FrameLimits[$MessageType]
     if ($bytes.Length -gt $maximumLength) {
-        throw [System.IO.InvalidDataException]::new("The $MessageType frame exceeds its $maximumLength-byte limit.")
+        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+            [System.IO.InvalidDataException]::new("The $MessageType frame exceeds its $maximumLength-byte limit."),
+            'DeckProtocolFrameTooLarge',
+            [System.Management.Automation.ErrorCategory]::InvalidData,
+            $MessageType
+        )
+        $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
 
     $header = [System.BitConverter]::GetBytes($bytes.Length)

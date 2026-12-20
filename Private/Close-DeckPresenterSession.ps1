@@ -6,12 +6,21 @@ function Close-DeckPresenterSession {
         Closes the active listener, deletes only the session-owned Unix socket, and removes its directory when empty.
     .PARAMETER Session
         The presenter session to close.
+    .EXAMPLE
+        Close-DeckPresenterSession -Session $session
+        Closes a presenter session and removes its owned endpoint.
+    .EXAMPLE
+        Close-DeckPresenterSession -Session $session -WhatIf
+        Describes cleanup without closing the listener or deleting paths.
+    .EXAMPLE
+        Close-DeckPresenterSession -Session $session -Confirm
+        Prompts before closing the session and deleting its owned endpoint.
     .OUTPUTS
         None.
     .NOTES
-        Cleanup failures produce warnings and do not replace the presentation outcome.
+        Every cleanup operation is guarded. Cleanup failures warn without replacing the presentation outcome.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     param(
         [Parameter(Mandatory = $true)]
         [object]$Session
@@ -20,31 +29,36 @@ function Close-DeckPresenterSession {
     if ($Session.IsClosed) {
         return
     }
+    $target = if ($Session.Endpoint) { $Session.Endpoint } else { $Session }
+    if (-not $PSCmdlet.ShouldProcess($target, 'Close Deck presenter session and delete its owned endpoint')) {
+        return
+    }
 
     try {
         if ($null -ne $Session.Listener) {
             $Session.Listener.Dispose()
         }
     } catch {
-        Write-Warning -Message "Failed to dispose the Deck presenter listener: $_"
+        Write-Warning -Message "Failed to dispose the Deck presenter listener: $_" -WarningAction Continue
     }
 
     if (-not $IsWindows -and $Session.Directory) {
-        if ($Session.Endpoint -and [System.IO.File]::Exists([string]$Session.Endpoint)) {
+        if ($Session.Endpoint) {
             try {
-                [System.IO.File]::Delete([string]$Session.Endpoint)
-            } catch {
-                Write-Warning -Message "Failed to delete the Deck-owned endpoint $($Session.Endpoint): $_"
-            }
-        }
-        if ([System.IO.Directory]::Exists([string]$Session.Directory)) {
-            try {
-                if ([System.IO.Directory]::GetFileSystemEntries([string]$Session.Directory).Count -eq 0) {
-                    [System.IO.Directory]::Delete([string]$Session.Directory, $false)
+                if ([System.IO.File]::Exists([string]$Session.Endpoint)) {
+                    [System.IO.File]::Delete([string]$Session.Endpoint)
                 }
             } catch {
-                Write-Warning -Message "Failed to delete the Deck-owned session directory $($Session.Directory): $_"
+                Write-Warning -Message "Failed to delete the Deck-owned endpoint $($Session.Endpoint): $_" -WarningAction Continue
             }
+        }
+        try {
+            if ([System.IO.Directory]::Exists([string]$Session.Directory) -and
+                [System.IO.Directory]::GetFileSystemEntries([string]$Session.Directory).Count -eq 0) {
+                [System.IO.Directory]::Delete([string]$Session.Directory, $false)
+            }
+        } catch {
+            Write-Warning -Message "Failed to delete the Deck-owned session directory $($Session.Directory): $_" -WarningAction Continue
         }
     }
 

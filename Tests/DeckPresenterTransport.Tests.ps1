@@ -1,4 +1,5 @@
 BeforeAll {
+    . "$PSScriptRoot/../Private/Get-DeckProtocolDefinition.ps1"
     . "$PSScriptRoot/../Private/Write-DeckProtocolMessage.ps1"
     . "$PSScriptRoot/../Private/Read-DeckProtocolMessage.ps1"
     . "$PSScriptRoot/../Private/Get-DeckPeerIdentity.ps1"
@@ -104,7 +105,7 @@ Describe 'Deck presenter transport' {
         $script:connections += $connection
 
         { Receive-DeckAudience -Session $session -Presentation @{ secret = 'Speaker notes' } -Snapshot @{ slideIndex = 0; visibleBulletCounts = @() } -Revision 0 } |
-            Should -Throw '*session identifier does not match*'
+            Should -Throw -ExpectedMessage '*session identifier does not match*' -ErrorId 'DeckProtocolSessionRejected,Receive-DeckAudience'
 
         $rejection = Read-DeckProtocolMessage -Stream $connection.Stream -SessionId 'wrong-session' -ExpectedMessageType 'connectionRejected'
         $rejection.payload.reason | Should -Match 'rejected'
@@ -124,7 +125,7 @@ Describe 'Deck presenter transport' {
         Write-DeckProtocolMessage -Stream $client -MessageType 'audienceHello' -SessionId $session.SessionId -Revision 0 -Payload $identity
 
         { Receive-DeckAudience -Session $session -Presentation @{ secret = 'Speaker notes' } -Snapshot @{ slideIndex = 0; visibleBulletCounts = @() } -Revision 0 } |
-            Should -Throw '*user or elevation does not match*'
+            Should -Throw -ExpectedMessage '*user or elevation does not match*' -ErrorId 'DeckPeerIdentityRejected,Receive-DeckAudience'
 
         $rejection = Read-DeckProtocolMessage -Stream $client -SessionId $session.SessionId -ExpectedMessageType 'connectionRejected'
         $rejection.payload.reason | Should -Match 'rejected'
@@ -147,7 +148,7 @@ Describe 'Deck presenter transport' {
         $client.Flush()
 
         { Receive-DeckAudience -Session $session -Presentation @{ secret = 'Speaker notes' } -Snapshot @{ slideIndex = 0; visibleBulletCounts = @() } -Revision 0 } |
-            Should -Throw
+            Should -Throw -ErrorId 'DeckProtocolMalformedJson,Receive-DeckAudience'
 
         $buffer = [byte[]]::new(1)
         $client.Read($buffer, 0, 1) | Should -Be 0
@@ -222,25 +223,148 @@ Describe 'Deck presenter transport' {
     It 'Generates a different endpoint after a collision without reclaiming the first path' {
         $script:listenerCalls = 0
         $script:originalListener = (Get-Command New-DeckPresenterListener).ScriptBlock
+        $script:collisionHolder = $null
         Mock New-DeckPresenterListener {
             param($Session)
             $script:listenerCalls++
             if ($script:listenerCalls -eq 1) {
                 $script:collidedEndpoint = $Session.Endpoint
                 $script:collidedDirectory = $Session.Directory
-                throw [System.IO.IOException]::new('Injected endpoint collision')
+                $script:collisionHolder = & $script:originalListener $Session
             }
             & $script:originalListener $Session
         }
 
+        try {
+            $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
+            $script:sessions += $session
+
+            $script:listenerCalls | Should -Be 2
+            $session.Endpoint | Should -Not -Be $script:collidedEndpoint
+            if (-not $IsWindows) {
+                [System.IO.Directory]::Exists($script:collidedDirectory) | Should -Be $false
+                [System.IO.Directory]::Exists($session.Directory) | Should -Be $true
+            }
+        } finally {
+            if ($null -ne $script:collisionHolder) {
+                $script:collisionHolder.Dispose()
+            }
+        }
+    }
+
+    It 'Rejects a missing Windows elevation value before presentation content' {
+        Mock Get-DeckPeerIdentity {
+            [pscustomobject]@{ User = 'S-1-5-21-user'; IsElevated = $false; Platform = 'Windows' }
+        }
+        $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
+        $script:sessions += $session
+        $options = [System.IO.Pipes.PipeOptions]::CurrentUserOnly -bor [System.IO.Pipes.PipeOptions]::Asynchronous
+        $client = [System.IO.Pipes.NamedPipeClientStream]::new('.', $session.Endpoint, [System.IO.Pipes.PipeDirection]::InOut, $options)
+        $client.Connect(5000)
+        $connection = [pscustomobject]@{ Stream = $client; SessionId = $session.SessionId; Endpoint = $session.Endpoint }
+        $script:connections += $connection
+        $identity = @{ User = 'S-1-5-21-user'; Platform = 'Windows' }
+        Write-DeckProtocolMessage -Stream $client -MessageType 'audienceHello' -SessionId $session.SessionId -Revision 0 -Payload $identity
+
+        { Receive-DeckAudience -Session $session -Presentation @{ secret = 'Speaker notes' } -Snapshot @{ slideIndex = 0; visibleBulletCounts = @() } -Revision 0 } |
+            Should -Throw -ExpectedMessage '*user or elevation does not match*' -ErrorId 'DeckPeerIdentityRejected,Receive-DeckAudience'
+
+        $rejection = Read-DeckProtocolMessage -Stream $client -SessionId $session.SessionId -ExpectedMessageType 'connectionRejected'
+        $rejection.payload.reason | Should -Match 'rejected'
+        $buffer = [byte[]]::new(1)
+        $client.Read($buffer, 0, 1) | Should -Be 0
+    }
+
+    It 'Does not retry a non-collision listener failure' {
+        $script:listenerCalls = 0
+        Mock New-DeckPresenterListener {
+            $script:listenerCalls++
+            throw [System.IO.IOException]::new('Injected non-collision listener failure')
+        }
+
+        { New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot } |
+            Should -Throw '*Injected non-collision listener failure*'
+        $script:listenerCalls | Should -Be 1
+    }
+
+    It 'Does not retry a listener path-length failure' {
+        $script:listenerCalls = 0
+        Mock New-DeckPresenterListener {
+            $script:listenerCalls++
+            throw [System.IO.PathTooLongException]::new('Injected path-length failure')
+        }
+
+        { New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot } |
+            Should -Throw '*Injected path-length failure*'
+        $script:listenerCalls | Should -Be 1
+    }
+
+    It 'Does not retry a Unix directory creation failure' -Skip:$IsWindows {
+        Mock New-Item {
+            throw [System.UnauthorizedAccessException]::new('Injected directory permission failure')
+        }
+        Mock New-DeckPresenterListener { }
+
+        { New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot } |
+            Should -Throw '*Injected directory permission failure*'
+        Should -Invoke New-Item -Exactly 1
+        Should -Invoke New-DeckPresenterListener -Exactly 0
+    }
+
+    It 'Preserves the primary endpoint error when partial rollback fails' -Skip:$IsWindows {
+        $script:partialDirectory = $null
+        Mock New-DeckPresenterListener {
+            param($Session)
+            $script:partialDirectory = $Session.Directory
+            Set-Content -Path (Join-Path $Session.Directory 'unexpected.txt') -Value 'Do not delete'
+            throw [System.IO.IOException]::new('Primary listener failure')
+        }
+        $script:cleanupWarnings = $null
+        try {
+            { New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot -WarningVariable script:cleanupWarnings -WarningAction SilentlyContinue } |
+                Should -Throw '*Primary listener failure*'
+            $script:cleanupWarnings | Should -Match 'partial Deck session directory'
+        } finally {
+            if ($script:partialDirectory -and [System.IO.Directory]::Exists($script:partialDirectory)) {
+                Remove-Item -Path $script:partialDirectory -Recurse -Force
+            }
+        }
+    }
+
+    It 'Does not create session directories or endpoints with WhatIf' {
+        $root = if ($IsWindows) { $TestDrive } else { Join-Path $TestDrive 'whatif-session' }
+        if (-not $IsWindows) {
+            New-Item -Path $root -ItemType Directory | Out-Null
+        }
+
+        $session = New-DeckPresenterSession -TemporaryRoot $root -WhatIf
+
+        $session | Should -BeNullOrEmpty
+        if (-not $IsWindows) {
+            @(Get-ChildItem -Path $root).Count | Should -Be 0
+        }
+    }
+
+    It 'Does not close or delete a presenter session with WhatIf' {
         $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
         $script:sessions += $session
 
-        $script:listenerCalls | Should -Be 2
-        $session.Endpoint | Should -Not -Be $script:collidedEndpoint
+        Close-DeckPresenterSession -Session $session -WhatIf
+
+        $session.IsClosed | Should -Be $false
+        $session.Listener | Should -Not -BeNullOrEmpty
         if (-not $IsWindows) {
-            [System.IO.Directory]::Exists($script:collidedDirectory) | Should -Be $false
+            [System.IO.File]::Exists($session.Endpoint) | Should -Be $true
             [System.IO.Directory]::Exists($session.Directory) | Should -Be $true
         }
+    }
+
+    It 'Rejects listener creation for a closed session with a meaningful error' {
+        $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
+        $script:sessions += $session
+        Close-DeckPresenterSession -Session $session
+
+        { New-DeckPresenterListener -Session $session } |
+            Should -Throw -ErrorId 'DeckPresenterSessionClosed,New-DeckPresenterListener'
     }
 }

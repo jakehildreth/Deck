@@ -34,4 +34,24 @@ Describe 'Test-DeckPeerIdentity' {
         Test-DeckPeerIdentity -Presenter $presenter -Audience $audience -Platform 'Unix' |
             Should -Be $false
     }
+
+    It 'Rejects a Windows audience elevation value that is <Name>' -ForEach @(
+        @{ Name = 'missing'; Audience = [pscustomobject]@{ User = 'S-1-5-21-user' } }
+        @{ Name = 'null'; Audience = [pscustomobject]@{ User = 'S-1-5-21-user'; IsElevated = $null } }
+        @{ Name = 'a string'; Audience = [pscustomobject]@{ User = 'S-1-5-21-user'; IsElevated = '' } }
+        @{ Name = 'an integer'; Audience = [pscustomobject]@{ User = 'S-1-5-21-user'; IsElevated = 0 } }
+    ) {
+        $presenter = [pscustomobject]@{ User = 'S-1-5-21-user'; IsElevated = $false }
+
+        Test-DeckPeerIdentity -Presenter $presenter -Audience $Audience -Platform 'Windows' |
+            Should -Be $false
+    }
+
+    It 'Rejects a non-Boolean presenter elevation value on Windows' {
+        $presenter = [pscustomobject]@{ User = 'S-1-5-21-user'; IsElevated = 'false' }
+        $audience = [pscustomobject]@{ User = 'S-1-5-21-user'; IsElevated = $false }
+
+        Test-DeckPeerIdentity -Presenter $presenter -Audience $audience -Platform 'Windows' |
+            Should -Be $false
+    }
 }
