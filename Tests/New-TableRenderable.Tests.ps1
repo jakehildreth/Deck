@@ -171,6 +171,16 @@ Describe 'New-TableRenderable' {
     }
 
     Context 'Presenter fixed-width boundaries' {
+        It 'Reports an undersized fixed table with a terminating ErrorRecord' {
+            $md = @'
+| A | B |
+| - | - |
+| x | y |
+'@
+            { New-TableRenderable -RawTable $md -MaxWidth 4 } |
+                Should -Throw -ErrorId 'TableWidthTooSmall,New-TableRenderable'
+        }
+
         It 'Keeps the complete hidden count when the suffix is wider than the cell' {
             ConvertTo-TruncatedText -Text 'abcdefghij' -Width 2 -Compact | Should -Be '...+10'
         }
@@ -188,6 +198,20 @@ Describe 'New-TableRenderable' {
                 ForEach-Object { ($_ -replace "$([char]27)\[[0-9;]*m", '').Trim().Trim('|').Trim() }) -join '')
 
             $cellText | Should -Match '\.\.\.\+10'
+        }
+
+        It 'Truncates formatted headers and cells by visible characters' {
+            $md = @'
+| **abcdefghij** |
+| -------------- |
+| **abcdefghij** |
+'@
+            $output = & $script:renderTable (New-TableRenderable -RawTable $md -MaxWidth 8)
+            $plainOutput = $output -replace "$([char]27)\[[0-9;]*m", ''
+
+            $plainOutput | Should -Match 'a\.\.\.\+9'
+            $plainOutput | Should -Not -Match '\*\*|\+14'
+            $output | Should -Match "$([char]27)\[1m"
         }
 
         It 'Fits twelve columns and every separator in a 36-character pane' {

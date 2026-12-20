@@ -101,6 +101,21 @@ Describe 'Show-PresenterScreen' {
         $output | Should -Not -Match '<red>|</red>|<span|</span>'
     }
 
+    It 'Uses canonical markup cleanup for compact titles' {
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = '# <span style="color: cyan">Release</span> **checklist**'
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 77 -Height 17
+        $output = & $script:render $script:rendered 77 17
+
+        $output | Should -Match 'Release checklist'
+        $output | Should -Not -Match '<span|</span>|\*\*'
+    }
+
     It 'Displays rendered text without mixing it into metrics output' {
         Mock Out-SpectreHost { param($Data) $script:rendered = $Data; 'rendered text' }
         Mock Write-Host { }
@@ -178,6 +193,34 @@ Get-Process
         $output | Should -Match 'Image: Process diagram -- docs/diagram\.png'
         $output | Should -Match '(?s)Intro text.*Column two text.*Get-Process.*Process diagram'
         $output | Should -Not -Match '\|\|\|'
+    }
+
+    It 'Routes image bullets through reveal upcoming and fade state' {
+        $settings.fadeBullets = $true
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = @'
+# Image bullets
+
+* ![diagram](diagram.png)
+* following bullet
+* final bullet
+'@
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -VisibleBullets 2 -Width 100 -Height 20
+        $output = & $script:render $script:rendered 100 20 -Ansi
+        $imageLine = ($output -split '\r?\n' | Where-Object { $_ -match 'Image: diagram' }).Split('│')[0]
+        $followingLine = ($output -split '\r?\n' | Where-Object { $_ -match '\* following bullet' }).Split('│')[0]
+
+        $output | Should -Match '\* Image: diagram -- diagram\.png'
+        $output | Should -Match '\* following bullet'
+        $output | Should -Match 'o Upcoming: final bullet'
+        $output | Should -Not -Match 'o Upcoming: following bullet'
+        $imageLine | Should -Match "^\s*$([char]27)\[2m"
+        $followingLine | Should -Not -Match "^\s*$([char]27)\[2m"
     }
 
     It 'Uses canonical inline markup and TextMate highlighting' {
@@ -292,6 +335,32 @@ Get-Process
             $output | Should -Match $column
         }
         $output | Should -Not -Match 'Line 15'
+    }
+
+    It 'Clips an overflowing table by rendered lines at the minimum size' {
+        $content = @(
+            '# Tall table'
+            '| Value |'
+            '| ----- |'
+            1..11 | ForEach-Object { "| Row $_ |" }
+        ) -join "`n"
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = $content
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 77 -Height 17
+        $output = & $script:render $script:rendered 77 17
+
+        $output | Should -Match 'Value'
+        $output | Should -Match 'Row 1'
+        $output | Should -Match 'Row 8'
+        $output | Should -Not -Match 'Row 9'
+        $output | Should -Not -Match 'Row 10'
+        $output | Should -Not -Match 'Row 11'
+        $output | Should -Match '\.\.\. \+4 hidden lines'
     }
 
     It 'Keeps twelve table columns inside the minimum presenter pane' {

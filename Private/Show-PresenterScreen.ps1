@@ -146,9 +146,8 @@ function Show-PresenterScreen {
     $bodyContent = $Slide.Content
     if ($Slide.Content -match '^(#{1,3})[ \t]+(.+?)(?:\r?\n|$)') {
         $title = $Matches[2].Trim()
-        # Match the existing slide renderer: compact titles keep text, not color tags.
-        $title = $title -replace "<span\s+style=['""]color:\w+['""]>(.*?)</span>", '$1'
-        $title = $title -replace '<(\w+)>(.*?)</\1>', '$2'
+        # Compact titles keep the visible text produced by the canonical renderer.
+        $title = [Spectre.Console.Markup]::Remove((ConvertTo-SpectreMarkup -Text $title))
         $bodyContent = $Slide.Content -replace '^#{1,3}[ \t]+.+?(\r?\n|$)', ''
     }
 
@@ -265,57 +264,98 @@ function Show-PresenterScreen {
             foreach ($line in ($segment.Content -split '\r?\n')) {
                 if ([string]::IsNullOrWhiteSpace($line)) { continue }
                 $protected = & $protectInlineCode -Line $line
-                $imageMatches = [regex]::Matches($protected.Text, '!\[([^\]]*)\]\(([^)]+)\)')
+                $restoredLine = & $restoreInlineCode -Text $protected.Text -Spans $protected.Spans
+                $isBullet = $restoredLine -match '^\s*\*\s+(.+)$'
+                $bulletText = if ($isBullet) { $Matches[1] } else { $null }
+                $isRevealedBullet = $isBullet -and $bulletIndex -lt $VisibleBullets
+                $bulletStyle = $null
+                if ($isBullet) {
+                    if (-not $isRevealedBullet) {
+                        $upcomingMarkup = ConvertTo-SpectreMarkup -Text "o Upcoming: $bulletText"
+                        $parsedLines.Add((& $newMarkupItem -Markup $upcomingMarkup -Style 'dim'))
+                        $bulletIndex++
+                        continue
+                    }
+                    $shouldFade = $fade.Enabled -and $bulletIndex -ne ($VisibleBullets - 1)
+                    if ($shouldFade) {
+                        $bulletStyle = if ($fade.Color) { $fade.Color } else { 'dim' }
+                    }
+                    $bulletIndex++
+                }
+
+                $imageSource = if ($isBullet) {
+                    $protected.Text -replace '^\s*\*\s+', ''
+                } else {
+                    $protected.Text
+                }
+                $imageMatches = [regex]::Matches($imageSource, '!\[([^\]]*)\]\(([^)]+)\)')
                 if ($imageMatches.Count -gt 0) {
+                    $linePrefix = if ($isRevealedBullet) { '* ' } else { '' }
                     $lastImageIndex = 0
                     foreach ($imageMatch in $imageMatches) {
-                        $textBefore = $protected.Text.Substring($lastImageIndex, $imageMatch.Index - $lastImageIndex).Trim()
+                        $textBefore = $imageSource.Substring($lastImageIndex, $imageMatch.Index - $lastImageIndex).Trim()
                         if ($textBefore) {
                             $restored = & $restoreInlineCode -Text $textBefore -Spans $protected.Spans
-                            $markup = ConvertTo-SpectreMarkup -Text $restored
-                            $parsedLines.Add((& $newMarkupItem -Markup $markup))
+                            $markup = ConvertTo-SpectreMarkup -Text ($linePrefix + $restored)
+                            if ($linePrefix) { $markup = [regex]::Replace($markup, '• ', '* ', 1) }
+                            $parsedLines.Add((& $newMarkupItem -Markup $markup -Style $bulletStyle))
+                            $linePrefix = ''
                         }
-                        $imageText = "Image: $($imageMatch.Groups[1].Value) -- $($imageMatch.Groups[2].Value)"
+                        $imageText = $linePrefix + "Image: $($imageMatch.Groups[1].Value) -- $($imageMatch.Groups[2].Value)"
                         $imageText = ConvertTo-TruncatedText -Text $imageText -Width $contentWidth
-                        $imageRenderable = [Spectre.Console.Text]::new($imageText, [Spectre.Console.Style]::Parse('yellow'))
+                        $imageStyle = if ($bulletStyle) { $bulletStyle } else { 'yellow' }
+                        $imageRenderable = [Spectre.Console.Text]::new($imageText, [Spectre.Console.Style]::Parse($imageStyle))
                         $parsedLines.Add((& $newContentItem -Renderable $imageRenderable))
+                        $linePrefix = ''
                         $lastImageIndex = $imageMatch.Index + $imageMatch.Length
                     }
-                    $textAfter = $protected.Text.Substring($lastImageIndex).Trim()
+                    $textAfter = $imageSource.Substring($lastImageIndex).Trim()
                     if ($textAfter) {
                         $restored = & $restoreInlineCode -Text $textAfter -Spans $protected.Spans
-                        $markup = ConvertTo-SpectreMarkup -Text $restored
-                        $parsedLines.Add((& $newMarkupItem -Markup $markup))
+                        $markup = ConvertTo-SpectreMarkup -Text ($linePrefix + $restored)
+                        if ($linePrefix) { $markup = [regex]::Replace($markup, '• ', '* ', 1) }
+                        $parsedLines.Add((& $newMarkupItem -Markup $markup -Style $bulletStyle))
                     }
                     continue
                 }
 
-                $restoredLine = & $restoreInlineCode -Text $protected.Text -Spans $protected.Spans
-                if ($restoredLine -match '^\s*\*\s+(.+)$') {
-                    if ($bulletIndex -lt $VisibleBullets) {
-                        $shouldFade = $fade.Enabled -and $bulletIndex -ne ($VisibleBullets - 1)
-                        $bulletStyle = if ($shouldFade) {
-                            if ($fade.Color) { $fade.Color } else { 'dim' }
-                        } else {
-                            $null
-                        }
-                        $bulletMarkup = if ($shouldFade) {
-                            Format-ProgressiveBulletLine -Line $restoredLine -Fade -FadeColor $fade.Color
-                        } else {
-                            Format-ProgressiveBulletLine -Line $restoredLine
-                        }
-                        $bulletMarkup = [regex]::Replace($bulletMarkup, '• ', '* ', 1)
-                        $parsedLines.Add((& $newMarkupItem -Markup $bulletMarkup -Style $bulletStyle -AlreadyStyled))
+                if ($isRevealedBullet) {
+                    $bulletMarkup = if ($bulletStyle) {
+                        Format-ProgressiveBulletLine -Line $restoredLine -Fade -FadeColor $fade.Color
                     } else {
-                        $upcomingMarkup = ConvertTo-SpectreMarkup -Text "o Upcoming: $($Matches[1])"
-                        $parsedLines.Add((& $newMarkupItem -Markup $upcomingMarkup -Style 'dim'))
+                        Format-ProgressiveBulletLine -Line $restoredLine
                     }
-                    $bulletIndex++
+                    $bulletMarkup = [regex]::Replace($bulletMarkup, '• ', '* ', 1)
+                    $parsedLines.Add((& $newMarkupItem -Markup $bulletMarkup -Style $bulletStyle -AlreadyStyled))
                     continue
                 }
 
                 $markup = ConvertTo-SpectreMarkup -Text $restoredLine
                 $parsedLines.Add((& $newMarkupItem -Markup $markup))
+            }
+        }
+    }
+
+    $clipRenderable = {
+        param($Renderable, [int]$LineCount)
+        $writer = [System.IO.StringWriter]::new()
+        $consoleSettings = [Spectre.Console.AnsiConsoleSettings]::new()
+        $consoleSettings.Ansi = [Spectre.Console.AnsiSupport]::No
+        $consoleSettings.Out = [Spectre.Console.AnsiConsoleOutput]::new($writer)
+        $console = [Spectre.Console.AnsiConsole]::Create($consoleSettings)
+        $console.Profile.Width = $contentWidth + 2
+        $segments = [Spectre.Console.RenderableExtensions]::GetSegments($Renderable, $console)
+        $renderedLines = [Spectre.Console.Rendering.Segment]::SplitLines($segments)
+        foreach ($renderedLine in ($renderedLines | Select-Object -First $LineCount)) {
+            $markup = foreach ($segment in $renderedLine) {
+                if ($segment.IsLineBreak) { continue }
+                $text = [Spectre.Console.Markup]::Escape($segment.Text)
+                $style = $segment.Style.ToMarkup()
+                if ($style) { "[$style]$text[/]" } else { $text }
+            }
+            [PSCustomObject]@{
+                Renderable = [Spectre.Console.Markup]::new(($markup -join ''))
+                Height     = 1
             }
         }
     }
@@ -328,9 +368,20 @@ function Show-PresenterScreen {
             $visibleLines = [System.Collections.Generic.List[object]]::new()
             $visibleHeight = 0
             foreach ($line in $parsedLines) {
-                if ($visibleHeight + $line.Height -gt ($contentHeight - 1)) { break }
-                $visibleLines.Add($line)
-                $visibleHeight += $line.Height
+                $remainingHeight = $contentHeight - 1 - $visibleHeight
+                if ($line.Height -le $remainingHeight) {
+                    $visibleLines.Add($line)
+                    $visibleHeight += $line.Height
+                    continue
+                }
+                if ($remainingHeight -gt 0) {
+                    $clippedLines = @(& $clipRenderable -Renderable $line.Renderable -LineCount $remainingHeight)
+                    foreach ($clippedLine in $clippedLines) {
+                        $visibleLines.Add($clippedLine)
+                    }
+                    $visibleHeight += $clippedLines.Count
+                }
+                break
             }
             $hiddenLineCount = $totalContentHeight - $visibleHeight
             $visibleLines.Add([PSCustomObject]@{

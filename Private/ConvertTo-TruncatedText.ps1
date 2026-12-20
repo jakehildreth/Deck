@@ -65,8 +65,6 @@ function ConvertTo-TruncatedText {
             $keep = $newKeep
         }
 
-        $hidden = $Text.Length - $keep
-        $suffix = if ($Compact.IsPresent) { "...+$hidden" } else { " ... +$hidden chars" }
         if ($suffix.Length -ge $Width) {
             return $suffix
         }

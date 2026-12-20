@@ -93,7 +93,14 @@ function New-TableRenderable {
             $columnCount = $rawHeaderCells.Count
             $minimumWidth = (2 * $columnCount) + 1
             if ($MaxWidth -lt $minimumWidth) {
-                throw [System.ArgumentException]::new("A $columnCount-column table requires at least ${minimumWidth} characters to preserve every column and separator.")
+                $exception = [System.ArgumentException]::new("A $columnCount-column table requires at least ${minimumWidth} characters to preserve every column and separator.")
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    $exception,
+                    'TableWidthTooSmall',
+                    [System.Management.Automation.ErrorCategory]::InvalidArgument,
+                    $MaxWidth
+                )
+                $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
             $availableWidth = $MaxWidth - ($columnCount + 1)
             $baseWidth = [Math]::Floor($availableWidth / $columnCount)
@@ -103,14 +110,32 @@ function New-TableRenderable {
             }
         }
         # Property keys retain full header text so truncated duplicate labels cannot collapse columns.
-        $headerCells = @($lines[0].Trim().Trim('|') -split '\|' | ForEach-Object { ConvertTo-TableCell -Text $_.Trim() })
+        $headerCells = @($rawHeaderCells | ForEach-Object { ConvertTo-TableCell -Text $_ })
+        $truncateCell = {
+            param([string]$Markup, [int]$Width)
+            $visibleText = [Spectre.Console.Markup]::Remove($Markup)
+            $truncated = ConvertTo-TruncatedText -Text $visibleText -Width $Width -Compact
+            if ($truncated -ceq $visibleText) { return $Markup }
+
+            $escaped = [Spectre.Console.Markup]::Escape($truncated)
+            if ($Markup -match '^\[([^\]]+)\].*\[/\]$') {
+                return "[$($Matches[1])]$escaped[/]"
+            }
+            $escaped
+        }
 
         # --- parse separator row for alignment ---
         $separatorCells = @($lines[1].Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
 
         # Build -Property array with alignment from separator row
         $properties = for ($i = 0; $i -lt $headerCells.Count; $i++) {
-            $columnName = if ($headerCells[$i]) { $headerCells[$i] } else { ' ' }
+            $columnName = if ($MaxWidth -gt 0) {
+                "Column$i"
+            } elseif ($headerCells[$i]) {
+                $headerCells[$i]
+            } else {
+                ' '
+            }
             $alignment = 'Left'
             if ($i -lt $separatorCells.Count) {
                 $cell = $separatorCells[$i]
@@ -133,19 +158,21 @@ function New-TableRenderable {
         $dataLines = $lines | Select-Object -Skip 2
         $dataObjects = foreach ($dataLine in $dataLines) {
             $rawCells = @($dataLine.Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
-            $cells = @($dataLine.Trim().Trim('|') -split '\|' | ForEach-Object { ConvertTo-TableCell -Text $_.Trim() })
+            $cells = @($rawCells | ForEach-Object { ConvertTo-TableCell -Text $_ })
             if ($columnWidths.Count -gt 0) {
-                for ($index = 0; $index -lt $rawCells.Count; $index++) {
-                    $cellText = $rawCells[$index]
-                    if ($index -lt $columnWidths.Count) {
-                        $cellText = ConvertTo-TruncatedText -Text $cellText -Width $columnWidths[$index] -Compact
-                    }
-                    $cells[$index] = ConvertTo-TableCell -Text $cellText
+                for ($index = 0; $index -lt $cells.Count -and $index -lt $columnWidths.Count; $index++) {
+                    $cells[$index] = & $truncateCell -Markup $cells[$index] -Width $columnWidths[$index]
                 }
             }
             $row = [ordered]@{}
             for ($i = 0; $i -lt $headerCells.Count; $i++) {
-                $columnName = if ($headerCells[$i]) { $headerCells[$i] } else { ' ' }
+                $columnName = if ($MaxWidth -gt 0) {
+                    "Column$i"
+                } elseif ($headerCells[$i]) {
+                    $headerCells[$i]
+                } else {
+                    ' '
+                }
                 $cellValue = if ($i -lt $cells.Count -and $cells[$i]) { $cells[$i] } else { ' ' }
                 $row[$columnName] = $cellValue
             }
@@ -167,8 +194,8 @@ function New-TableRenderable {
             $tableRenderable.Width = $MaxWidth
             $tableRenderable.Expand = $false
             for ($index = 0; $index -lt $columnWidths.Count; $index++) {
-                $headerText = ConvertTo-TruncatedText -Text $rawHeaderCells[$index] -Width $columnWidths[$index] -Compact
-                $tableRenderable.Columns[$index].Header = [Spectre.Console.Markup]::new((ConvertTo-TableCell -Text $headerText))
+                $headerText = & $truncateCell -Markup $headerCells[$index] -Width $columnWidths[$index]
+                $tableRenderable.Columns[$index].Header = [Spectre.Console.Markup]::new($headerText)
                 $tableRenderable.Columns[$index].Width = $columnWidths[$index]
                 $tableRenderable.Columns[$index].Padding = [Spectre.Console.Padding]::new(0, 0, 0, 0)
                 $tableRenderable.Columns[$index].NoWrap = $false
