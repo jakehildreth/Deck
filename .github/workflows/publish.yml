@@ -42,6 +42,20 @@ jobs:
       run: |
         Write-Host "Running Pester tests..." -ForegroundColor Cyan
         Import-Module PwshSpectreConsole -ErrorAction Stop
+        Write-Host "Installed dependency versions:"
+        Get-Module -ListAvailable -Name PwshSpectreConsole, TextMate | Select-Object Name, Version, Path | Format-List | Out-String | Write-Host
+        [Spectre.Console.Markup].Assembly | Select-Object FullName, Location, @{ Name = 'Version'; Expression = { $_.GetName().Version } } | Format-List | Out-String | Write-Host
+        $diagnosticOutput = Get-Process | Format-TextMate -Language powershell
+        $diagnosticText = $diagnosticOutput | Out-String
+        Write-Host "Format-TextMate type: $($diagnosticOutput.GetType().FullName)"
+        Write-Host "Format-TextMate escaped: $([Spectre.Console.Markup]::Escape($diagnosticText))"
+        Write-Host "Format-TextMate hex: $([Convert]::ToHexString([Text.Encoding]::UTF8.GetBytes($diagnosticText)))"
+        try {
+            $diagnosticPanel = [Spectre.Console.Panel]::new($diagnosticOutput)
+            Write-Host "Diagnostic panel type: $($diagnosticPanel.GetType().FullName)"
+        } catch {
+            Write-Host "Diagnostic panel failure: $($_.Exception.ToString())"
+        }
         $testResults = Invoke-Pester -Path ./Tests/ -PassThru -CI -Output Detailed
         Write-Host "Tests completed: $($testResults.PassedCount) passed, $($testResults.FailedCount) failed" -ForegroundColor Cyan
 
