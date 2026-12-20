@@ -186,18 +186,44 @@ Describe 'Presenter navigation state' {
     }
 
     It 'Restores an immediately due timer after Help with <Description>' -ForEach @(
-        @{ Description = 'zero remaining'; HelpAt = 1000 }
-        @{ Description = 'an overdue timer'; HelpAt = 1500 }
+        @{ Description = 'zero remaining'; HelpAt = 1000; ReturnAction = 'Next' }
+        @{ Description = 'an overdue timer'; HelpAt = 1500; ReturnAction = 'NotesScroll' }
     ) {
         $state = New-PresenterNavigationState -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now
+        $state.NotesOffset = 4
 
         $help = Update-PresenterNavigationState -State $state -Action Help -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now.AddMilliseconds($HelpAt)
-        $returned = Update-PresenterNavigationState -State $help -Action None -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now.AddMilliseconds(2000)
+        $returned = Update-PresenterNavigationState -State $help -Action $ReturnAction -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now.AddMilliseconds(2000)
         $advanced = Update-PresenterNavigationState -State $returned -Action None -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now.AddMilliseconds(2000)
 
         $help.AutoAdvanceRemainingMilliseconds | Should -Be 0
         $returned.AutoAdvanceDueAt | Should -Be $now.AddMilliseconds(2000)
+        $returned.SlideIndex | Should -Be 0
+        $returned.VisibleBullets | Should -Be @(0)
+        $returned.NotesOffset | Should -Be 4
+        $returned.Revision | Should -Be 0
         $advanced.VisibleBullets | Should -Be @(1)
         $advanced.Revision | Should -Be 1
+    }
+
+    It 'Preserves Help and paused auto-advance for <Action>' -ForEach @(
+        @{ Action = 'None' }
+        @{ Action = 'Resize' }
+        @{ Action = 'ConnectionStatus' }
+    ) {
+        $state = New-PresenterNavigationState -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now
+        $state.NotesOffset = 4
+        $help = Update-PresenterNavigationState -State $state -Action Help -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now.AddMilliseconds(200)
+
+        $result = Update-PresenterNavigationState -State $help -Action $Action -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now.AddMilliseconds(5000)
+
+        $result.View | Should -Be 'Help'
+        $result.AutoAdvanceDueAt | Should -BeNullOrEmpty
+        $result.AutoAdvanceRemainingMilliseconds | Should -Be 800
+        $result.SlideIndex | Should -Be 0
+        $result.VisibleBullets | Should -Be @(0)
+        $result.NotesOffset | Should -Be 4
+        $result.Revision | Should -Be 0
+        $result.Exiting | Should -BeFalse
     }
 }

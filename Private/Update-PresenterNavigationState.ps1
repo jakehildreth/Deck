@@ -63,6 +63,9 @@ function Update-PresenterNavigationState {
     $slideIndex = $State.SlideIndex
 
     if ($State.View -eq 'Help') {
+        if ($Action -in @('None', 'Resize', 'ConnectionStatus')) {
+            return $next
+        }
         $next.View = 'Slide'
         if ($State.AutoAdvanceRemainingMilliseconds -gt 0) {
             $next.AutoAdvanceDueAt = $Now.AddMilliseconds($State.AutoAdvanceRemainingMilliseconds)
