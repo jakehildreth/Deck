@@ -59,19 +59,18 @@ function New-DeckPresenterSession {
                 $endpoint = Join-Path -Path $directory -ChildPath 'p.sock'
             }
 
+            $ownsEndpoint = -not $IsWindows
             $session = [pscustomobject]@{
                 SessionId = $sessionId
                 Endpoint = $endpoint
                 Directory = $directory
                 Listener = $null
                 OwnsDirectory = $ownsDirectory
-                OwnsEndpoint = $false
+                OwnsEndpoint = $ownsEndpoint
                 IsClosed = $false
             }
             $listenerCreationStarted = $true
             $listener = New-DeckPresenterListener -Session $session
-            $ownsEndpoint = -not $IsWindows
-            $session.OwnsEndpoint = $ownsEndpoint
             $session.Listener = $listener
             return $session
         } catch {
@@ -101,10 +100,11 @@ function New-DeckPresenterSession {
                     $ioException.Message -match 'All pipe instances are busy|Address already in use|already exists') {
                     $isCollision = $true
                 }
-                # .NET 8 maps an existing Unix socket to UnauthorizedAccessException with FirstPipeInstance.
-                # Check only after the bind failure so permission errors for absent paths remain fatal.
-                if (-not $IsWindows -and $null -ne $unauthorizedAccessException -and $endpoint -and
-                    [System.IO.File]::Exists($endpoint)) {
+                # .NET 8 maps an existing Unix socket to this exact UnauthorizedAccessException with FirstPipeInstance.
+                # Use the listener exception itself; never probe another session's path.
+                $firstInstanceMessage = "Access to the path '$endpoint' is denied."
+                if (-not $IsWindows -and $null -ne $unauthorizedAccessException -and
+                    $unauthorizedAccessException.Message -eq $firstInstanceMessage) {
                     $isCollision = $true
                 }
             }

@@ -427,16 +427,47 @@ try {
         $script:listenerCalls | Should -Be 1
     }
 
-    It 'Does not retry a listener permission failure when no endpoint exists' {
+    It 'Does not use an existing path to retry a listener permission failure' {
         $script:listenerCalls = 0
+        $script:originalListener = (Get-Command New-DeckPresenterListener).ScriptBlock
         Mock New-DeckPresenterListener {
+            param($Session)
             $script:listenerCalls++
-            throw [System.UnauthorizedAccessException]::new('Injected listener permission failure')
+            if ($script:listenerCalls -eq 1) {
+                [System.IO.File]::WriteAllText($Session.Endpoint, 'unrelated existing path')
+                throw [System.UnauthorizedAccessException]::new('Injected listener permission failure')
+            }
+            & $script:originalListener $Session
         }
 
         { New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot } |
             Should -Throw '*Injected listener permission failure*'
         $script:listenerCalls | Should -Be 1
+    }
+
+    It 'Cleans an owned socket and directory after a post-bind listener failure' -Skip:$IsWindows {
+        $script:postBindListener = $null
+        $script:postBindEndpoint = $null
+        $script:postBindDirectory = $null
+        $script:originalListener = (Get-Command New-DeckPresenterListener).ScriptBlock
+        Mock New-DeckPresenterListener {
+            param($Session)
+            $script:postBindEndpoint = $Session.Endpoint
+            $script:postBindDirectory = $Session.Directory
+            $script:postBindListener = & $script:originalListener $Session
+            throw [System.IO.IOException]::new('Injected post-bind listener failure')
+        }
+
+        try {
+            { New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot } |
+                Should -Throw '*Injected post-bind listener failure*'
+            [System.IO.File]::Exists($script:postBindEndpoint) | Should -Be $false
+            [System.IO.Directory]::Exists($script:postBindDirectory) | Should -Be $false
+        } finally {
+            if ($null -ne $script:postBindListener) {
+                $script:postBindListener.Dispose()
+            }
+        }
     }
 
     It 'Does not retry a listener path-length failure' {
