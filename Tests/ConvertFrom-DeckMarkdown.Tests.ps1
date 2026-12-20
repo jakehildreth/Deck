@@ -436,4 +436,172 @@ Content here
             $result.Slides[0].Content | Should -Not -Match 'fadeColor'
         }
     }
+
+    Context 'When parsing speaker notes' {
+        It 'Should extract case-insensitive multiline notes with flexible delimiter whitespace' {
+            $testFile = Join-Path $script:testDir 'speaker-notes-multiline.md'
+            $content = @'
+# Test Slide
+
+<!--   [nOtEs]
+First line.
+  Second line indented.
+-->
+Visible content.
+
+---
+
+# Next Slide
+'@
+            Set-Content -Path $testFile -Value $content
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile
+
+            ($result.Slides[0].Notes -replace "\r\n", "`n") | Should -Be "First line.`n  Second line indented."
+            $result.Slides[0].Content | Should -Not -Match '(?i)\[notes\]|First line|Second line indented'
+            $result.Slides[0].Content | Should -Match 'Visible content\.'
+        }
+
+        It 'Should combine non-empty blocks in source order with one blank line' {
+            $testFile = Join-Path $script:testDir 'speaker-notes-multiple.md'
+            $content = @'
+# Test Slide
+
+<!-- [NOTES]
+  First block.
+    Keep this indentation.
+-->
+
+<!-- [notes]   Second block.   -->
+
+<!-- [NOTES]    -->
+
+---
+
+# Next Slide
+'@
+            Set-Content -Path $testFile -Value $content
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile
+
+            ($result.Slides[0].Notes -replace "\r\n", "`n") | Should -Be "First block.`n    Keep this indentation.`n`nSecond block."
+        }
+
+        It 'Should terminate each notes block at the first closing delimiter' {
+            $testFile = Join-Path $script:testDir 'speaker-notes-first-close.md'
+            $content = @'
+# Test Slide
+
+<!-- [NOTES] First note. --> Audience text. -->
+
+---
+
+# Next Slide
+'@
+            Set-Content -Path $testFile -Value $content
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile
+
+            $result.Slides[0].Notes | Should -Be 'First note.'
+            $result.Slides[0].Content | Should -Match 'Audience text\. -->'
+        }
+
+        It 'Should leave notes-looking comments inside triple-backtick fences untouched' {
+            $testFile = Join-Path $script:testDir 'speaker-notes-fences.md'
+            $content = @'
+# Test Slide
+
+```markdown
+<!-- [NOTES] Audience code example. -->
+```
+
+<!-- [NOTES] Presenter-only note. -->
+
+---
+
+# Next Slide
+'@
+            Set-Content -Path $testFile -Value $content
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile
+
+            $result.Slides[0].Notes | Should -Be 'Presenter-only note.'
+            $result.Slides[0].Content | Should -Match '<!-- \[NOTES\] Audience code example\. -->'
+            $result.Slides[0].Content | Should -Not -Match 'Presenter-only note\.'
+        }
+
+        It 'Should treat empty notes blocks as absent notes without warnings' {
+            $testFile = Join-Path $script:testDir 'speaker-notes-empty.md'
+            $content = @'
+# Test Slide
+
+<!-- [NOTES] -->
+
+<!-- [notes]
+   
+-->
+
+---
+
+# Next Slide
+'@
+            Set-Content -Path $testFile -Value $content
+            $warnings = @()
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile -WarningVariable warnings -WarningAction SilentlyContinue
+
+            $result.Slides[0].Notes | Should -BeNullOrEmpty
+            $warnings | Should -BeNullOrEmpty
+        }
+
+        It 'Should skip notes-only sections unless intentionally blank and preserve blank-slide notes' {
+            $testFile = Join-Path $script:testDir 'speaker-notes-only.md'
+            $content = @'
+# First Slide
+
+---
+
+<!-- [NOTES] Skip this section. -->
+
+---
+
+<!-- intentionally blank -->
+<!-- [NOTES] Speak while the audience sees a blank slide. -->
+
+---
+
+# Last Slide
+'@
+            Set-Content -Path $testFile -Value $content
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile
+
+            $result.Slides | Should -HaveCount 3
+            $result.Slides[1].IsBlank | Should -Be $true
+            $result.Slides[1].Notes | Should -Be 'Speak while the audience sees a blank slide.'
+            $result.Slides[1].Content | Should -Not -Match 'Speak while'
+        }
+
+        It 'Should remove notes before override handling and heading-only classification' {
+            $testFile = Join-Path $script:testDir 'speaker-notes-overrides.md'
+            $content = @'
+# Test Slide
+<!-- pagination: true -->
+<!-- [NOTES] Presenter-only note. -->
+<!-- autoAdvance: 250 -->
+
+---
+
+# Next Slide
+'@
+            Set-Content -Path $testFile -Value $content
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile
+
+            $result.Slides[0].Overrides.pagination | Should -Be $true
+            $result.Slides[0].Overrides.autoAdvance | Should -Be 250
+            $result.Slides[0].Content | Should -Be '# Test Slide'
+            $result.Slides[0].Notes | Should -Be 'Presenter-only note.'
+        }
+    }
 }

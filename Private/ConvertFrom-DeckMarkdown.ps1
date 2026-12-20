@@ -51,7 +51,7 @@ function ConvertFrom-DeckMarkdown {
         
         Returns an object with three properties:
         - Settings: Hashtable containing all presentation settings (colors, fonts, borders, pagination)
-        - Slides: Array of slide objects, each containing Number, Content, IsBlank, LineNumber, and Overrides
+        - Slides: Array of slide objects, each containing Number, Content, IsBlank, LineNumber, Overrides, and Notes
         - SourcePath: Original file path for reference
 
     .NOTES
@@ -86,6 +86,8 @@ function ConvertFrom-DeckMarkdown {
         
         Special Slide Handling:
         - Empty slides are automatically skipped
+        - Speaker notes use case-insensitive <!-- [NOTES] ... --> blocks outside code fences
+        - Notes-only slides are skipped unless marked <!-- intentionally blank -->
         - Slides with <!-- intentionally blank --> comment are preserved as blank
         - No delimiters: Entire file treated as single slide with warning
     #>
@@ -222,13 +224,6 @@ function ConvertFrom-DeckMarkdown {
             $slidePattern = '(?m)^(?:---|___|\*\*\*)[ \t]*\r?$'
             $slideContents = $protectedContent -split $slidePattern
             
-            # Restore code blocks in each slide
-            for ($i = 0; $i -lt $slideContents.Count; $i++) {
-                foreach ($placeholder in $codeBlocks.Keys) {
-                    $slideContents[$i] = $slideContents[$i].Replace($placeholder, $codeBlocks[$placeholder])
-                }
-            }
-            
             # Check if any delimiters were found
             $noDelimiters = ($slideContents.Count -eq 1)
             if ($noDelimiters) {
@@ -241,7 +236,22 @@ function ConvertFrom-DeckMarkdown {
             $currentLineInContent = $contentStartLine
             
             foreach ($slideContent in $slideContents) {
-                $trimmed = $slideContent.Trim()
+                $notesBlocks = [System.Collections.Generic.List[string]]::new()
+                $notesPattern = '(?is)<!--\s*\[NOTES\](.*?)-->'
+                foreach ($match in [regex]::Matches($slideContent, $notesPattern)) {
+                    $notes = $match.Groups[1].Value.Trim()
+                    if ($notes.Length -gt 0) {
+                        $notesBlocks.Add($notes)
+                    }
+                }
+                $combinedNotes = if ($notesBlocks.Count -gt 0) { $notesBlocks -join "`n`n" } else { $null }
+
+                # Extract notes while code fences are protected, then restore audience code.
+                $contentWithoutNotes = [regex]::Replace($slideContent, $notesPattern, '')
+                foreach ($placeholder in $codeBlocks.Keys) {
+                    $contentWithoutNotes = $contentWithoutNotes.Replace($placeholder, $codeBlocks[$placeholder])
+                }
+                $trimmed = $contentWithoutNotes.Trim()
                 
                 # Calculate line number in original file for this slide
                 $slideStartLine = $currentLineInContent
@@ -261,6 +271,7 @@ function ConvertFrom-DeckMarkdown {
                         Content         = $trimmed
                         IsBlank         = $true
                         LineNumber      = $slideStartLine
+                        Notes           = $combinedNotes
                     }
                     $slideNumber++
                     continue
@@ -366,6 +377,7 @@ function ConvertFrom-DeckMarkdown {
                     IsBlank         = $false
                     LineNumber      = $slideStartLine
                     Overrides       = $overrides
+                    Notes           = $combinedNotes
                 }
                 $slideNumber++
             }
