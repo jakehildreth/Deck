@@ -1,0 +1,281 @@
+BeforeAll {
+    $modulePath = Split-Path -Parent $PSScriptRoot
+    Import-Module PwshSpectreConsole -ErrorAction Stop
+
+    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSettings.ps1')
+    . (Join-Path $modulePath 'Private/Resolve-FadeStyle.ps1')
+    . (Join-Path $modulePath 'Private/Show-PresenterScreen.ps1')
+
+    $script:render = {
+        param(
+            $Renderable,
+            [int]$Width,
+            [int]$Height,
+            [switch]$Ansi
+        )
+
+        $writer = [System.IO.StringWriter]::new()
+        $settings = [Spectre.Console.AnsiConsoleSettings]::new()
+        $settings.Ansi = if ($Ansi.IsPresent) { [Spectre.Console.AnsiSupport]::Yes } else { [Spectre.Console.AnsiSupport]::No }
+        $settings.Out = [Spectre.Console.AnsiConsoleOutput]::new($writer)
+        $console = [Spectre.Console.AnsiConsole]::Create($settings)
+        $console.Profile.Width = $Width
+        $console.Profile.Height = $Height
+        $console.Write($Renderable)
+        $writer.ToString()
+    }
+
+    Mock Out-SpectreHost { param($Data) $script:rendered = $Data }
+}
+
+Describe 'Show-PresenterScreen' {
+    BeforeEach {
+        $script:rendered = $null
+        $settings = @{
+            foreground  = 'white'
+            fadeBullets = $false
+            fadeColor   = $null
+        }
+    }
+
+    It 'Renders the Open divider layout at exactly 77x17' {
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = "# Release checklist`n`nShip it."
+            Notes   = 'Remember this.'
+            IsBlank = $false
+        }
+
+        $metrics = Show-PresenterScreen -Slide $slide -Settings $settings -CurrentSlide 1 -TotalSlides 3 -AudienceStatus Synced -Width 77 -Height 17
+        $output = & $script:render $script:rendered 77 17
+
+        ($output.TrimEnd() -split '\r?\n').Count | Should -Be 17
+        $output | Should -Match '╭'
+        $output | Should -Match 'Release checklist'
+        $output | Should -Match 'Slide 1/3 \| Audience synced'
+        $output | Should -Match 'SLIDE CONTENT'
+        $output | Should -Match 'SPEAKER NOTES'
+        $output | Should -Match 'Ship it\.'
+        $output | Should -Match 'Remember this\.'
+        $output | Should -Match '│'
+        $metrics.ContentWidth | Should -Be 36
+        $metrics.ContentHeight | Should -Be 12
+        $metrics.IsBelowMinimum | Should -BeFalse
+    }
+
+    It 'Displays rendered text without mixing it into metrics output' {
+        Mock Out-SpectreHost { param($Data) $script:rendered = $Data; 'rendered text' }
+        Mock Write-Host { }
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = '# Output'
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $result = Show-PresenterScreen -Slide $slide -Settings $settings -Width 77 -Height 17
+
+        @($result).Count | Should -Be 1
+        $result.ContentWidth | Should -Be 36
+        Should -Invoke Write-Host -Times 1 -Exactly
+    }
+
+    It 'Shows an untitled title and explicit empty-pane placeholders' {
+        $slide = [PSCustomObject]@{
+            Number  = 2
+            Content = '<!-- intentionally blank -->'
+            Notes   = ''
+            IsBlank = $true
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -CurrentSlide 2 -TotalSlides 3 -Width 77 -Height 17
+        $output = & $script:render $script:rendered 77 17
+
+        $output | Should -Match 'Untitled slide'
+        $output | Should -Match 'No non-title content'
+        $output | Should -Match 'No speaker notes'
+        $output | Should -Not -Match 'intentionally blank'
+    }
+
+    It 'Renders bullets code tables images and stacked columns in source order' {
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = @'
+# Release checklist
+
+Intro text
+* first bullet
+* second bullet
+* third bullet
+|||
+Column two text
+
+```powershell
+Get-Process
+```
+
+| Check | Owner | Evidence |
+| ----- | ----- | -------- |
+| Render | Jake | PTY capture |
+
+![Process diagram](docs/diagram.png)
+'@
+            Notes   = 'Notes'
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -VisibleBullets 2 -Width 100 -Height 30
+        $output = & $script:render $script:rendered 100 30
+
+        $output | Should -Match 'Intro text'
+        $output | Should -Match '\* first bullet'
+        $output | Should -Match '\* second bullet'
+        $output | Should -Match 'o Upcoming: third bullet'
+        $output | Should -Match 'Column two text'
+        $output | Should -Match '\[powershell\]'
+        $output | Should -Match 'Get-Process'
+        $output | Should -Match 'Check'
+        $output | Should -Match 'Owner'
+        $output | Should -Match 'Evidence'
+        $output | Should -Match 'Image: Process diagram -- docs/diagram\.png'
+        $output | Should -Match '(?s)Intro text.*Column two text.*Get-Process.*Process diagram'
+        $output | Should -Not -Match '\|\|\|'
+    }
+
+    It 'Fades older revealed bullets but not the current bullet' {
+        $settings.fadeBullets = $true
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = "# Bullets`n`n* first`n* second`n* third"
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -VisibleBullets 2 -Width 100 -Height 17
+        $output = & $script:render $script:rendered 100 17 -Ansi
+        $firstLine = ($output -split '\r?\n' | Where-Object { $_ -match '\* first' }).Split('│')[0]
+        $secondLine = ($output -split '\r?\n' | Where-Object { $_ -match '\* second' }).Split('│')[0]
+
+        $firstLine | Should -Match "^\s*$([char]27)\[2m"
+        $secondLine | Should -Not -Match "^\s*$([char]27)\[2m"
+    }
+
+    It 'Truncates overflow with counts and preserves every table column' {
+        $content = @(
+            '# Overflow'
+            ''
+            'This prose line is deliberately much longer than the thirty-six character presenter pane.'
+            '| Alpha | Beta | Gamma | Delta |'
+            '| ----- | ---- | ----- | ----- |'
+            '| one   | two  | three | four  |'
+            1..15 | ForEach-Object { "Line $_" }
+        ) -join "`n"
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = $content
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 77 -Height 17
+        $output = & $script:render $script:rendered 77 17
+
+        $output | Should -Match '\.\.\. \+\d+ chars'
+        $output | Should -Match '\.\.\. \+8 hidden lines'
+        foreach ($column in 'Alpha', 'Beta', 'Gamma', 'Delta') {
+            $output | Should -Match $column
+        }
+        $output | Should -Not -Match 'Line 15'
+    }
+
+    It 'Wraps notes applies rendered-line offsets and clamps after resize' {
+        $sentence = 'abcdefghijklmnopqrstuvwxyz 0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz'
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = '# Notes'
+            Notes   = (1..10 | ForEach-Object { "Note $_ $sentence END$_" }) -join "`n"
+            IsBlank = $false
+        }
+
+        $smallMetrics = Show-PresenterScreen -Slide $slide -Settings $settings -NotesOffset 999 -Width 77 -Height 17
+        $smallOutput = & $script:render $script:rendered 77 17
+        $largeMetrics = Show-PresenterScreen -Slide $slide -Settings $settings -NotesOffset $smallMetrics.EffectiveNotesOffset -Width 100 -Height 17
+
+        $smallMetrics.MaximumNotesOffset | Should -BeGreaterThan 10
+        $smallMetrics.EffectiveNotesOffset | Should -Be $smallMetrics.MaximumNotesOffset
+        $smallOutput | Should -Match 'END10'
+        $smallOutput | Should -Not -Match 'Note 1 '
+        $largeMetrics.MaximumNotesOffset | Should -BeLessThan $smallMetrics.MaximumNotesOffset
+        $largeMetrics.EffectiveNotesOffset | Should -Be $largeMetrics.MaximumNotesOffset
+    }
+
+    It 'Displays only metrics for a below-minimum warning' {
+        Mock Out-SpectreHost { param($Data) $script:rendered = $Data; 'warning text' }
+        Mock Write-Host { }
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = '# Output'
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $result = Show-PresenterScreen -Slide $slide -Settings $settings -Width 76 -Height 16
+
+        @($result).Count | Should -Be 1
+        $result.IsBelowMinimum | Should -BeTrue
+        Should -Invoke Write-Host -Times 1 -Exactly
+    }
+
+    It 'Shows only a dimension warning below minimum and recovers with state intact' {
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = '# Size'
+            Notes   = (1..20 | ForEach-Object { "Note $_" }) -join "`n"
+            IsBlank = $false
+        }
+
+        $belowMetrics = Show-PresenterScreen -Slide $slide -Settings $settings -NotesOffset 5 -Width 76 -Height 16
+        $belowOutput = & $script:render $script:rendered 76 16
+        $recoveredMetrics = Show-PresenterScreen -Slide $slide -Settings $settings -NotesOffset $belowMetrics.EffectiveNotesOffset -Width 77 -Height 17
+        $recoveredOutput = & $script:render $script:rendered 77 17
+
+        $belowOutput | Should -Match 'Current: 76x16'
+        $belowOutput | Should -Match 'Required: 77x17'
+        $belowOutput | Should -Not -Match 'SLIDE CONTENT'
+        $belowOutput | Should -Not -Match 'Size'
+        $belowMetrics.IsBelowMinimum | Should -BeTrue
+        $belowMetrics.EffectiveNotesOffset | Should -Be 5
+        $recoveredMetrics.IsBelowMinimum | Should -BeFalse
+        $recoveredMetrics.EffectiveNotesOffset | Should -Be 5
+        $recoveredOutput | Should -Match 'SLIDE CONTENT'
+    }
+}
+
+Describe 'Update-PresenterNotesOffset' {
+    It 'Returns <Expected> for <Action> from offset <Offset>' -ForEach @(
+        @{ Action = 'NotesDown'; Offset = 3; MaximumOffset = 10; PageSize = 5; Expected = 4 }
+        @{ Action = 'NotesUp'; Offset = 3; MaximumOffset = 10; PageSize = 5; Expected = 2 }
+        @{ Action = 'NotesPageDown'; Offset = 3; MaximumOffset = 10; PageSize = 5; Expected = 8 }
+        @{ Action = 'NotesPageUp'; Offset = 3; MaximumOffset = 10; PageSize = 5; Expected = 0 }
+        @{ Action = 'NotesTop'; Offset = 7; MaximumOffset = 10; PageSize = 5; Expected = 0 }
+        @{ Action = 'NotesBottom'; Offset = 3; MaximumOffset = 10; PageSize = 5; Expected = 10 }
+        @{ Action = 'NotesDown'; Offset = 10; MaximumOffset = 10; PageSize = 5; Expected = 10 }
+        @{ Action = 'None'; Offset = 3; MaximumOffset = 10; PageSize = 5; Expected = 3 }
+    ) {
+        Update-PresenterNotesOffset -Action $Action -Offset $Offset -MaximumOffset $MaximumOffset -PageSize $PageSize |
+            Should -Be $Expected
+    }
+
+    It 'Handles <Action> with slide change <SlideChanged> and below minimum <BelowMinimum>' -ForEach @(
+        @{ Action = 'Next'; Offset = 7; MaximumOffset = 10; PageSize = 5; SlideChanged = $true; BelowMinimum = $false; Expected = 0 }
+        @{ Action = 'Next'; Offset = 7; MaximumOffset = 10; PageSize = 5; SlideChanged = $false; BelowMinimum = $false; Expected = 7 }
+        @{ Action = 'Help'; Offset = 7; MaximumOffset = 10; PageSize = 5; SlideChanged = $false; BelowMinimum = $false; Expected = 7 }
+        @{ Action = 'End'; Offset = 7; MaximumOffset = 10; PageSize = 5; SlideChanged = $false; BelowMinimum = $false; Expected = 7 }
+        @{ Action = 'NotesBottom'; Offset = 7; MaximumOffset = 10; PageSize = 5; SlideChanged = $false; BelowMinimum = $true; Expected = 7 }
+        @{ Action = 'NotesBottom'; Offset = 7; MaximumOffset = 10; PageSize = 5; SlideChanged = $true; BelowMinimum = $true; Expected = 0 }
+        @{ Action = 'None'; Offset = 12; MaximumOffset = 10; PageSize = 5; SlideChanged = $false; BelowMinimum = $false; Expected = 10 }
+    ) {
+        Update-PresenterNotesOffset -Action $Action -Offset $Offset -MaximumOffset $MaximumOffset -PageSize $PageSize -SlideChanged:$SlideChanged -BelowMinimum:$BelowMinimum |
+            Should -Be $Expected
+    }
+}
