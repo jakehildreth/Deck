@@ -242,12 +242,64 @@ Describe 'Deck presenter transport' {
             $script:listenerCalls | Should -Be 2
             $session.Endpoint | Should -Not -Be $script:collidedEndpoint
             if (-not $IsWindows) {
-                [System.IO.Directory]::Exists($script:collidedDirectory) | Should -Be $false
+                [System.IO.File]::Exists($script:collidedEndpoint) | Should -Be $true
+                [System.IO.Directory]::Exists($script:collidedDirectory) | Should -Be $true
                 [System.IO.Directory]::Exists($session.Directory) | Should -Be $true
             }
+
+            $options = [System.IO.Pipes.PipeOptions]::CurrentUserOnly -bor [System.IO.Pipes.PipeOptions]::Asynchronous
+            $holderClient = [System.IO.Pipes.NamedPipeClientStream]::new('.', $script:collidedEndpoint, [System.IO.Pipes.PipeDirection]::InOut, $options)
+            $holderClient.Connect(5000)
+            $script:collisionHolder.WaitForConnection()
+            $script:connections += [pscustomobject]@{ Stream = $holderClient; SessionId = 'holder-check'; Endpoint = $script:collidedEndpoint }
+            $script:collisionHolder.IsConnected | Should -Be $true
+            $holderClient.IsConnected | Should -Be $true
         } finally {
             if ($null -ne $script:collisionHolder) {
                 $script:collisionHolder.Dispose()
+            }
+        }
+    }
+
+    It 'Retries a pre-existing Unix directory collision without changing the existing directory' -Skip:$IsWindows {
+        $script:newItemCalls = 0
+        $script:listenerCalls = 0
+        $script:existingDirectory = $null
+        $script:originalListener = (Get-Command New-DeckPresenterListener).ScriptBlock
+        Mock New-Item {
+            param($Path, $ItemType, $ErrorAction)
+            $script:newItemCalls++
+            if ($script:newItemCalls -eq 1) {
+                $script:existingDirectory = $Path
+                [System.IO.Directory]::CreateDirectory($Path) | Out-Null
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.IO.IOException]::new("An item with the specified name $Path already exists."),
+                    'DirectoryExist,Microsoft.PowerShell.Commands.NewItemCommand',
+                    [System.Management.Automation.ErrorCategory]::ResourceExists,
+                    $Path
+                )
+                $PSCmdlet.ThrowTerminatingError($errorRecord)
+            }
+            return [System.IO.Directory]::CreateDirectory($Path)
+        }
+        Mock New-DeckPresenterListener {
+            param($Session)
+            $script:listenerCalls++
+            & $script:originalListener $Session
+        }
+
+        try {
+            $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
+            $script:sessions += $session
+
+            $script:newItemCalls | Should -Be 2
+            $script:listenerCalls | Should -Be 1
+            $session.Directory | Should -Not -Be $script:existingDirectory
+            [System.IO.Directory]::Exists($script:existingDirectory) | Should -Be $true
+            @([System.IO.Directory]::GetFileSystemEntries($script:existingDirectory)).Count | Should -Be 0
+        } finally {
+            if ($script:existingDirectory -and [System.IO.Directory]::Exists($script:existingDirectory)) {
+                [System.IO.Directory]::Delete($script:existingDirectory, $false)
             }
         }
     }

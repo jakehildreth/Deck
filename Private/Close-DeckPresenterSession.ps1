@@ -43,7 +43,7 @@ function Close-DeckPresenterSession {
     }
 
     if (-not $IsWindows -and $Session.Directory) {
-        if ($Session.Endpoint) {
+        if ($Session.OwnsEndpoint -and $Session.Endpoint) {
             try {
                 if ([System.IO.File]::Exists([string]$Session.Endpoint)) {
                     [System.IO.File]::Delete([string]$Session.Endpoint)
@@ -52,13 +52,15 @@ function Close-DeckPresenterSession {
                 Write-Warning -Message "Failed to delete the Deck-owned endpoint $($Session.Endpoint): $_" -WarningAction Continue
             }
         }
-        try {
-            if ([System.IO.Directory]::Exists([string]$Session.Directory) -and
-                [System.IO.Directory]::GetFileSystemEntries([string]$Session.Directory).Count -eq 0) {
-                [System.IO.Directory]::Delete([string]$Session.Directory, $false)
+        if ($Session.OwnsDirectory) {
+            try {
+                if ([System.IO.Directory]::Exists([string]$Session.Directory) -and
+                    [System.IO.Directory]::GetFileSystemEntries([string]$Session.Directory).Count -eq 0) {
+                    [System.IO.Directory]::Delete([string]$Session.Directory, $false)
+                }
+            } catch {
+                Write-Warning -Message "Failed to delete the Deck-owned session directory $($Session.Directory): $_" -WarningAction Continue
             }
-        } catch {
-            Write-Warning -Message "Failed to delete the Deck-owned session directory $($Session.Directory): $_" -WarningAction Continue
         }
     }
 

@@ -19,7 +19,7 @@ function New-DeckPresenterSession {
         System.Management.Automation.PSCustomObject
         The session identifier, endpoint, owned directory, and listener.
     .NOTES
-        Only genuine listener endpoint collisions are retried. Other startup errors are preserved after guarded rollback.
+        Only genuine listener and pre-existing-directory collisions are retried. Collision paths are preserved; other startup errors use guarded rollback.
     #>
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     param(
@@ -34,7 +34,9 @@ function New-DeckPresenterSession {
         $endpoint = $null
         $directory = $null
         $ownsDirectory = $false
+        $ownsEndpoint = $false
         $listener = $null
+        $directoryCreationStarted = $false
         $listenerCreationStarted = $false
         try {
             if ($IsWindows) {
@@ -49,6 +51,7 @@ function New-DeckPresenterSession {
             }
 
             if (-not $IsWindows) {
+                $directoryCreationStarted = $true
                 New-Item -Path $directory -ItemType Directory -ErrorAction Stop | Out-Null
                 $ownsDirectory = $true
                 $directoryMode = [System.IO.UnixFileMode]::UserRead -bor [System.IO.UnixFileMode]::UserWrite -bor [System.IO.UnixFileMode]::UserExecute
@@ -61,15 +64,24 @@ function New-DeckPresenterSession {
                 Endpoint = $endpoint
                 Directory = $directory
                 Listener = $null
+                OwnsDirectory = $ownsDirectory
+                OwnsEndpoint = $false
                 IsClosed = $false
             }
             $listenerCreationStarted = $true
             $listener = New-DeckPresenterListener -Session $session
+            $ownsEndpoint = -not $IsWindows
+            $session.OwnsEndpoint = $ownsEndpoint
             $session.Listener = $listener
             return $session
         } catch {
             $primaryError = $_
             $isCollision = $false
+            if ($directoryCreationStarted -and -not $ownsDirectory -and
+                $primaryError.FullyQualifiedErrorId -eq 'DirectoryExist,Microsoft.PowerShell.Commands.NewItemCommand' -and
+                $primaryError.CategoryInfo.Category -eq [System.Management.Automation.ErrorCategory]::ResourceExists) {
+                $isCollision = $true
+            }
             if ($listenerCreationStarted) {
                 $exception = $primaryError.Exception
                 $ioException = $null
@@ -86,6 +98,11 @@ function New-DeckPresenterSession {
                 }
             }
 
+            if ($isCollision) {
+                $ownsDirectory = $false
+                $ownsEndpoint = $false
+            }
+
             if ($null -ne $listener) {
                 try {
                     $listener.Dispose()
@@ -93,24 +110,22 @@ function New-DeckPresenterSession {
                     Write-Warning -Message "Failed to dispose a partial Deck presenter listener: $_" -WarningAction Continue
                 }
             }
-            if ($ownsDirectory) {
-                if ($endpoint) {
-                    try {
-                        if ([System.IO.File]::Exists($endpoint) -and $PSCmdlet.ShouldProcess($endpoint, 'Delete partial Deck presenter endpoint')) {
-                            [System.IO.File]::Delete($endpoint)
-                        }
-                    } catch {
-                        Write-Warning -Message "Failed to remove partial Deck presenter endpoint ${endpoint}: $_" -WarningAction Continue
+            if ($ownsEndpoint -and $endpoint) {
+                try {
+                    if ([System.IO.File]::Exists($endpoint) -and $PSCmdlet.ShouldProcess($endpoint, 'Delete partial Deck presenter endpoint')) {
+                        [System.IO.File]::Delete($endpoint)
                     }
+                } catch {
+                    Write-Warning -Message "Failed to remove partial Deck presenter endpoint ${endpoint}: $_" -WarningAction Continue
                 }
-                if ($directory) {
-                    try {
-                        if ([System.IO.Directory]::Exists($directory) -and $PSCmdlet.ShouldProcess($directory, 'Delete partial Deck session directory')) {
-                            [System.IO.Directory]::Delete($directory, $false)
-                        }
-                    } catch {
-                        Write-Warning -Message "Failed to remove partial Deck session directory ${directory}: $_" -WarningAction Continue
+            }
+            if ($ownsDirectory -and $directory) {
+                try {
+                    if ([System.IO.Directory]::Exists($directory) -and $PSCmdlet.ShouldProcess($directory, 'Delete partial Deck session directory')) {
+                        [System.IO.Directory]::Delete($directory, $false)
                     }
+                } catch {
+                    Write-Warning -Message "Failed to remove partial Deck session directory ${directory}: $_" -WarningAction Continue
                 }
             }
 
