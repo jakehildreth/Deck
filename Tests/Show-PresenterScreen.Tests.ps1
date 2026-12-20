@@ -429,12 +429,13 @@ Get-Process
 
         $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 77 -Height 17
         $output = & $script:render $script:rendered 77 17
-        $tableHeader = $output -split '\r?\n' | Where-Object { $_ -match '\|A' }
+        $plainOutput = $output -replace "$([char]27)\[[0-9;]*m", ''
+        $tableHeader = $plainOutput -split '\r?\n' | Where-Object { $_ -match '\|A' }
 
-        $output | Should -Match '\|A'
-        $output | Should -Match '\|L'
+        $plainOutput | Should -Match '\|A'
+        $plainOutput | Should -Match '\|L'
         ($tableHeader.ToCharArray() | Where-Object { $_ -eq '|' }).Count | Should -Be 13
-        $output | Should -Not -Match '\.\.\. \+\d+ hidden lines'
+        $plainOutput | Should -Not -Match '\.\.\. \+\d+ hidden lines'
     }
 
     It 'Wraps notes applies rendered-line offsets and clamps after resize' {
@@ -487,17 +488,19 @@ Get-Process
         $belowOutput = & $script:render $script:rendered 76 16
         $recoveredMetrics = Show-PresenterScreen -Slide $slide -Settings $settings -NotesOffset $belowMetrics.EffectiveNotesOffset -Width 77 -Height 17
         $recoveredOutput = & $script:render $script:rendered 77 17
+        $plainBelowOutput = $belowOutput -replace "$([char]27)\[[0-9;]*m", ''
+        $plainRecoveredOutput = $recoveredOutput -replace "$([char]27)\[[0-9;]*m", ''
 
-        $belowOutput | Should -Match 'Current: 76x16'
-        $belowOutput | Should -Match 'Required: 77x17'
-        $belowOutput | Should -Match 'Resize to\s+restore the presenter display'
-        $belowOutput | Should -Not -Match 'SLIDE CONTENT'
-        $belowOutput | Should -Not -Match '\| Size\s'
+        $plainBelowOutput | Should -Match 'Current: 76x16'
+        $plainBelowOutput | Should -Match 'Required: 77x17'
+        $plainBelowOutput | Should -Match 'Resize to\s+restore the presenter display'
+        $plainBelowOutput | Should -Not -Match 'SLIDE CONTENT'
+        $plainBelowOutput | Should -Not -Match '\| Size\s'
         $belowMetrics.IsBelowMinimum | Should -BeTrue
         $belowMetrics.EffectiveNotesOffset | Should -Be 5
         $recoveredMetrics.IsBelowMinimum | Should -BeFalse
         $recoveredMetrics.EffectiveNotesOffset | Should -Be 5
-        $recoveredOutput | Should -Match 'SLIDE CONTENT'
+        $plainRecoveredOutput | Should -Match 'SLIDE CONTENT'
     }
 }
 
