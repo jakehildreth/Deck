@@ -24,6 +24,7 @@ BeforeAll {
         $writer = [System.IO.StringWriter]::new()
         $settings = [Spectre.Console.AnsiConsoleSettings]::new()
         $settings.Ansi = if ($Ansi.IsPresent) { [Spectre.Console.AnsiSupport]::Yes } else { [Spectre.Console.AnsiSupport]::No }
+        $settings.ColorSystem = [Spectre.Console.ColorSystem]::TrueColor
         $settings.Out = [Spectre.Console.AnsiConsoleOutput]::new($writer)
         $console = [Spectre.Console.AnsiConsole]::Create($settings)
         $console.Profile.Width = $Width
@@ -114,6 +115,30 @@ Describe 'Show-PresenterScreen' {
 
         $output | Should -Match 'Release checklist'
         $output | Should -Not -Match '<span|</span>|\*\*'
+    }
+
+    It 'Uses a heading after a leading image as the compact title' {
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = @'
+![Logo](logo.png)
+
+### GitHub
+
+This slide demonstrates an image-first title.
+'@
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 100 -Height 20
+        $output = & $script:render $script:rendered 100 20
+
+        $output | Should -Match 'GitHub'
+        $output | Should -Match 'Image: Logo -- logo\.png'
+        $output | Should -Match 'This slide demonstrates an image-first title\.'
+        $output | Should -Not -Match '###'
+        ([regex]::Matches($output, 'GitHub')).Count | Should -Be 1
     }
 
     It 'Displays rendered text without mixing it into metrics output' {
@@ -221,6 +246,30 @@ Get-Process
         $output | Should -Not -Match 'o Upcoming: following bullet'
         $imageLine | Should -Match "^\s*$([char]27)\[2m"
         $followingLine | Should -Not -Match "^\s*$([char]27)\[2m"
+    }
+
+    It 'Applies fixed fadeColor to formatted image-bullet text' {
+        $settings.fadeBullets = $true
+        $settings.fadeColor = 'grey19'
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = @'
+# Formatted image bullet
+
+* see <red>alert</red> ![diagram](diagram.png)
+* current bullet
+'@
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -VisibleBullets 2 -Width 100 -Height 20
+        $output = & $script:render $script:rendered 100 20 -Ansi
+        $alertLine = ($output -split '\r?\n' | Where-Object { $_ -match 'alert' }).Split('│')[0]
+
+        $output | Should -Match 'Image: diagram -- diagram\.png'
+        $alertLine | Should -Match "$([char]27)\[38;5;236m"
+        $alertLine | Should -Not -Match "$([char]27)\[38;5;9m"
     }
 
     It 'Uses canonical inline markup and TextMate highlighting' {

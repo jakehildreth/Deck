@@ -144,11 +144,21 @@ function Show-PresenterScreen {
 
     $title = 'Untitled slide'
     $bodyContent = $Slide.Content
-    if ($Slide.Content -match '^(#{1,3})[ \t]+(.+?)(?:\r?\n|$)') {
+    $isImageFirst = $Slide.Content -match '^\s*!\[[^\]]*\]\([^)]+\)'
+    $titleCandidate = if ($isImageFirst) {
+        $Slide.Content -replace '^\s*!\[[^\]]*\]\([^)]+\)\s*', ''
+    } else {
+        $Slide.Content
+    }
+    if ($titleCandidate -match '^(#{1,3})[ \t]+(.+?)(?:\r?\n|$)') {
         $title = $Matches[2].Trim()
         # Compact titles keep the visible text produced by the canonical renderer.
         $title = [Spectre.Console.Markup]::Remove((ConvertTo-SpectreMarkup -Text $title))
-        $bodyContent = $Slide.Content -replace '^#{1,3}[ \t]+.+?(\r?\n|$)', ''
+        $bodyContent = if ($isImageFirst) {
+            $Slide.Content -replace '^(\s*!\[[^\]]*\]\([^)]+\)\s*)#{1,3}[ \t]+.+?(\r?\n|$)', '$1'
+        } else {
+            $Slide.Content -replace '^#{1,3}[ \t]+.+?(\r?\n|$)', ''
+        }
     }
 
     $headerWidth = $Width - 4
@@ -296,9 +306,14 @@ function Show-PresenterScreen {
                         $textBefore = $imageSource.Substring($lastImageIndex, $imageMatch.Index - $lastImageIndex).Trim()
                         if ($textBefore) {
                             $restored = & $restoreInlineCode -Text $textBefore -Spans $protected.Spans
-                            $markup = ConvertTo-SpectreMarkup -Text ($linePrefix + $restored)
+                            $segmentText = $linePrefix + $restored
+                            $markup = if ($bulletStyle) {
+                                Format-ProgressiveBulletLine -Line $segmentText -Fade -FadeColor $fade.Color
+                            } else {
+                                Format-ProgressiveBulletLine -Line $segmentText
+                            }
                             if ($linePrefix) { $markup = [regex]::Replace($markup, '• ', '* ', 1) }
-                            $parsedLines.Add((& $newMarkupItem -Markup $markup -Style $bulletStyle))
+                            $parsedLines.Add((& $newMarkupItem -Markup $markup -Style $bulletStyle -AlreadyStyled))
                             $linePrefix = ''
                         }
                         $imageText = $linePrefix + "Image: $($imageMatch.Groups[1].Value) -- $($imageMatch.Groups[2].Value)"
@@ -312,9 +327,14 @@ function Show-PresenterScreen {
                     $textAfter = $imageSource.Substring($lastImageIndex).Trim()
                     if ($textAfter) {
                         $restored = & $restoreInlineCode -Text $textAfter -Spans $protected.Spans
-                        $markup = ConvertTo-SpectreMarkup -Text ($linePrefix + $restored)
+                        $segmentText = $linePrefix + $restored
+                        $markup = if ($bulletStyle) {
+                            Format-ProgressiveBulletLine -Line $segmentText -Fade -FadeColor $fade.Color
+                        } else {
+                            Format-ProgressiveBulletLine -Line $segmentText
+                        }
                         if ($linePrefix) { $markup = [regex]::Replace($markup, '• ', '* ', 1) }
-                        $parsedLines.Add((& $newMarkupItem -Markup $markup -Style $bulletStyle))
+                        $parsedLines.Add((& $newMarkupItem -Markup $markup -Style $bulletStyle -AlreadyStyled))
                     }
                     continue
                 }
