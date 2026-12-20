@@ -41,6 +41,7 @@ jobs:
       shell: pwsh
       run: |
         Write-Host "Running Pester tests..." -ForegroundColor Cyan
+        Import-Module PwshSpectreConsole -ErrorAction Stop
         $testResults = Invoke-Pester -Path ./Tests/ -PassThru -CI -Output Detailed
         Write-Host "Tests completed: $($testResults.PassedCount) passed, $($testResults.FailedCount) failed" -ForegroundColor Cyan
 
