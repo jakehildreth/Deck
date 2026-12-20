@@ -507,11 +507,11 @@ Visible content.
         }
 
         It 'Should keep <Delimiter> lines inside notes in one slide' -ForEach @(
-            @{ Delimiter = '---' }
-            @{ Delimiter = '***' }
-            @{ Delimiter = '___' }
+            @{ Name = 'hyphens'; Delimiter = '---' }
+            @{ Name = 'asterisks'; Delimiter = '***' }
+            @{ Name = 'underscores'; Delimiter = '___' }
         ) {
-            $testFile = Join-Path $script:testDir "speaker-notes-delimiter-$Delimiter.md"
+            $testFile = Join-Path $script:testDir "speaker-notes-delimiter-$Name.md"
             $content = @"
 # Test Slide
 

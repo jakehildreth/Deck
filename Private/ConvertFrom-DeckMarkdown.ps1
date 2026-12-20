@@ -223,20 +223,18 @@ function ConvertFrom-DeckMarkdown {
                 $codeBlockIndex++
             }
 
-            # Protect inline code before notes extraction so comments in code stay audience content.
-            $inlineCodePattern = '`([^`]+)`'
+            # Protect matching backtick runs in one pass so embedded shorter runs stay intact.
+            $inlineCodePattern = '(?s)(?<!`)(?<open>`+)(.*?)(?<!`)\k<open>(?!`)'
             $inlineCodeBlocks = [ordered]@{}
-            $inlineCodeIndex = 0
-            while ($true) {
-                $inlineCodeMatch = [regex]::Match($protectedContent, $inlineCodePattern)
-                if (-not $inlineCodeMatch.Success) {
-                    break
-                }
-                $placeholder = "___INLINECODE_${inlineCodeIndex}___"
-                $inlineCodeBlocks[$placeholder] = $inlineCodeMatch.Value
-                $protectedContent = $protectedContent.Remove($inlineCodeMatch.Index, $inlineCodeMatch.Length).Insert($inlineCodeMatch.Index, $placeholder)
-                $inlineCodeIndex++
-            }
+            $inlineCodeIndex = [ref]0
+            $protectedContent = [regex]::Replace($protectedContent, $inlineCodePattern, {
+                param($match)
+                $placeholder = "___INLINECODE_$($inlineCodeIndex.Value)___"
+                $inlineCodeBlocks[$placeholder] = $match.Value
+                # [ref] lets this callback increment the shared counter without script scope.
+                $inlineCodeIndex.Value++
+                return $placeholder
+            })
 
             # Protect notes before splitting so delimiter lines inside notes stay in one slide.
             $notesPattern = '(?is)<!--\s*\[NOTES\](.*?)-->'
@@ -280,7 +278,7 @@ function ConvertFrom-DeckMarkdown {
                 }
                 $combinedNotes = if ($slideNotes.Count -gt 0) { $slideNotes -join "`n`n" } else { $null }
 
-                # Restore protected code in audience content and presenter notes.
+                # Restore protected code in audience content and speaker notes.
                 foreach ($placeholder in $inlineCodeBlocks.Keys) {
                     $contentWithoutNotes = $contentWithoutNotes.Replace($placeholder, $inlineCodeBlocks[$placeholder])
                     if ($null -ne $combinedNotes) {

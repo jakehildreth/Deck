@@ -41,6 +41,32 @@ background: blue
         $json | Should -Not -Match '"Notes"'
     }
 
+    It 'Should restore double-backtick audience code exactly in content and sanitized JSON' {
+        $testFile = Join-Path $script:testDir 'double-backtick-code.md'
+        $inlineCode = '``<!-- [NOTES] Audience `code` example. -->``'
+        $content = @"
+# Test Slide
+
+$inlineCode
+
+<!-- [NOTES] Presenter-only note. -->
+
+---
+
+# Next Slide
+"@
+        Set-Content -Path $testFile -Value $content
+
+        $result = ConvertFrom-DeckMarkdown -Path $testFile
+        $sanitized = ConvertTo-DeckSanitizedPresentation -Presentation $result
+        $json = $sanitized | ConvertTo-Json -Depth 10
+
+        ($result.Slides[0].Content -replace "\r\n", "`n") | Should -Be "# Test Slide`n`n$inlineCode"
+        $result.Slides[0].Notes | Should -Be 'Presenter-only note.'
+        $json | Should -Match ([regex]::Escape($inlineCode))
+        $json | Should -Not -Match '___INLINECODE_\d+___'
+    }
+
     It 'Should retain the parse-time source base when the location changes before sanitization' {
         $testFile = Join-Path $script:testDir 'location-change.md'
         @'
