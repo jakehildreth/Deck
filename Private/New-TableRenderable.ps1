@@ -20,6 +20,10 @@ function New-TableRenderable {
         When specified, wraps the table in Format-SpectreAligned with Center
         horizontal alignment.
 
+    .PARAMETER MaxWidth
+        Optional fixed table width for the presenter. Uses Markdown separators,
+        truncates cells with complete hidden counts, and preserves every column.
+
     .EXAMPLE
         $md = @'
         | Name | Value |
@@ -66,7 +70,11 @@ function New-TableRenderable {
         [string]$RawTable,
 
         [Parameter()]
-        [switch]$Centered
+        [switch]$Centered,
+
+        [Parameter()]
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$MaxWidth = 0
     )
 
     process {
@@ -79,6 +87,22 @@ function New-TableRenderable {
         }
 
         # --- parse header row ---
+        $rawHeaderCells = @($lines[0].Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
+        $columnWidths = @()
+        if ($MaxWidth -gt 0) {
+            $columnCount = $rawHeaderCells.Count
+            $minimumWidth = (2 * $columnCount) + 1
+            if ($MaxWidth -lt $minimumWidth) {
+                throw [System.ArgumentException]::new("A $columnCount-column table requires at least ${minimumWidth} characters to preserve every column and separator.")
+            }
+            $availableWidth = $MaxWidth - ($columnCount + 1)
+            $baseWidth = [Math]::Floor($availableWidth / $columnCount)
+            $columnWidths = @($baseWidth) * $columnCount
+            for ($index = 0; $index -lt ($availableWidth - ($baseWidth * $columnCount)); $index++) {
+                $columnWidths[$index]++
+            }
+        }
+        # Property keys retain full header text so truncated duplicate labels cannot collapse columns.
         $headerCells = @($lines[0].Trim().Trim('|') -split '\|' | ForEach-Object { ConvertTo-TableCell -Text $_.Trim() })
 
         # --- parse separator row for alignment ---
@@ -108,7 +132,17 @@ function New-TableRenderable {
         # --- build PSCustomObjects from data rows ---
         $dataLines = $lines | Select-Object -Skip 2
         $dataObjects = foreach ($dataLine in $dataLines) {
+            $rawCells = @($dataLine.Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
             $cells = @($dataLine.Trim().Trim('|') -split '\|' | ForEach-Object { ConvertTo-TableCell -Text $_.Trim() })
+            if ($columnWidths.Count -gt 0) {
+                for ($index = 0; $index -lt $rawCells.Count; $index++) {
+                    $cellText = $rawCells[$index]
+                    if ($index -lt $columnWidths.Count) {
+                        $cellText = ConvertTo-TruncatedText -Text $cellText -Width $columnWidths[$index] -Compact
+                    }
+                    $cells[$index] = ConvertTo-TableCell -Text $cellText
+                }
+            }
             $row = [ordered]@{}
             for ($i = 0; $i -lt $headerCells.Count; $i++) {
                 $columnName = if ($headerCells[$i]) { $headerCells[$i] } else { ' ' }
@@ -120,13 +154,26 @@ function New-TableRenderable {
 
         # --- pipe to Format-SpectreTable ---
         # AllowMarkup is required: cells now contain Spectre markup from ConvertTo-TableCell
+        $border = if ($MaxWidth -gt 0) { 'Markdown' } else { 'Rounded' }
         $tableParams = @{
             Data        = $dataObjects
-            Border      = 'Rounded'
+            Border      = $border
             Property    = $properties
             AllowMarkup = $true
         }
         $tableRenderable = Format-SpectreTable @tableParams
+
+        if ($MaxWidth -gt 0) {
+            $tableRenderable.Width = $MaxWidth
+            $tableRenderable.Expand = $false
+            for ($index = 0; $index -lt $columnWidths.Count; $index++) {
+                $headerText = ConvertTo-TruncatedText -Text $rawHeaderCells[$index] -Width $columnWidths[$index] -Compact
+                $tableRenderable.Columns[$index].Header = [Spectre.Console.Markup]::new((ConvertTo-TableCell -Text $headerText))
+                $tableRenderable.Columns[$index].Width = $columnWidths[$index]
+                $tableRenderable.Columns[$index].Padding = [Spectre.Console.Padding]::new(0, 0, 0, 0)
+                $tableRenderable.Columns[$index].NoWrap = $false
+            }
+        }
 
         if ($Centered) {
             return Format-SpectreAligned -Data $tableRenderable -HorizontalAlignment Center

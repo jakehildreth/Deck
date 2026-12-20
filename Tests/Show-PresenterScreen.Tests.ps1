@@ -2,8 +2,15 @@ BeforeAll {
     $modulePath = Split-Path -Parent $PSScriptRoot
     Import-Module PwshSpectreConsole -ErrorAction Stop
 
+    . (Join-Path $modulePath 'Private/Get-TerminalDimensions.ps1')
     . (Join-Path $modulePath 'Private/Get-SpectreColorFromSettings.ps1')
     . (Join-Path $modulePath 'Private/Resolve-FadeStyle.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-TruncatedText.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegments.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-SpectreMarkup.ps1')
+    . (Join-Path $modulePath 'Private/Format-ProgressiveBulletLine.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-TableCell.ps1')
+    . (Join-Path $modulePath 'Private/New-TableRenderable.ps1')
     . (Join-Path $modulePath 'Private/Show-PresenterScreen.ps1')
 
     $script:render = {
@@ -61,6 +68,37 @@ Describe 'Show-PresenterScreen' {
         $metrics.ContentWidth | Should -Be 36
         $metrics.ContentHeight | Should -Be 12
         $metrics.IsBelowMinimum | Should -BeFalse
+    }
+
+    It 'Reads host dimensions through Get-TerminalDimensions' {
+        Mock Get-TerminalDimensions { @{ Width = 100; Height = 29 } }
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = '# Dimensions'
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $metrics = Show-PresenterScreen -Slide $slide -Settings $settings
+
+        $metrics.ContentWidth | Should -Be 47
+        $metrics.ContentHeight | Should -Be 25
+        Should -Invoke Get-TerminalDimensions -Times 1 -Exactly
+    }
+
+    It 'Strips supported color markup from the compact title' {
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = '# <red>Release</red> <span style="color:cyan">checklist</span>'
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 77 -Height 17
+        $output = & $script:render $script:rendered 77 17
+
+        $output | Should -Match 'Release checklist'
+        $output | Should -Not -Match '<red>|</red>|<span|</span>'
     }
 
     It 'Displays rendered text without mixing it into metrics output' {
@@ -142,6 +180,74 @@ Get-Process
         $output | Should -Not -Match '\|\|\|'
     }
 
+    It 'Uses canonical inline markup and TextMate highlighting' {
+        Mock Test-TextMate { $true }
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = @'
+# Canonical
+
+**bold**
+
+```powershell
+Get-Process
+```
+'@
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 100 -Height 20
+        $output = & $script:render $script:rendered 100 20 -Ansi
+
+        $output | Should -Not -Match '\*\*bold\*\*'
+        $output | Should -Match 'bold'
+        $output | Should -Match 'Get-Process'
+        Should -Invoke Test-TextMate -Times 1 -Exactly -ParameterFilter { $Language -eq 'powershell' }
+    }
+
+    It 'Keeps image syntax inside inline code spans as code' {
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = @'
+# Inline code
+
+`![alt](image.png)` and ![real](real.png)
+'@
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 100 -Height 20
+        $output = & $script:render $script:rendered 100 20
+
+        $output | Should -Match '!\[alt\]\(image\.png\)'
+        $output | Should -Match 'Image: real -- real\.png'
+        $output | Should -Not -Match 'Image: alt -- image\.png'
+    }
+
+    It 'Uses escaped plain code when TextMate highlighting is unavailable' {
+        Mock Test-TextMate { $false }
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = @'
+# Fallback
+
+```unsupported
+<plain> code
+```
+'@
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 100 -Height 20
+        $output = & $script:render $script:rendered 100 20
+
+        $output | Should -Match '<plain> code'
+        Should -Invoke Test-TextMate -Times 1 -Exactly -ParameterFilter { $Language -eq 'unsupported' }
+    }
+
     It 'Fades older revealed bullets but not the current bullet' {
         $settings.fadeBullets = $true
         $slide = [PSCustomObject]@{
@@ -181,11 +287,36 @@ Get-Process
         $output = & $script:render $script:rendered 77 17
 
         $output | Should -Match '\.\.\. \+\d+ chars'
-        $output | Should -Match '\.\.\. \+8 hidden lines'
+        $output | Should -Match '\.\.\. \+10 hidden lines'
         foreach ($column in 'Alpha', 'Beta', 'Gamma', 'Delta') {
             $output | Should -Match $column
         }
         $output | Should -Not -Match 'Line 15'
+    }
+
+    It 'Keeps twelve table columns inside the minimum presenter pane' {
+        $headers = @('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L')
+        $content = @(
+            '# Wide table'
+            '| ' + ($headers -join ' | ') + ' |'
+            '| ' + ((1..12 | ForEach-Object { '---' }) -join ' | ') + ' |'
+            '| ' + ((1..12 | ForEach-Object { 'x' }) -join ' | ') + ' |'
+        ) -join "`n"
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = $content
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 77 -Height 17
+        $output = & $script:render $script:rendered 77 17
+        $tableHeader = $output -split '\r?\n' | Where-Object { $_ -match '\|A' }
+
+        $output | Should -Match '\|A'
+        $output | Should -Match '\|L'
+        ($tableHeader.ToCharArray() | Where-Object { $_ -eq '|' }).Count | Should -Be 13
+        $output | Should -Not -Match '\.\.\. \+\d+ hidden lines'
     }
 
     It 'Wraps notes applies rendered-line offsets and clamps after resize' {
@@ -241,8 +372,9 @@ Get-Process
 
         $belowOutput | Should -Match 'Current: 76x16'
         $belowOutput | Should -Match 'Required: 77x17'
+        $belowOutput | Should -Match 'Resize to\s+restore the presenter display'
         $belowOutput | Should -Not -Match 'SLIDE CONTENT'
-        $belowOutput | Should -Not -Match 'Size'
+        $belowOutput | Should -Not -Match '\| Size\s'
         $belowMetrics.IsBelowMinimum | Should -BeTrue
         $belowMetrics.EffectiveNotesOffset | Should -Be 5
         $recoveredMetrics.IsBelowMinimum | Should -BeFalse

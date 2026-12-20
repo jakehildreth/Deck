@@ -169,4 +169,46 @@ Describe 'New-TableRenderable' {
             $output | Should -Match '• 5%'
         }
     }
+
+    Context 'Presenter fixed-width boundaries' {
+        It 'Keeps the complete hidden count when the suffix is wider than the cell' {
+            ConvertTo-TruncatedText -Text 'abcdefghij' -Width 2 -Compact | Should -Be '...+10'
+        }
+
+        It 'Wraps a complete narrow-cell count instead of cutting it off' {
+            $md = @'
+| Long |
+| ---- |
+| abcdefghij |
+'@
+            $output = & $script:renderTable (New-TableRenderable -RawTable $md -MaxWidth 4)
+            $cellText = (($output -split '\r?\n' |
+                Where-Object { $_ -match '\|' } |
+                Select-Object -Skip 4 |
+                ForEach-Object { ($_ -replace "$([char]27)\[[0-9;]*m", '').Trim().Trim('|').Trim() }) -join '')
+
+            $cellText | Should -Match '\.\.\.\+10'
+        }
+
+        It 'Fits twelve columns and every separator in a 36-character pane' {
+            $headers = @('A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L')
+            $md = @(
+                '| ' + ($headers -join ' | ') + ' |'
+                '| ' + ((1..12 | ForEach-Object { '---' }) -join ' | ') + ' |'
+                '| ' + ((1..12 | ForEach-Object { 'x' }) -join ' | ') + ' |'
+            ) -join "`n"
+
+            $output = & $script:renderTable (New-TableRenderable -RawTable $md -MaxWidth 36)
+            $lines = $output -split '\r?\n' | Where-Object { $_.Trim() }
+            $headerLine = $lines | Where-Object { $_ -match 'A' }
+
+            $output | Should -Match 'A'
+            $output | Should -Match 'L'
+            ($headerLine.ToCharArray() | Where-Object { $_ -eq '|' }).Count | Should -Be 13
+            foreach ($line in $lines) {
+                $plainLine = $line -replace "$([char]27)\[[0-9;]*m", ''
+                $plainLine.TrimEnd().Length | Should -BeLessOrEqual 36
+            }
+        }
+    }
 }

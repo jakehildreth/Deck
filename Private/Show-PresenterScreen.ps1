@@ -54,6 +54,7 @@ function Show-PresenterScreen {
 
     .NOTES
         The minimum viable terminal is 77x17, providing a 36x12 content viewport per pane.
+        Code uses Test-TextMate/Format-TextMate when supported and escaped Spectre markup otherwise.
     #>
     [CmdletBinding()]
     param(
@@ -93,13 +94,15 @@ function Show-PresenterScreen {
     )
 
     if ($Width -eq 0 -or $Height -eq 0) {
-        $Width = $Host.UI.RawUI.WindowSize.Width
-        $Height = $Host.UI.RawUI.WindowSize.Height
+        $dimensions = Get-TerminalDimensions
+        if ($Width -eq 0) { $Width = $dimensions.Width }
+        # Get-TerminalDimensions reserves one cursor line; presenter minimum uses overall rows.
+        if ($Height -eq 0) { $Height = $dimensions.Height + 1 }
     }
 
     if ($Width -lt 77 -or $Height -lt 17) {
         $warning = [Spectre.Console.Text]::new(
-            "Presenter view unavailable | Current: ${Width}x${Height} | Required: 77x17",
+            "Presenter view unavailable | Current: ${Width}x${Height} | Required: 77x17 | Resize to restore the presenter display",
             [Spectre.Console.Style]::Parse('yellow')
         )
         $renderedWarning = Out-SpectreHost $warning
@@ -125,29 +128,13 @@ function Show-PresenterScreen {
     $newRows = {
         param([object[]]$Lines)
         $renderables = foreach ($line in $Lines) {
-            & $newText -Text $line.Text -Style $line.Style
+            if ($line.PSObject.Properties['Renderable']) {
+                $line.Renderable
+            } else {
+                & $newText -Text $line.Text -Style $line.Style
+            }
         }
         [Spectre.Console.Rows]::new([object[]]$renderables)
-    }
-
-    $truncate = {
-        param([AllowEmptyString()][string]$Text, [int]$Width)
-        if ($Width -le 0) { return '' }
-        if ($Text.Length -le $Width) { return $Text }
-
-        $keep = [Math]::Max(0, $Width - 1)
-        for ($iteration = 0; $iteration -lt 4; $iteration++) {
-            $suffix = " ... +$($Text.Length - $keep) chars"
-            $newKeep = [Math]::Max(0, $Width - $suffix.Length)
-            if ($newKeep -eq $keep) { break }
-            $keep = $newKeep
-        }
-
-        $suffix = " ... +$($Text.Length - $keep) chars"
-        if ($suffix.Length -ge $Width) {
-            return $suffix.Substring(0, $Width)
-        }
-        $Text.Substring(0, $keep) + $suffix
     }
 
     $leftWidth = [Math]::Floor(($Width - 1) / 2)
@@ -159,13 +146,16 @@ function Show-PresenterScreen {
     $bodyContent = $Slide.Content
     if ($Slide.Content -match '^(#{1,3})[ \t]+(.+?)(?:\r?\n|$)') {
         $title = $Matches[2].Trim()
+        # Match the existing slide renderer: compact titles keep text, not color tags.
+        $title = $title -replace "<span\s+style=['""]color:\w+['""]>(.*?)</span>", '$1'
+        $title = $title -replace '<(\w+)>(.*?)</\1>', '$2'
         $bodyContent = $Slide.Content -replace '^#{1,3}[ \t]+.+?(\r?\n|$)', ''
     }
 
     $headerWidth = $Width - 4
     $headerRows = [Spectre.Console.Rows]::new([object[]]@(
-        (& $newText -Text (& $truncate -Text $title -Width $headerWidth) -Style 'bold'),
-        (& $newText -Text (& $truncate -Text "Slide $CurrentSlide/$TotalSlides | Audience $($AudienceStatus.ToLowerInvariant())" -Width $headerWidth) -Style 'dim')
+        (& $newText -Text (ConvertTo-TruncatedText -Text $title -Width $headerWidth) -Style 'bold'),
+        (& $newText -Text (ConvertTo-TruncatedText -Text "Slide $CurrentSlide/$TotalSlides | Audience $($AudienceStatus.ToLowerInvariant())" -Width $headerWidth) -Style 'dim')
     ))
     $header = [Spectre.Console.Panel]::new($headerRows)
     $header.Border = [Spectre.Console.BoxBorder]::Rounded
@@ -176,49 +166,59 @@ function Show-PresenterScreen {
         $bodyContent = ''
     }
 
-    $formatTable = {
-        param($Table, [int]$Width)
-        $columnCount = $Table.Columns.Count
-        $separatorWidth = 3 * ($columnCount - 1)
-        $availableWidth = [Math]::Max($columnCount, $Width - $separatorWidth)
-        $baseWidth = [Math]::Max(1, [Math]::Floor($availableWidth / $columnCount))
-        $widths = @($baseWidth) * $columnCount
-        for ($index = 0; $index -lt ($availableWidth - ($baseWidth * $columnCount)); $index++) {
-            $widths[$index]++
+    $newContentItem = {
+        param($Renderable)
+        $panel = [Spectre.Console.Panel]::new($Renderable)
+        $panel.Border = [Spectre.Console.BoxBorder]::None
+        $panel.Expand = $false
+        $panel.Width = $contentWidth + 2
+        $panel.Padding = [Spectre.Console.Padding]::new(1, 0, 1, 0)
+        $size = Get-SpectreRenderableSize -Renderable $panel -ContainerWidth ($contentWidth + 2)
+        [PSCustomObject]@{
+            Renderable = $panel
+            Height     = $size.Height
         }
+    }
 
-        $formatRow = {
-            param([string[]]$Cells)
-            $formattedCells = for ($column = 0; $column -lt $columnCount; $column++) {
-                $cell = if ($column -lt $Cells.Count) { $Cells[$column] } else { '' }
-                $keep = [Math]::Max(0, $widths[$column] - 1)
-                if ($cell.Length -gt $widths[$column]) {
-                    for ($iteration = 0; $iteration -lt 4; $iteration++) {
-                        $suffix = "...+$($cell.Length - $keep)"
-                        $newKeep = [Math]::Max(0, $widths[$column] - $suffix.Length)
-                        if ($newKeep -eq $keep) { break }
-                        $keep = $newKeep
-                    }
-                    $suffix = "...+$($cell.Length - $keep)"
-                    $cell = if ($suffix.Length -ge $widths[$column]) {
-                        $suffix.Substring(0, $widths[$column])
-                    } else {
-                        $cell.Substring(0, $keep) + $suffix
-                    }
-                }
-                $cell.PadRight($widths[$column])
-            }
-            $formattedCells -join ' | '
+    $newMarkupItem = {
+        param(
+            [string]$Markup,
+            [string]$Style,
+            [switch]$AlreadyStyled
+        )
+        if ($Style -and -not $AlreadyStyled.IsPresent) {
+            $Markup = "[$Style]$Markup[/]"
         }
+        $plain = [Spectre.Console.Markup]::Remove($Markup)
+        $truncated = ConvertTo-TruncatedText -Text $plain -Width $contentWidth
+        if ($truncated -ceq $plain) {
+            $renderable = [Spectre.Console.Markup]::new($Markup)
+        } elseif ($Style) {
+            $renderable = [Spectre.Console.Text]::new($truncated, [Spectre.Console.Style]::Parse($Style))
+        } else {
+            $renderable = [Spectre.Console.Text]::new($truncated)
+        }
+        & $newContentItem -Renderable $renderable
+    }
 
-        $tableLines = [System.Collections.Generic.List[object]]::new()
-        $tableLines.Add([PSCustomObject]@{ Text = & $formatRow $Table.Columns; Style = 'bold' })
-        $separator = for ($column = 0; $column -lt $columnCount; $column++) { '-' * $widths[$column] }
-        $tableLines.Add([PSCustomObject]@{ Text = $separator -join '-+-'; Style = 'dim' })
-        foreach ($row in $Table.Rows) {
-            $tableLines.Add([PSCustomObject]@{ Text = & $formatRow $row; Style = $null })
+    $protectInlineCode = {
+        param([string]$Line)
+        $spans = [ordered]@{}
+        $protected = [regex]::Replace($Line, '`([^`]+)`', {
+            param($match)
+            $placeholder = [string][char]31 + "INLINECODE$($match.Index)" + [char]31
+            $spans[$placeholder] = $match.Groups[1].Value
+            $placeholder
+        })
+        [PSCustomObject]@{ Text = $protected; Spans = $spans }
+    }
+
+    $restoreInlineCode = {
+        param([string]$Text, $Spans)
+        foreach ($placeholder in $Spans.Keys) {
+            $Text = $Text.Replace($placeholder, '`' + $Spans[$placeholder] + '`')
         }
-        $tableLines
+        $Text
     }
 
     $fade = Resolve-FadeStyle -Settings $Settings
@@ -226,86 +226,120 @@ function Show-PresenterScreen {
     $bulletIndex = 0
     $contentColumns = $bodyContent -split '(?m)^[ \t]*\|\|\|[ \t]*\r?$'
     foreach ($contentColumn in $contentColumns) {
-        $lines = $contentColumn.Trim() -split '\r?\n'
-        for ($lineIndex = 0; $lineIndex -lt $lines.Count; $lineIndex++) {
-            $line = $lines[$lineIndex]
-            if ([string]::IsNullOrWhiteSpace($line)) { continue }
+        $segments = ConvertTo-CodeBlockSegments -Content $contentColumn.Trim()
+        foreach ($segment in $segments) {
+            if ($segment.Type -eq 'Code') {
+                $language = if ($segment.Language) { $segment.Language } else { 'code' }
+                $languageLabel = & $newText -Text "[$language]" -Style 'dim'
+                $parsedLines.Add((& $newContentItem -Renderable $languageLabel))
 
-            if ($line -match '^\s*```([\w-]+)?[ \t]*$') {
-                $language = if ($Matches[1]) { $Matches[1] } else { 'code' }
-                $parsedLines.Add([PSCustomObject]@{ Text = "[$language]"; Style = 'dim' })
-                while (++$lineIndex -lt $lines.Count -and $lines[$lineIndex] -notmatch '^\s*```[ \t]*$') {
-                    $parsedLines.Add([PSCustomObject]@{ Text = "  $($lines[$lineIndex])"; Style = 'aqua' })
-                }
-                continue
-            }
-
-            if ($line -match '^\s*\|.+\|\s*$' -and $lineIndex + 1 -lt $lines.Count -and $lines[$lineIndex + 1] -match '^\s*\|[\s:|\-]+\|\s*$') {
-                $tableColumns = @($line.Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
-                $tableRows = [System.Collections.Generic.List[object]]::new()
-                $lineIndex += 2
-                while ($lineIndex -lt $lines.Count -and $lines[$lineIndex] -match '^\s*\|.+\|\s*$') {
-                    $tableRows.Add(@($lines[$lineIndex].Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() }))
-                    $lineIndex++
-                }
-                $lineIndex--
-                foreach ($tableLine in (& $formatTable -Table ([PSCustomObject]@{ Columns = $tableColumns; Rows = $tableRows }) -Width $contentWidth)) {
-                    $parsedLines.Add($tableLine)
-                }
-                continue
-            }
-
-            $imageMatches = [regex]::Matches($line, '!\[([^\]]*)\]\(([^)]+)\)')
-            if ($imageMatches.Count -gt 0) {
-                $lastImageIndex = 0
-                foreach ($imageMatch in $imageMatches) {
-                    $textBefore = $line.Substring($lastImageIndex, $imageMatch.Index - $lastImageIndex).Trim()
-                    if ($textBefore) {
-                        $parsedLines.Add([PSCustomObject]@{ Text = $textBefore; Style = $null })
+                $useHighlighting = $false
+                if ($segment.Language) {
+                    try {
+                        $useHighlighting = Test-TextMate -Language $segment.Language
+                    } catch {
+                        Write-Verbose "Test-TextMate failed for language '$($segment.Language)': $_"
                     }
-                    $parsedLines.Add([PSCustomObject]@{ Text = "Image: $($imageMatch.Groups[1].Value) -- $($imageMatch.Groups[2].Value)"; Style = 'yellow' })
-                    $lastImageIndex = $imageMatch.Index + $imageMatch.Length
                 }
-                $textAfter = $line.Substring($lastImageIndex).Trim()
-                if ($textAfter) {
-                    $parsedLines.Add([PSCustomObject]@{ Text = $textAfter; Style = $null })
-                }
-                continue
-            }
-
-            if ($line -match '^\s*\*\s+(.+)$') {
-                $bulletText = $Matches[1]
-                if ($bulletIndex -lt $VisibleBullets) {
-                    $bulletStyle = if ($fade.Enabled -and $bulletIndex -ne ($VisibleBullets - 1)) {
-                        if ($fade.Color) { $fade.Color } else { 'dim' }
+                foreach ($codeLine in ($segment.Content -split '\r?\n')) {
+                    $codeText = ConvertTo-TruncatedText -Text "  $codeLine" -Width $contentWidth
+                    if ($useHighlighting) {
+                        $formatParams = @{ Language = $segment.Language }
+                        if ($segment.Language -eq 'markdown') { $formatParams['Alternate'] = $true }
+                        $codeRenderable = $codeText | Format-TextMate @formatParams
                     } else {
-                        $null
+                        # Documented fallback shared with New-CodeBlockPanel: escaped plain markup.
+                        $codeRenderable = [Spectre.Console.Markup]::new([Spectre.Console.Markup]::Escape($codeText))
                     }
-                    $parsedLines.Add([PSCustomObject]@{ Text = "* $bulletText"; Style = $bulletStyle })
-                } else {
-                    $parsedLines.Add([PSCustomObject]@{ Text = "o Upcoming: $bulletText"; Style = 'dim' })
+                    $parsedLines.Add((& $newContentItem -Renderable $codeRenderable))
                 }
-                $bulletIndex++
                 continue
             }
 
-            $parsedLines.Add([PSCustomObject]@{ Text = $line; Style = $null })
+            if ($segment.Type -eq 'Table') {
+                $tableRenderable = New-TableRenderable -RawTable $segment.RawTable -MaxWidth $contentWidth
+                $parsedLines.Add((& $newContentItem -Renderable $tableRenderable))
+                continue
+            }
+
+            foreach ($line in ($segment.Content -split '\r?\n')) {
+                if ([string]::IsNullOrWhiteSpace($line)) { continue }
+                $protected = & $protectInlineCode -Line $line
+                $imageMatches = [regex]::Matches($protected.Text, '!\[([^\]]*)\]\(([^)]+)\)')
+                if ($imageMatches.Count -gt 0) {
+                    $lastImageIndex = 0
+                    foreach ($imageMatch in $imageMatches) {
+                        $textBefore = $protected.Text.Substring($lastImageIndex, $imageMatch.Index - $lastImageIndex).Trim()
+                        if ($textBefore) {
+                            $restored = & $restoreInlineCode -Text $textBefore -Spans $protected.Spans
+                            $markup = ConvertTo-SpectreMarkup -Text $restored
+                            $parsedLines.Add((& $newMarkupItem -Markup $markup))
+                        }
+                        $imageText = "Image: $($imageMatch.Groups[1].Value) -- $($imageMatch.Groups[2].Value)"
+                        $imageText = ConvertTo-TruncatedText -Text $imageText -Width $contentWidth
+                        $imageRenderable = [Spectre.Console.Text]::new($imageText, [Spectre.Console.Style]::Parse('yellow'))
+                        $parsedLines.Add((& $newContentItem -Renderable $imageRenderable))
+                        $lastImageIndex = $imageMatch.Index + $imageMatch.Length
+                    }
+                    $textAfter = $protected.Text.Substring($lastImageIndex).Trim()
+                    if ($textAfter) {
+                        $restored = & $restoreInlineCode -Text $textAfter -Spans $protected.Spans
+                        $markup = ConvertTo-SpectreMarkup -Text $restored
+                        $parsedLines.Add((& $newMarkupItem -Markup $markup))
+                    }
+                    continue
+                }
+
+                $restoredLine = & $restoreInlineCode -Text $protected.Text -Spans $protected.Spans
+                if ($restoredLine -match '^\s*\*\s+(.+)$') {
+                    if ($bulletIndex -lt $VisibleBullets) {
+                        $shouldFade = $fade.Enabled -and $bulletIndex -ne ($VisibleBullets - 1)
+                        $bulletStyle = if ($shouldFade) {
+                            if ($fade.Color) { $fade.Color } else { 'dim' }
+                        } else {
+                            $null
+                        }
+                        $bulletMarkup = if ($shouldFade) {
+                            Format-ProgressiveBulletLine -Line $restoredLine -Fade -FadeColor $fade.Color
+                        } else {
+                            Format-ProgressiveBulletLine -Line $restoredLine
+                        }
+                        $bulletMarkup = [regex]::Replace($bulletMarkup, '• ', '* ', 1)
+                        $parsedLines.Add((& $newMarkupItem -Markup $bulletMarkup -Style $bulletStyle -AlreadyStyled))
+                    } else {
+                        $upcomingMarkup = ConvertTo-SpectreMarkup -Text "o Upcoming: $($Matches[1])"
+                        $parsedLines.Add((& $newMarkupItem -Markup $upcomingMarkup -Style 'dim'))
+                    }
+                    $bulletIndex++
+                    continue
+                }
+
+                $markup = ConvertTo-SpectreMarkup -Text $restoredLine
+                $parsedLines.Add((& $newMarkupItem -Markup $markup))
+            }
         }
     }
 
     $contentLines = if ($parsedLines.Count -eq 0) {
         @([PSCustomObject]@{ Text = ' No non-title content'; Style = 'dim' })
     } else {
-        @($parsedLines | ForEach-Object {
-            [PSCustomObject]@{ Text = ' ' + (& $truncate -Text $_.Text -Width $contentWidth); Style = $_.Style }
-        })
-    }
-    if ($contentLines.Count -gt $contentHeight) {
-        $visibleLines = @($contentLines | Select-Object -First ([Math]::Max(0, $contentHeight - 1)))
-        $hiddenLineCount = $contentLines.Count - $visibleLines.Count
-        $contentLines = $visibleLines + [PSCustomObject]@{
-            Text  = ' ' + (& $truncate -Text "... +$hiddenLineCount hidden lines" -Width $contentWidth)
-            Style = 'yellow'
+        $totalContentHeight = ($parsedLines | Measure-Object -Property Height -Sum).Sum
+        if ($totalContentHeight -gt $contentHeight) {
+            $visibleLines = [System.Collections.Generic.List[object]]::new()
+            $visibleHeight = 0
+            foreach ($line in $parsedLines) {
+                if ($visibleHeight + $line.Height -gt ($contentHeight - 1)) { break }
+                $visibleLines.Add($line)
+                $visibleHeight += $line.Height
+            }
+            $hiddenLineCount = $totalContentHeight - $visibleHeight
+            $visibleLines.Add([PSCustomObject]@{
+                Text  = ' ' + (ConvertTo-TruncatedText -Text "... +$hiddenLineCount hidden lines" -Width $contentWidth)
+                Style = 'yellow'
+            })
+            $visibleLines.ToArray()
+        } else {
+            $parsedLines.ToArray()
         }
     }
     $contentLines = @([PSCustomObject]@{ Text = ' SLIDE CONTENT'; Style = 'bold' }) + $contentLines
@@ -338,7 +372,7 @@ function Show-PresenterScreen {
     $effectiveNotesOffset = [Math]::Min($NotesOffset, $maximumNotesOffset)
     $noteLines = @($wrappedNotes | Select-Object -Skip $effectiveNotesOffset -First $contentHeight | ForEach-Object {
         [PSCustomObject]@{
-            Text  = ' ' + (& $truncate -Text $_ -Width $contentWidth)
+            Text  = ' ' + (ConvertTo-TruncatedText -Text $_ -Width $contentWidth)
             Style = if ($hasNotes) { $null } else { 'dim' }
         }
     })
