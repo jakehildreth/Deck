@@ -33,13 +33,15 @@ jobs:
         Install-Module -Name Pester -AllowClobber -Scope CurrentUser -SkipPublisherCheck -Force
         Install-Module -Name PSScriptAnalyzer -AllowClobber -Scope CurrentUser -Force
         Install-Module -Name PSPublishModule -AllowClobber -MaximumVersion 2.0.27 -Scope CurrentUser -Force
-        Install-Module -Name TextMate -AllowClobber -Scope CurrentUser -Force
+        Install-Module -Name TextMate -RequiredVersion 0.3.0 -AllowClobber -Scope CurrentUser -Force
+        Install-Module -Name PwshSpectreConsole -RequiredVersion 2.6.3 -AllowClobber -Scope CurrentUser -Force
         Write-Host "Modules installed successfully" -ForegroundColor Green
 
     - name: Run Pester tests
       shell: pwsh
       run: |
         Write-Host "Running Pester tests..." -ForegroundColor Cyan
+        Import-Module PwshSpectreConsole -ErrorAction Stop
         $testResults = Invoke-Pester -Path ./Tests/ -PassThru -CI -Output Detailed
         Write-Host "Tests completed: $($testResults.PassedCount) passed, $($testResults.FailedCount) failed" -ForegroundColor Cyan
 
