@@ -583,6 +583,27 @@ Visible content.
             $result.Slides[0].Content | Should -Not -Match 'Presenter-only note\.'
         }
 
+        It 'Should terminate notes at the first original closing delimiter inside backticks' {
+            $testFile = Join-Path $script:testDir 'speaker-notes-original-terminator.md'
+            $content = @'
+# Test Slide
+
+<!-- [NOTES] Before ` --> ` after -->
+
+---
+
+# Next Slide
+'@
+            Set-Content -Path $testFile -Value $content
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile
+
+            $result.Slides[0].Notes | Should -Be 'Before `'
+            ($result.Slides[0].Content -replace "\r\n", "`n") | Should -Be "# Test Slide`n`n `` after -->"
+            $result.Slides[0].Notes | Should -Not -Match '___INLINECODE_\d+___'
+            $result.Slides[0].Content | Should -Not -Match '___INLINECODE_\d+___'
+        }
+
         It 'Should treat empty notes blocks as absent notes without warnings' {
             $testFile = Join-Path $script:testDir 'speaker-notes-empty.md'
             $content = @'
@@ -655,6 +676,35 @@ Visible content.
             $result.Slides[0].Overrides.autoAdvance | Should -Be 250
             $result.Slides[0].Content | Should -Be '# Test Slide'
             $result.Slides[0].Notes | Should -Be 'Presenter-only note.'
+        }
+    }
+
+    Context 'When preserving ordinary slide splitting' {
+        It 'Should keep <Delimiter> between backticks as a slide delimiter without notes' -ForEach @(
+            @{ Name = 'hyphens'; Delimiter = '---' }
+            @{ Name = 'asterisks'; Delimiter = '***' }
+            @{ Name = 'underscores'; Delimiter = '___' }
+        ) {
+            $testFile = Join-Path $script:testDir "ordinary-backtick-delimiter-$Name.md"
+            $content = @'
+# First Slide
+
+`code start
+DELIMITER
+code end`
+
+# Second Slide
+'@.Replace('DELIMITER', $Delimiter)
+            Set-Content -Path $testFile -Value $content
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile -WarningAction SilentlyContinue
+
+            $result.Slides | Should -HaveCount 2
+            $result.Slides[0].Content | Should -Match '`code start'
+            $result.Slides[1].Content | Should -Match 'code end`'
+            $result.Slides[1].Content | Should -Match '# Second Slide'
+            $result.Slides[0].Notes | Should -BeNullOrEmpty
+            $result.Slides[1].Notes | Should -BeNullOrEmpty
         }
     }
 }

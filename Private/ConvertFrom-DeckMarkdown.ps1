@@ -210,45 +210,55 @@ function ConvertFrom-DeckMarkdown {
             # BUT exclude horizontal rules inside code fences
             Write-Verbose "Splitting markdown into slides"
             
-            # First, find all code blocks and replace them with placeholders
             $codeBlockPattern = '(?s)```.*?```'
+            $inlineCodePattern = '(?s)(?<!`)(?<open>`+)(.*?)(?<!`)\k<open>(?!`)'
+            $notesOpenPattern = '(?is)<!--\s*\[NOTES\]'
+            $protectedContent = $markdownContent
+
+            # Use code spans only to reject notes openers inside code. Audience inline
+            # code stays unmasked for splitting, and the first original --> ends each note.
+            $notesBlocks = [ordered]@{}
+            $notesIndex = 0
+            while ($true) {
+                $codeSpans = @([regex]::Matches($protectedContent, $codeBlockPattern)) + @([regex]::Matches($protectedContent, $inlineCodePattern))
+                $notesMatch = $null
+                foreach ($match in [regex]::Matches($protectedContent, $notesOpenPattern)) {
+                    $insideCode = $false
+                    foreach ($codeSpan in $codeSpans) {
+                        if ($match.Index -ge $codeSpan.Index -and $match.Index -lt ($codeSpan.Index + $codeSpan.Length)) {
+                            $insideCode = $true
+                            break
+                        }
+                    }
+                    if (-not $insideCode) {
+                        $notesMatch = $match
+                        break
+                    }
+                }
+                if ($null -eq $notesMatch) {
+                    break
+                }
+
+                $notesStart = $notesMatch.Index + $notesMatch.Length
+                $notesEnd = $protectedContent.IndexOf('-->', $notesStart, [System.StringComparison]::Ordinal)
+                if ($notesEnd -lt 0) {
+                    break
+                }
+
+                $placeholder = "___SPEAKERNOTES_${notesIndex}___"
+                $notesBlocks[$placeholder] = $protectedContent.Substring($notesStart, $notesEnd - $notesStart).Trim()
+                $protectedContent = $protectedContent.Remove($notesMatch.Index, $notesEnd + 3 - $notesMatch.Index).Insert($notesMatch.Index, $placeholder)
+                $notesIndex++
+            }
+
+            # Protect fenced code before splitting; notes placeholders already protect their contents.
             $codeBlocks = @{}
             $codeBlockIndex = 0
-            $protectedContent = $markdownContent
-            
-            foreach ($match in [regex]::Matches($markdownContent, $codeBlockPattern)) {
+            foreach ($match in [regex]::Matches($protectedContent, $codeBlockPattern)) {
                 $placeholder = "___CODEBLOCK_${codeBlockIndex}___"
                 $codeBlocks[$placeholder] = $match.Value
                 $protectedContent = $protectedContent.Replace($match.Value, $placeholder)
                 $codeBlockIndex++
-            }
-
-            # Protect matching backtick runs in one pass so embedded shorter runs stay intact.
-            $inlineCodePattern = '(?s)(?<!`)(?<open>`+)(.*?)(?<!`)\k<open>(?!`)'
-            $inlineCodeBlocks = [ordered]@{}
-            $inlineCodeIndex = [ref]0
-            $protectedContent = [regex]::Replace($protectedContent, $inlineCodePattern, {
-                param($match)
-                $placeholder = "___INLINECODE_$($inlineCodeIndex.Value)___"
-                $inlineCodeBlocks[$placeholder] = $match.Value
-                # [ref] lets this callback increment the shared counter without script scope.
-                $inlineCodeIndex.Value++
-                return $placeholder
-            })
-
-            # Protect notes before splitting so delimiter lines inside notes stay in one slide.
-            $notesPattern = '(?is)<!--\s*\[NOTES\](.*?)-->'
-            $notesBlocks = [ordered]@{}
-            $notesIndex = 0
-            while ($true) {
-                $notesMatch = [regex]::Match($protectedContent, $notesPattern)
-                if (-not $notesMatch.Success) {
-                    break
-                }
-                $placeholder = "___SPEAKERNOTES_${notesIndex}___"
-                $notesBlocks[$placeholder] = $notesMatch.Groups[1].Value.Trim()
-                $protectedContent = $protectedContent.Remove($notesMatch.Index, $notesMatch.Length).Insert($notesMatch.Index, $placeholder)
-                $notesIndex++
             }
             
             # Now split by horizontal rules (which won't match rules inside code blocks or notes)
@@ -278,18 +288,9 @@ function ConvertFrom-DeckMarkdown {
                 }
                 $combinedNotes = if ($slideNotes.Count -gt 0) { $slideNotes -join "`n`n" } else { $null }
 
-                # Restore protected code in audience content and speaker notes.
-                foreach ($placeholder in $inlineCodeBlocks.Keys) {
-                    $contentWithoutNotes = $contentWithoutNotes.Replace($placeholder, $inlineCodeBlocks[$placeholder])
-                    if ($null -ne $combinedNotes) {
-                        $combinedNotes = $combinedNotes.Replace($placeholder, $inlineCodeBlocks[$placeholder])
-                    }
-                }
+                # Restore protected fenced code in audience content.
                 foreach ($placeholder in $codeBlocks.Keys) {
                     $contentWithoutNotes = $contentWithoutNotes.Replace($placeholder, $codeBlocks[$placeholder])
-                    if ($null -ne $combinedNotes) {
-                        $combinedNotes = $combinedNotes.Replace($placeholder, $codeBlocks[$placeholder])
-                    }
                 }
                 $trimmed = $contentWithoutNotes.Trim()
                 
