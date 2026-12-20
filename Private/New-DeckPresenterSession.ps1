@@ -85,15 +85,26 @@ function New-DeckPresenterSession {
             if ($listenerCreationStarted) {
                 $exception = $primaryError.Exception
                 $ioException = $null
+                $unauthorizedAccessException = $null
                 while ($null -ne $exception) {
                     if ($exception -is [System.IO.IOException]) {
                         $ioException = $exception
+                        break
+                    }
+                    if ($exception -is [System.UnauthorizedAccessException]) {
+                        $unauthorizedAccessException = $exception
                         break
                     }
                     $exception = $exception.InnerException
                 }
                 if ($null -ne $ioException -and $ioException -isnot [System.IO.PathTooLongException] -and
                     $ioException.Message -match 'All pipe instances are busy|Address already in use|already exists') {
+                    $isCollision = $true
+                }
+                # .NET 8 maps an existing Unix socket to UnauthorizedAccessException with FirstPipeInstance.
+                # Check only after the bind failure so permission errors for absent paths remain fatal.
+                if (-not $IsWindows -and $null -ne $unauthorizedAccessException -and $endpoint -and
+                    [System.IO.File]::Exists($endpoint)) {
                     $isCollision = $true
                 }
             }

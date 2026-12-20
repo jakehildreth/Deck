@@ -39,7 +39,7 @@ function New-DeckPresenterListener {
         $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
 
-    $options = [System.IO.Pipes.PipeOptions]::CurrentUserOnly -bor [System.IO.Pipes.PipeOptions]::Asynchronous
+    $options = [System.IO.Pipes.PipeOptions]::CurrentUserOnly -bor [System.IO.Pipes.PipeOptions]::Asynchronous -bor [System.IO.Pipes.PipeOptions]::FirstPipeInstance
     return [System.IO.Pipes.NamedPipeServerStream]::new(
         [string]$Session.Endpoint,
         [System.IO.Pipes.PipeDirection]::InOut,

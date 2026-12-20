@@ -261,6 +261,94 @@ Describe 'Deck presenter transport' {
         }
     }
 
+    It 'Preserves a cross-process holder socket and retries on a different endpoint' -Skip:$IsWindows {
+        $readyFile = Join-Path $script:temporaryRoot ("holder-ready-" + [guid]::NewGuid().ToString('N'))
+        $acceptedFile = Join-Path $script:temporaryRoot ("holder-accepted-" + [guid]::NewGuid().ToString('N'))
+        $holderScript = Join-Path $script:temporaryRoot ("holder-" + [guid]::NewGuid().ToString('N') + '.ps1')
+        $holderOutput = Join-Path $script:temporaryRoot ("holder-output-" + [guid]::NewGuid().ToString('N') + '.txt')
+        $holderError = Join-Path $script:temporaryRoot ("holder-error-" + [guid]::NewGuid().ToString('N') + '.txt')
+        $holderScriptContent = @'
+param(
+    [Parameter(Mandatory = $true)][string]$Endpoint,
+    [Parameter(Mandatory = $true)][string]$ReadyFile,
+    [Parameter(Mandatory = $true)][string]$AcceptedFile
+)
+$options = [System.IO.Pipes.PipeOptions]::CurrentUserOnly -bor [System.IO.Pipes.PipeOptions]::Asynchronous -bor [System.IO.Pipes.PipeOptions]::FirstPipeInstance
+$listener = [System.IO.Pipes.NamedPipeServerStream]::new($Endpoint, [System.IO.Pipes.PipeDirection]::InOut, 1, [System.IO.Pipes.PipeTransmissionMode]::Byte, $options)
+try {
+    [System.IO.File]::WriteAllText($ReadyFile, 'ready')
+    $listener.WaitForConnection()
+    [System.IO.File]::WriteAllText($AcceptedFile, 'accepted')
+    $listener.Disconnect()
+} finally {
+    $listener.Dispose()
+}
+'@
+        Set-Content -Path $holderScript -Value $holderScriptContent
+        $script:listenerCalls = 0
+        $script:collidedEndpoint = $null
+        $script:collidedDirectory = $null
+        $script:holderProcess = $null
+        $script:originalListener = (Get-Command New-DeckPresenterListener).ScriptBlock
+        Mock New-DeckPresenterListener {
+            param($Session)
+            $script:listenerCalls++
+            if ($script:listenerCalls -eq 1) {
+                $script:collidedEndpoint = $Session.Endpoint
+                $script:collidedDirectory = $Session.Directory
+                $script:holderProcess = Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList @('-NoLogo', '-NoProfile', '-File', $holderScript, '-Endpoint', $Session.Endpoint, '-ReadyFile', $readyFile, '-AcceptedFile', $acceptedFile) -RedirectStandardOutput $holderOutput -RedirectStandardError $holderError -PassThru
+                $readyDeadline = [DateTime]::UtcNow.AddSeconds(10)
+                while (-not [System.IO.File]::Exists($readyFile) -and [DateTime]::UtcNow -lt $readyDeadline) {
+                    if ($script:holderProcess.HasExited) {
+                        throw "Holder exited before advertising readiness: $(Get-Content -Raw $holderError)"
+                    }
+                    Start-Sleep -Milliseconds 50
+                }
+                if (-not [System.IO.File]::Exists($readyFile)) {
+                    throw 'Holder did not advertise readiness within 10 seconds.'
+                }
+            }
+            & $script:originalListener $Session
+        }
+
+        try {
+            $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
+            $script:sessions += $session
+
+            $script:listenerCalls | Should -Be 2
+            $session.Endpoint | Should -Not -Be $script:collidedEndpoint
+            [System.IO.File]::Exists($script:collidedEndpoint) | Should -Be $true
+            [System.IO.Directory]::Exists($script:collidedDirectory) | Should -Be $true
+
+            $options = [System.IO.Pipes.PipeOptions]::CurrentUserOnly -bor [System.IO.Pipes.PipeOptions]::Asynchronous
+            $holderClient = [System.IO.Pipes.NamedPipeClientStream]::new('.', $script:collidedEndpoint, [System.IO.Pipes.PipeDirection]::InOut, $options)
+            $holderClient.Connect(5000)
+            $script:connections += [pscustomobject]@{ Stream = $holderClient; SessionId = 'cross-process-holder-check'; Endpoint = $script:collidedEndpoint }
+            $acceptedDeadline = [DateTime]::UtcNow.AddSeconds(5)
+            while (-not [System.IO.File]::Exists($acceptedFile) -and [DateTime]::UtcNow -lt $acceptedDeadline) {
+                Start-Sleep -Milliseconds 50
+            }
+            [System.IO.File]::Exists($acceptedFile) | Should -Be $true
+            $script:holderProcess.WaitForExit(5000) | Should -Be $true
+        } finally {
+            if ($null -ne $script:holderProcess) {
+                if (-not $script:holderProcess.HasExited) {
+                    $script:holderProcess.Kill()
+                    $script:holderProcess.WaitForExit(5000)
+                }
+                $script:holderProcess.Dispose()
+            }
+            if ($script:collidedDirectory -and [System.IO.Directory]::Exists($script:collidedDirectory)) {
+                Remove-Item -Path $script:collidedDirectory -Recurse -Force
+            }
+            foreach ($path in @($readyFile, $acceptedFile, $holderScript, $holderOutput, $holderError)) {
+                if ([System.IO.File]::Exists($path)) {
+                    Remove-Item -Path $path -Force
+                }
+            }
+        }
+    }
+
     It 'Retries a pre-existing Unix directory collision without changing the existing directory' -Skip:$IsWindows {
         $script:newItemCalls = 0
         $script:listenerCalls = 0
@@ -336,6 +424,18 @@ Describe 'Deck presenter transport' {
 
         { New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot } |
             Should -Throw '*Injected non-collision listener failure*'
+        $script:listenerCalls | Should -Be 1
+    }
+
+    It 'Does not retry a listener permission failure when no endpoint exists' {
+        $script:listenerCalls = 0
+        Mock New-DeckPresenterListener {
+            $script:listenerCalls++
+            throw [System.UnauthorizedAccessException]::new('Injected listener permission failure')
+        }
+
+        { New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot } |
+            Should -Throw '*Injected listener permission failure*'
         $script:listenerCalls | Should -Be 1
     }
 
