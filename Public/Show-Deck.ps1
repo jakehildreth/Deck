@@ -265,6 +265,25 @@ function Show-Deck {
             # Handle web URLs by downloading to temp file
             $pathToLoad = $Path
             $tempFile = $null
+            $originalTempFile = $null
+            $cleanupTemporarySources = {
+                if ($PresenterMode) {
+                    foreach ($temporarySource in @($tempFile, $originalTempFile)) {
+                        if ([string]::IsNullOrEmpty($temporarySource) -or -not [System.IO.File]::Exists($temporarySource)) {
+                            continue
+                        }
+                        try {
+                            Write-Verbose "Cleaning up temporary file: $temporarySource"
+                            Remove-Item -LiteralPath $temporarySource -Force -ErrorAction Stop
+                        } catch {
+                            Write-Warning "Failed to clean up Deck temporary source ${temporarySource}: $_" -WarningAction Continue
+                        }
+                    }
+                } elseif ($tempFile -and (Test-Path $tempFile)) {
+                    Write-Verbose "Cleaning up temporary file: $tempFile"
+                    Remove-Item -LiteralPath $tempFile -Force -ErrorAction SilentlyContinue
+                }
+            }
             
             if ($Path -match '^https?://') {
                 if ($WhatIfPreference) {
@@ -279,19 +298,20 @@ function Show-Deck {
 
                 Write-Verbose "Downloading markdown from web URL: $Path"
                 try {
-                    $tempFile = [System.IO.Path]::GetTempFileName()
-                    $tempFile = [System.IO.Path]::ChangeExtension($tempFile, '.md')
+                    $originalTempFile = [System.IO.Path]::GetTempFileName()
+                    $tempFile = [System.IO.Path]::ChangeExtension($originalTempFile, '.md')
                     
                     $webClient = [System.Net.WebClient]::new()
-                    $webClient.DownloadFile($Path, $tempFile)
-                    $webClient.Dispose()
+                    try {
+                        $webClient.DownloadFile($Path, $tempFile)
+                    } finally {
+                        $webClient.Dispose()
+                    }
                     
                     $pathToLoad = $tempFile
                     Write-Verbose "Downloaded to temporary file: $tempFile"
                 } catch {
-                    if ($tempFile -and (Test-Path $tempFile)) {
-                        Remove-Item $tempFile -Force -ErrorAction SilentlyContinue
-                    }
+                    & $cleanupTemporarySources
                     throw "Failed to download markdown from URL: $_"
                 }
             }
@@ -784,10 +804,9 @@ function Show-Deck {
             )
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         } finally {
-            # Clean up temp file if we downloaded from web
-            if ($tempFile -and (Test-Path $tempFile)) {
-                Write-Verbose "Cleaning up temporary file: $tempFile"
-                Remove-Item $tempFile -Force -ErrorAction SilentlyContinue
+            # Clean up every temporary source created for the downloaded Markdown.
+            if ($null -ne $cleanupTemporarySources) {
+                & $cleanupTemporarySources
             }
             
             # Show cursor again

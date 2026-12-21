@@ -33,16 +33,17 @@ function Test-DeckPresenterCapability {
 
     if ($Width -eq 0 -or $Height -eq 0) {
         try {
+            if ([Console]::IsInputRedirected) {
+                throw [System.InvalidOperationException]::new('Presenter mode requires interactive keyboard input.')
+            }
+            if ([Console]::IsOutputRedirected) {
+                throw [System.InvalidOperationException]::new('Presenter mode requires an interactive terminal display.')
+            }
             $rawUi = $Host.UI.RawUI
-            if ($Width -eq 0) { $Width = $rawUi.WindowSize.Width }
-            if ($Height -eq 0) { $Height = $rawUi.WindowSize.Height }
             $null = $rawUi.KeyAvailable
-            if ([Console]::OutputEncoding.WebName -ne 'utf-8') {
-                throw [System.InvalidOperationException]::new('Presenter mode requires UTF-8 terminal output.')
-            }
-            if ($null -eq ('Spectre.Console.Markup' -as [type])) {
-                throw [System.InvalidOperationException]::new('Presenter mode requires Spectre.Console rendering.')
-            }
+            $dimensions = Get-TerminalDimensions
+            if ($Width -eq 0) { $Width = $dimensions.Width }
+            if ($Height -eq 0) { $Height = $dimensions.Height + 1 }
         } catch {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 $_.Exception,
@@ -52,6 +53,18 @@ function Test-DeckPresenterCapability {
             )
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
+    }
+
+    try {
+        $null = Test-DeckTerminalRenderingCapability
+    } catch {
+        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+            $_.Exception,
+            'PresenterTerminalUnsupported',
+            [System.Management.Automation.ErrorCategory]::InvalidOperation,
+            $Host
+        )
+        $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
 
     if ($Width -lt 77 -or $Height -lt 17) {

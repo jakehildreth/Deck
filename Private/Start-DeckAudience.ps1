@@ -33,6 +33,8 @@ function Start-DeckAudience {
         [string]$Endpoint
     )
 
+    Test-DeckAudienceCapability
+
     $pendingConnection = $null
     $connection = $null
     $read = $null
@@ -144,6 +146,9 @@ function Start-DeckAudience {
             }
         }
 
+        $initialDimensions = Get-TerminalDimensions
+        $lastWidth = $initialDimensions.Width
+        $lastHeight = $initialDimensions.Height
         $initialRenderError = $null
         try {
             Write-Verbose "Audience initial snapshot: slide $($snapshot.slideIndex), bullets $($snapshot.visibleBulletCounts[$snapshot.slideIndex])"
@@ -203,6 +208,49 @@ function Start-DeckAudience {
                     return
                 }
                 if ($null -eq $message) {
+                    $currentDimensions = Get-TerminalDimensions
+                    if ($currentDimensions.Width -ne $lastWidth -or $currentDimensions.Height -ne $lastHeight) {
+                        $lastWidth = $currentDimensions.Width
+                        $lastHeight = $currentDimensions.Height
+                        $resizeRenderError = $null
+                        try {
+                            Write-Verbose "Audience resize rerender: revision $revision, slide $($snapshot.slideIndex)"
+                            Show-DeckAudienceSnapshot -Presentation $presentation -Snapshot $snapshot
+                        } catch {
+                            $resizeRenderError = $_
+                        }
+
+                        $resizeReportError = $null
+                        try {
+                            if ($null -ne $resizeRenderError) {
+                                $task = Write-DeckProtocolMessageAsync -Stream $connection.Stream -MessageType 'renderError' -SessionId $SessionId -Revision $revision -Payload @{ reason = $resizeRenderError.Exception.Message }
+                            } else {
+                                $task = Write-DeckProtocolMessageAsync -Stream $connection.Stream -MessageType 'renderComplete' -SessionId $SessionId -Revision $revision -Payload @{}
+                            }
+                            $null = $task.GetAwaiter().GetResult()
+                        } catch {
+                            $resizeReportError = $_
+                        }
+                        if ($null -ne $resizeRenderError) {
+                            Write-Host "Audience render error: $($resizeRenderError.Exception.Message)"
+                            if ($resizeRenderError.Exception -is [System.IO.IOException]) {
+                                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                                    $resizeRenderError.Exception,
+                                    'DeckAudienceRenderFailed',
+                                    [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                                    $snapshot
+                                )
+                                $PSCmdlet.ThrowTerminatingError($errorRecord)
+                            }
+                        }
+                        if ($null -ne $resizeReportError) {
+                            if ($resizeReportError.FullyQualifiedErrorId -match '^DeckProtocol') {
+                                $PSCmdlet.ThrowTerminatingError($resizeReportError)
+                            }
+                            Write-Host 'The presenter disconnected. Audience view closed.'
+                            return
+                        }
+                    }
                     Start-Sleep -Milliseconds 10
                 }
             }
@@ -220,6 +268,7 @@ function Start-DeckAudience {
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
 
+            $revision = [long]$message.revision
             try {
                 Write-Verbose "Audience snapshot revision $($message.revision): slide $($snapshot.slideIndex), bullets $($snapshot.visibleBulletCounts[$snapshot.slideIndex])"
                 Show-DeckAudienceSnapshot -Presentation $presentation -Snapshot $snapshot

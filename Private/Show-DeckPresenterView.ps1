@@ -48,7 +48,17 @@ function Show-DeckPresenterView {
     }
     Write-Host "`e[H" -NoNewline
 
-    if ($State.View -eq 'Help') {
+    $slide = $Presentation.Slides[$State.SlideIndex]
+    $settings = $Presentation.Settings.Clone()
+    if ($slide.PSObject.Properties['Overrides'] -and $slide.Overrides) {
+        foreach ($key in $slide.Overrides.Keys) {
+            $settings[$key] = $slide.Overrides[$key]
+        }
+    }
+
+    if ($Width -lt 77 -or $Height -lt 17) {
+        $Metrics = Show-PresenterScreen -Slide $slide -Settings $settings -VisibleBullets $State.VisibleBullets[$State.SlideIndex] -CurrentSlide ($State.SlideIndex + 1) -TotalSlides $Presentation.Slides.Count -AudienceStatus $AudienceStatus -NotesOffset $State.NotesOffset -Width $Width -Height $Height
+    } elseif ($State.View -eq 'Help') {
         Write-Host 'Presenter help' -ForegroundColor White
         Write-Host ''
         Write-Host 'Forward: Right, Down, Space, Enter, n, Page Down'
@@ -63,13 +73,6 @@ function Show-DeckPresenterView {
         Write-Host 'The audience remains on the final slide.'
         Write-Host 'Press a backward key to return or Escape/q to exit.'
     } else {
-        $slide = $Presentation.Slides[$State.SlideIndex]
-        $settings = $Presentation.Settings.Clone()
-        if ($slide.PSObject.Properties['Overrides'] -and $slide.Overrides) {
-            foreach ($key in $slide.Overrides.Keys) {
-                $settings[$key] = $slide.Overrides[$key]
-            }
-        }
         $Metrics = Show-PresenterScreen -Slide $slide -Settings $settings -VisibleBullets $State.VisibleBullets[$State.SlideIndex] -CurrentSlide ($State.SlideIndex + 1) -TotalSlides $Presentation.Slides.Count -AudienceStatus $AudienceStatus -NotesOffset $State.NotesOffset -Width $Width -Height $Height
     }
     if ($useSyncOutput) { Write-Host "`e[?2026l" -NoNewline }

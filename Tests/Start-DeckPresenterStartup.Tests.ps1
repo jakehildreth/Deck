@@ -1,5 +1,7 @@
 BeforeAll {
+    Import-Module PwshSpectreConsole -ErrorAction Stop
     . "$PSScriptRoot/../Private/Get-DeckAudienceCommand.ps1"
+    . "$PSScriptRoot/../Private/Test-DeckTerminalRenderingCapability.ps1"
     . "$PSScriptRoot/../Private/Test-DeckPresenterCapability.ps1"
     . "$PSScriptRoot/../Private/New-DeckPresenterSession.ps1"
     . "$PSScriptRoot/../Private/New-DeckPresenterListener.ps1"
@@ -19,6 +21,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
     . "$PSScriptRoot/../Private/Show-DeckPresenterView.ps1"
     . "$PSScriptRoot/../Private/Start-DeckPresenter.ps1"
+    Mock Test-DeckTerminalRenderingCapability { }
 }
 
 Describe 'Presenter startup' {
@@ -353,6 +356,87 @@ Describe 'Presenter startup' {
             $primary.Dispose()
             $secondary.Dispose()
         }
+    }
+
+    It 'Redraws on resize without a snapshot and keeps navigation alive below minimum' {
+        $listener = [System.IO.MemoryStream]::new()
+        $listener | Add-Member -MemberType ScriptMethod -Name WaitForConnectionAsync -Value {
+            [System.Threading.Tasks.Task]::CompletedTask
+        }
+        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; Endpoint = '/tmp/deck-endpoint'; Listener = $listener }
+        $state = [pscustomobject]@{
+            SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0
+            View = 'Slide'; Exiting = $false; AutoAdvanceDueAt = $null
+        }
+        $presentation = [pscustomobject]@{
+            Settings = @{ autoAdvance = 0 }
+            Slides = @([pscustomobject]@{ Content = '# Slide`n* bullet'; Notes = ''; Overrides = @{} })
+            SourcePath = '/tmp/deck.md'
+        }
+        $script:actions = @('None', 'None', 'Next', 'None', 'Exit')
+        $script:dimensionSequence = @(
+            @{ Width = 100; Height = 29 },
+            @{ Width = 90; Height = 28 },
+            @{ Width = 76; Height = 15 },
+            @{ Width = 77; Height = 16 },
+            @{ Width = 77; Height = 16 }
+        )
+        $script:renderedDimensions = @()
+        $script:queuedRevisions = @()
+
+        Mock New-DeckPresenterSession { $script:testSession }
+        Mock Close-DeckPresenterSession { }
+        Mock ConvertTo-DeckSanitizedPresentation { [pscustomobject]@{ Slides = @() } }
+        Mock New-PresenterNavigationState { $state }
+        Mock Receive-DeckAudience { }
+        Mock Get-DeckPresenterAction {
+            if ($script:actions.Count -eq 0) { return 'Exit' }
+            $script:actions[0]
+            $script:actions = @($script:actions | Select-Object -Skip 1)
+        }
+        Mock Start-DeckProtocolRead { [pscustomobject]@{} }
+        Mock Complete-DeckProtocolRead { $null }
+        Mock Update-DeckPresenterWrite {
+            if ($null -ne $Connection.QueuedWrite) {
+                $script:queuedRevisions += $Connection.QueuedWrite.Revision
+                $Connection.PendingWrite = $Connection.QueuedWrite
+                $Connection.QueuedWrite = $null
+            }
+        }
+        Mock Get-TerminalDimensions {
+            if ($script:dimensionSequence.Count -gt 0) {
+                $script:dimensionSequence[0]
+                $script:dimensionSequence = @($script:dimensionSequence | Select-Object -Skip 1)
+            } else {
+                @{ Width = 77; Height = 16 }
+            }
+        }
+        Mock Show-DeckPresenterView {
+            $script:renderedDimensions += "${Width}x${Height}"
+            [pscustomobject]@{
+                IsBelowMinimum = $Width -lt 77 -or $Height -lt 17
+                EffectiveNotesOffset = $State.NotesOffset
+                MaximumNotesOffset = 0
+                NotesPageSize = 10
+            }
+        }
+        Mock Update-PresenterNavigationState {
+            if ($Action -eq 'Next') {
+                $State.Revision++
+                $State.VisibleBullets[0] = 1
+            }
+            if ($Action -eq 'Exit') { $State.Exiting = $true }
+            $State
+        }
+        Mock Write-Host { }
+
+        Start-DeckPresenter -Presentation $presentation -StartSlide 1
+
+        $script:renderedDimensions | Should -Be @('100x30', '90x29', '76x16', '77x17')
+        $state.Revision | Should -Be 1
+        $script:queuedRevisions | Should -Be @(1)
+        Should -Invoke Receive-DeckAudience -Times 1 -Exactly
+        Should -Invoke Close-DeckPresenterSession -Times 1 -Exactly
     }
 
     It 'Supports WhatIf without creating a presenter endpoint' {
