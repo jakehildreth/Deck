@@ -1,5 +1,7 @@
+Show-Deck .EXAMPLE sections passed: 5
 Get-Help tokens passed: 10
 README and guide topic tokens passed: 9 each
+README PresenterView.md placement passed: outside Examples/Features list
 Example parse passed: 5 slides, combined notes, intentional blank, fenced/inline code preserved
 Example sanitization passed: no Notes property or speaker-note text
 Local Markdown links passed: 25

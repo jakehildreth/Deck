@@ -1,4 +1,4 @@
-=VERBOSE: Starting presentation from: /tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md at slide 1 with strict mode: False
+=VERBOSE: Starting presentation from: /tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md at slide 1 with strict mode: False
 VERBOSE: Performing the operation "Import Deck dependencies" on target "Deck runtime dependencies".
 VERBOSE: Checking for TextMate module
 VERBOSE: TextMate is already loaded in the session

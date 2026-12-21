@@ -102,6 +102,28 @@ On macOS, Ctrl+C during audience connection startup in a `pwsh -Command` host ca
 
 Coordinator decision `ctrl-c-host-blocker-ab2a9c56`: Jake accepted this host edge-case failure. `q` and Escape work. Deck does not force process exit or add a Deck-specific exit-code workaround.
 
+## Additional Show-Deck examples
+
+Start presenter view from a URL:
+
+```powershell
+Show-Deck -Path https://raw.githubusercontent.com/jakehildreth/Deck/main/Examples/PresenterView.md -PresenterMode
+```
+
+Use auto-advance in presenter view:
+
+```powershell
+Show-Deck -Path ./kiosk.md -PresenterMode
+```
+
+```yaml
+---
+autoAdvance: 5000
+---
+```
+
+Each slide and progressive bullet advances after 5000ms. A slide can override the delay with `<!-- autoAdvance: 500 -->` or disable it with `<!-- autoAdvance: 0 -->`.
+
 ## Release evidence
 
 The release matrix and its executed, blocked, and unverified cells are recorded in [Presenter view release evidence](presenter-view-release-evidence.md). The feature is not shippable until every required cell passes with the required evidence.

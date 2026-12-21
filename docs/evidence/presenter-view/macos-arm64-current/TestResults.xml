@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8" standalone="no"?>
 <test-results xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="nunit_schema_2.5.xsd" name="Pester" total="428" errors="0" failures="0" not-run="0" inconclusive="0" ignored="0" skipped="0" invalid="0" date="2026-12-20" time="23:47:31">
-  <environment user-domain="" nunit-version="2.5.8.0" os-version="27.2.0" user="jhildreth" clr-version="11.0.1" machine-name="VoltabookVI" platform="Darwin" cwd="/tmp/deck-92-pester.fsdC76" />
+  <environment user-domain="" nunit-version="2.5.8.0" os-version="27.2.0" user="USER_NAME" clr-version="11.0.1" machine-name="HOST_NAME" platform="Darwin" cwd="/tmp/deck-92-pester.fsdC76" />
   <culture-info current-culture="en-US" current-uiculture="en-US" />
   <test-suite type="TestFixture" name="Pester" executed="True" result="Success" success="True" time="15.8521" asserts="0" description="Pester">
     <results>

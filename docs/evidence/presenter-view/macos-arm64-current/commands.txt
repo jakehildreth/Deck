@@ -4,157 +4,157 @@
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 100x30
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-presenter-worker-1.ab2a9c56/Examples/PresenterView.md' -Verbose"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-presenter-worker-1.ab2a9c56/Examples/PresenterView.md' -Verbose"]`
 
 ## C01-cancellation-validation/presenter-cancel-q
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 100x30
 - TERM_PROGRAM: iTerm.app
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md' -PresenterMode -Verbose"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md' -PresenterMode -Verbose"]`
 
 ## C01-cancellation-validation/audience-cancel-q
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 100x30
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '00000000000000000000000000000000' -Endpoint '/tmp/deck-92-uat.Vz9LmA/tmp/no-listener-q.sock' -Verbose"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '00000000000000000000000000000000' -Endpoint '/tmp/deck-92-uat.Vz9LmA/tmp/no-listener-q.sock' -Verbose"]`
 
 ## C01-cancellation-validation/presenter-cancel-Escape
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 100x30
 - TERM_PROGRAM: iTerm.app
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md' -PresenterMode -Verbose"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md' -PresenterMode -Verbose"]`
 
 ## C01-cancellation-validation/audience-cancel-Escape
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 100x30
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '00000000000000000000000000000000' -Endpoint '/tmp/deck-92-uat.Vz9LmA/tmp/no-listener-Escape.sock' -Verbose"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '00000000000000000000000000000000' -Endpoint '/tmp/deck-92-uat.Vz9LmA/tmp/no-listener-Escape.sock' -Verbose"]`
 
 ## C01-C02-C05-C06-C10-navigation/presenter
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 100x30
 - TERM_PROGRAM: iTerm.app
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md' -PresenterMode -Verbose -StartSlide 2"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md' -PresenterMode -Verbose -StartSlide 2"]`
 
 ## C01-C02-C05-C06-C10-navigation/audience
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 100x30
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '2516b922f199493dad5ad06a88293ba4' -Endpoint '/tmp/deck-f46d5c9537cb4a2eaeed3a051da78291/p.sock'"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '2516b922f199493dad5ad06a88293ba4' -Endpoint '/tmp/deck-f46d5c9537cb4a2eaeed3a051da78291/p.sock'"]`
 
 ## C01-C02-C05-C06-C10-navigation/second-audience
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 100x30
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '2516b922f199493dad5ad06a88293ba4' -Endpoint '/tmp/deck-f46d5c9537cb4a2eaeed3a051da78291/p.sock'"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '2516b922f199493dad5ad06a88293ba4' -Endpoint '/tmp/deck-f46d5c9537cb4a2eaeed3a051da78291/p.sock'"]`
 
 ## C01-C02-C05-C06-C10-navigation/audience-reconnected
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 100x30
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '2516b922f199493dad5ad06a88293ba4' -Endpoint '/tmp/deck-f46d5c9537cb4a2eaeed3a051da78291/p.sock'"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '2516b922f199493dad5ad06a88293ba4' -Endpoint '/tmp/deck-f46d5c9537cb4a2eaeed3a051da78291/p.sock'"]`
 
 ## C03-auto-help-end/presenter
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures`
 - dimensions: 100x30
 - TERM_PROGRAM: iTerm.app
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/auto.md' -PresenterMode -Verbose"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/auto.md' -PresenterMode -Verbose"]`
 
 ## C03-auto-help-end/audience
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures`
 - dimensions: 100x30
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '5c98e0e2911e4d2ba03992c838b83a60' -Endpoint '/tmp/deck-2b96fa9ef44e48bda078b22ca469fb58/p.sock'"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '5c98e0e2911e4d2ba03992c838b83a60' -Endpoint '/tmp/deck-2b96fa9ef44e48bda078b22ca469fb58/p.sock'"]`
 
 ## C04-content-strict-images/presenter-local
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 100x30
 - TERM_PROGRAM: iTerm.app
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/content.md' -PresenterMode -Verbose"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/content.md' -PresenterMode -Verbose"]`
 
 ## C04-content-strict-images/audience-local
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 80x24
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '5ff926b839264562a8731355d6385a20' -Endpoint '/tmp/deck-372fd67d9b1a4026a4cec5da064f66ea/p.sock'"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '5ff926b839264562a8731355d6385a20' -Endpoint '/tmp/deck-372fd67d9b1a4026a4cec5da064f66ea/p.sock'"]`
 
 ## C04-content-strict-images/presenter-strict
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 100x30
 - TERM_PROGRAM: iTerm.app
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/strict-valid.md' -PresenterMode -Verbose -Strict"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/strict-valid.md' -PresenterMode -Verbose -Strict"]`
 
 ## C04-content-strict-images/audience-strict
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 100x30
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '915be3bc30ec4087a4cfd2762146a3e2' -Endpoint '/tmp/deck-589ae695c17c4b2ba96a849efcea29e6/p.sock'"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '915be3bc30ec4087a4cfd2762146a3e2' -Endpoint '/tmp/deck-589ae695c17c4b2ba96a849efcea29e6/p.sock'"]`
 
 ## C04-content-strict-images/presenter-web
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures`
 - dimensions: 100x30
 - TERM_PROGRAM: iTerm.app
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path 'http://127.0.0.1:8765/web-deck.md' -PresenterMode -Verbose"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path 'http://127.0.0.1:8765/web-deck.md' -PresenterMode -Verbose"]`
 
 ## C04-content-strict-images/audience-web
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures`
 - dimensions: 100x30
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId 'a6087c72dcad439c9de539bf3aea2598' -Endpoint '/tmp/deck-adb9c431789f4393a35b32c8c6541b75/p.sock'"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId 'a6087c72dcad439c9de539bf3aea2598' -Endpoint '/tmp/deck-adb9c431789f4393a35b32c8c6541b75/p.sock'"]`
 
 ## C04-content-strict-images/audience-web-reconnected
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures`
 - dimensions: 100x30
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId 'a6087c72dcad439c9de539bf3aea2598' -Endpoint '/tmp/deck-adb9c431789f4393a35b32c8c6541b75/p.sock'"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId 'a6087c72dcad439c9de539bf3aea2598' -Endpoint '/tmp/deck-adb9c431789f4393a35b32c8c6541b75/p.sock'"]`
 
 ## C08-capabilities-resize/presenter-too-small
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 76x17
 - TERM_PROGRAM: iTerm.app
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md' -PresenterMode -Verbose"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md' -PresenterMode -Verbose"]`
 
 ## C08-capabilities-resize/presenter
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 77x17
 - TERM_PROGRAM: iTerm.app
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md' -PresenterMode -Verbose"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md' -PresenterMode -Verbose"]`
 
 ## C08-capabilities-resize/audience
 - cwd: `/tmp/deck-92-uat.Vz9LmA/fixtures/space dir`
 - dimensions: 80x24
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId 'eb5b301b685b4fdfbd5d836bbb9e3e82' -Endpoint '/tmp/deck-b8b2a57aee084b5995ce453514e336ec/p.sock'"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId 'eb5b301b685b4fdfbd5d836bbb9e3e82' -Endpoint '/tmp/deck-b8b2a57aee084b5995ce453514e336ec/p.sock'"]`
 
 ## C09-simultaneous/presenter-one
 - cwd: `/tmp/deck-92-uat.Vz9LmA/simultaneous/one`
 - dimensions: 100x30
 - TERM_PROGRAM: iTerm.app
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/simultaneous.md' -PresenterMode -Verbose"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/simultaneous.md' -PresenterMode -Verbose"]`
 
 ## C09-simultaneous/presenter-two
 - cwd: `/tmp/deck-92-uat.Vz9LmA/simultaneous/two`
 - dimensions: 100x30
 - TERM_PROGRAM: iTerm.app
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/simultaneous.md' -PresenterMode -Verbose"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -Path '/tmp/deck-92-uat.Vz9LmA/fixtures/simultaneous.md' -PresenterMode -Verbose"]`
 
 ## C09-simultaneous/audience-one
 - cwd: `/tmp/deck-92-uat.Vz9LmA/simultaneous/one`
 - dimensions: 100x30
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId 'c8bec5121600441d8b65fb0dc14a74d6' -Endpoint '/tmp/deck-0660fe7b42aa4d14a8ca038f302aa72b/p.sock'"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId 'c8bec5121600441d8b65fb0dc14a74d6' -Endpoint '/tmp/deck-0660fe7b42aa4d14a8ca038f302aa72b/p.sock'"]`
 
 ## C09-simultaneous/audience-two
 - cwd: `/tmp/deck-92-uat.Vz9LmA/simultaneous/two`
 - dimensions: 100x30
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '416b911e969d4681a46bb1e81c9ade02' -Endpoint '/tmp/deck-8b8656cf94814bcc8adf526ff0229b40/p.sock'"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId '416b911e969d4681a46bb1e81c9ade02' -Endpoint '/tmp/deck-8b8656cf94814bcc8adf526ff0229b40/p.sock'"]`
 
 ## C09-simultaneous/cross-session
 - cwd: `/tmp/deck-92-uat.Vz9LmA/simultaneous/two`
 - dimensions: 100x30
 - TERM_PROGRAM: Apple_Terminal
-- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/jhildreth/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId 'c8bec5121600441d8b65fb0dc14a74d6' -Endpoint '/tmp/deck-8b8656cf94814bcc8adf526ff0229b40/p.sock'"]`
+- command: `['pwsh', '-NoLogo', '-NoProfile', '-Command', "$env:PSModulePath = '/Users/USER_NAME/.local/share/powershell/Modules:/usr/local/share/powershell/Modules:/opt/homebrew/Cellar/powershell/7.7.1/libexec/Modules'; Import-Module PwshSpectreConsole, TextMate -ErrorAction Stop; Import-Module '/tmp/deck-presenter-worker-1.ab2a9c56/Deck.psd1' -Force; Show-Deck -AudienceMode -SessionId 'c8bec5121600441d8b65fb0dc14a74d6' -Endpoint '/tmp/deck-8b8656cf94814bcc8adf526ff0229b40/p.sock'"]`
 
 ## Loopback HTTP server
 - command: `python3 -m http.server 8765 --bind 127.0.0.1 --directory /tmp/deck-92-uat.Vz9LmA/fixtures`

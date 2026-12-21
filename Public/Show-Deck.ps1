@@ -94,11 +94,6 @@ function Show-Deck {
         Displays the presentation from the specified Markdown file with default settings.
 
     .EXAMPLE
-        Show-Deck -Path https://raw.githubusercontent.com/jakehildreth/Deck/main/Examples/ExampleDeck.md
-
-        Loads and displays a presentation directly from a web URL.
-
-    .EXAMPLE
         Show-Deck -Path ./presentation.md -Strict
 
         Validates the presentation before starting. Checks that all content fits
@@ -108,40 +103,6 @@ function Show-Deck {
         Show-Deck -Path ./presentation.md -StartSlide 3
 
         Starts the presentation from the specified slide number.
-
-    .EXAMPLE
-        Show-Deck -Path https://raw.githubusercontent.com/jakehildreth/Deck/main/Examples/ExampleDeck.md -StartSlide 5
-
-        Loads a presentation from a web URL and starts from slide 5.
-
-    .EXAMPLE
-        Show-Deck -Path ./presentation.md
-
-        The Markdown file uses YAML frontmatter to customize colors, fonts, and layout:
-
-            ---
-            background: Black
-            foreground: Cyan1
-            border: Blue
-            borderStyle: rounded
-            h1: PressStart2P
-            paginationStyle: dots
-            ---
-
-        All frontmatter keys are optional. See .NOTES for the full settings reference.
-
-    .EXAMPLE
-        Show-Deck -Path ./kiosk.md
-
-        The Markdown file uses autoAdvance in frontmatter for unattended kiosk display:
-
-            ---
-            autoAdvance: 5000
-            ---
-
-        Each slide (and each progressive bullet) advances automatically after 5000ms.
-        Individual slides can override: <!-- autoAdvance: 500 --> for a faster transition,
-        or <!-- autoAdvance: 0 --> to require manual advance on that slide.
 
     .OUTPUTS
         None. Displays an interactive presentation directly in the terminal.

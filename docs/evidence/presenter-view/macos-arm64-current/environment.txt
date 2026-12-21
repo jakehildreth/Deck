@@ -10,7 +10,7 @@ Documentation changes were uncommitted during execution; no presenter implementa
 Terminal: PTY, TERM=xterm-256color
 Presenter terminal environment: TERM_PROGRAM=iTerm.app; synchronized output mode 2026 advertised by the environment
 Audience terminal environment: TERM_PROGRAM=Apple_Terminal; synchronized output mode 2026 not advertised by the environment
-User: jhildreth, uid 502, non-elevated; presenter and audience used the same user
+User: USER_NAME, uid UID_NUMBER, non-elevated; presenter and audience used the same user
 Dimensions: recorded per process in commands.txt; 100x30 default, exact 77x17 and below-minimum 76x16 presenter cases, 80x24 and 40x10 audience cases
 Scratch HOME: /tmp/deck-92-uat.Vz9LmA/home
 Scratch TMPDIR: /tmp/deck-92-uat.Vz9LmA/tmp

@@ -399,6 +399,8 @@ See [Examples/ExampleDeck.md](Examples/ExampleDeck.md) for a comprehensive demo:
 Show-Deck -Path ./Examples/ExampleDeck.md
 ```
 
+For speaker notes and two-terminal presenting, see [Examples/PresenterView.md](Examples/PresenterView.md).
+
 Additional examples in `Examples/Features/`:
 - [ColorTest.md](Examples/Features/ColorTest.md) - Inline color text examples
 - [HeadingColorsTest.md](Examples/Features/HeadingColorsTest.md) - Heading color examples
@@ -413,7 +415,6 @@ Additional examples in `Examples/Features/`:
 - [MultiColumnBulletsTest.md](Examples/Features/MultiColumnBulletsTest.md) - Progressive bullets in multi-column slides
 - [SyntaxHighlightTest.md](Examples/Features/SyntaxHighlightTest.md) - Code block syntax highlighting
 - [AutoAdvanceTest.md](Examples/Features/AutoAdvanceTest.md) - Auto-advance timer with per-slide overrides
-- [PresenterView.md](Examples/PresenterView.md) - Speaker notes and two-terminal presenter view
 
 ## Requirements
 

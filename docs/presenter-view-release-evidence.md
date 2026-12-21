@@ -92,7 +92,7 @@ Observed result:
 | C09 simultaneous presentations | Two independent pairs navigated without cross-effects. A cross-session connection exited 1 with no deck content. Closing one pair did not affect the other. |
 | C10 shutdown and cleanup | Controlled presenter/audience exits were 0. Owned endpoints and session directories were removed. Presenter-owned URL sources were removed at final cleanup. |
 
-Raw ANSI logs, stripped text, timestamped actions, exact process arguments, printed sessions/endpoints, fixture hashes, and exit observations are under `macos-arm64-current/`. Screenshots are not present; this is an explicit evidence gap.
+Raw ANSI logs, stripped text, timestamped actions, exact process arguments, printed sessions/endpoints, fixture hashes, and exit observations are under `macos-arm64-current/`. Public evidence uses the stable placeholders `USER_NAME`, `HOST_NAME`, `UID_NUMBER`, and `DOCKER_SOCKET` for machine- or user-identifying values. Screenshots are not present; this is an explicit evidence gap.
 
 ## Documentation and example verification
 
