@@ -276,6 +276,85 @@ Describe 'Presenter startup' {
         $script:receiveCalls | Should -Be 1
     }
 
+    It 'Preserves unexpected initial handshake failures' {
+        $listener = [System.IO.MemoryStream]::new()
+        $listener | Add-Member -MemberType ScriptMethod -Name WaitForConnectionAsync -Value { [System.Threading.Tasks.Task]::CompletedTask }
+        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; Endpoint = '/tmp/deck-endpoint'; Listener = $listener }
+        $state = [pscustomobject]@{ SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0; View = 'Slide'; Exiting = $false; AutoAdvanceDueAt = $null }
+        $presentation = [pscustomobject]@{
+            Settings = @{ autoAdvance = 0 }
+            Slides = @([pscustomobject]@{ Content = '# Slide'; Notes = ''; Overrides = @{} })
+            SourcePath = '/tmp/deck.md'
+        }
+
+        Mock New-DeckPresenterSession { $script:testSession }
+        Mock New-DeckPresenterListener { throw 'Initial handshake retry must not occur' }
+        Mock Close-DeckPresenterSession { }
+        Mock ConvertTo-DeckSanitizedPresentation { [pscustomobject]@{ Slides = @() } }
+        Mock New-PresenterNavigationState { $state }
+        Mock Receive-DeckAudience {
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                [System.InvalidOperationException]::new('Unexpected initial handshake failure'),
+                'UnexpectedInitialHandshakeFailure',
+                [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                'session-id'
+            )
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
+        }
+        Mock Write-Host { }
+
+        { Start-DeckPresenter -Presentation $presentation -StartSlide 1 } |
+            Should -Throw -ErrorId 'UnexpectedInitialHandshakeFailure,Start-DeckPresenter'
+        Should -Invoke Receive-DeckAudience -Exactly 1
+        Should -Invoke New-DeckPresenterListener -Times 0 -Exactly
+    }
+
+    It 'Disposes a secondary listener when starting its wait fails' {
+        $primaryName = "p$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+        $secondaryName = "s$([guid]::NewGuid().ToString('N').Substring(0, 8))"
+        $options = [System.IO.Pipes.PipeOptions]::CurrentUserOnly -bor [System.IO.Pipes.PipeOptions]::Asynchronous
+        $primary = [System.IO.Pipes.NamedPipeServerStream]::new($primaryName, [System.IO.Pipes.PipeDirection]::InOut, 1, [System.IO.Pipes.PipeTransmissionMode]::Byte, $options)
+        $secondary = [System.IO.Pipes.NamedPipeServerStream]::new($secondaryName, [System.IO.Pipes.PipeDirection]::InOut, 1, [System.IO.Pipes.PipeTransmissionMode]::Byte, $options)
+        $script:secondaryDisposeCalls = 0
+        $primary | Add-Member -Force -MemberType ScriptMethod -Name WaitForConnectionAsync -Value { [System.Threading.Tasks.Task]::CompletedTask }
+        $secondary | Add-Member -Force -MemberType ScriptMethod -Name WaitForConnectionAsync -Value { throw [System.InvalidOperationException]::new('Secondary wait failed') }
+        $secondary | Add-Member -Force -MemberType ScriptMethod -Name Dispose -Value {
+            $script:secondaryDisposeCalls++
+            [System.IO.Pipes.NamedPipeServerStream].GetMethod('Dispose', [Type[]]@()).Invoke($this, @())
+        }
+        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; Endpoint = '/tmp/deck-endpoint'; Listener = $primary }
+        $state = [pscustomobject]@{ SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0; View = 'Slide'; Exiting = $false; AutoAdvanceDueAt = $null }
+        $presentation = [pscustomobject]@{
+            Settings = @{ autoAdvance = 0 }
+            Slides = @([pscustomobject]@{ Content = '# Slide'; Notes = ''; Overrides = @{} })
+            SourcePath = '/tmp/deck.md'
+        }
+        $script:actions = @('None', 'Exit')
+
+        Mock New-DeckPresenterSession { $script:testSession }
+        Mock New-DeckPresenterListener { $secondary }
+        Mock Close-DeckPresenterSession { }
+        Mock ConvertTo-DeckSanitizedPresentation { [pscustomobject]@{ Slides = @() } }
+        Mock New-PresenterNavigationState { $state }
+        Mock Receive-DeckAudience { }
+        Mock Start-DeckProtocolRead { [pscustomobject]@{} }
+        Mock Complete-DeckProtocolRead { $null }
+        Mock Update-DeckPresenterWrite { }
+        Mock Get-DeckPresenterAction { $script:actions[0]; $script:actions = @($script:actions | Select-Object -Skip 1) }
+        Mock Get-TerminalDimensions { [pscustomobject]@{ Width = 100; Height = 29 } }
+        Mock Show-DeckPresenterView { $null }
+        Mock Update-PresenterNavigationState { if ($Action -eq 'Exit') { $State.Exiting = $true }; $State }
+        Mock Write-Host { }
+
+        try {
+            Start-DeckPresenter -Presentation $presentation -StartSlide 1
+            $script:secondaryDisposeCalls | Should -Be 1
+        } finally {
+            $primary.Dispose()
+            $secondary.Dispose()
+        }
+    }
+
     It 'Supports WhatIf without creating a presenter endpoint' {
         $presentation = [pscustomobject]@{
             Settings = @{ autoAdvance = 0 }

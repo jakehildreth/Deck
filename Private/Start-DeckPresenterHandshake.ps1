@@ -64,6 +64,7 @@ function Start-DeckPresenterHandshake {
         Presentation = $Presentation
         Snapshot = $Snapshot
         Revision = $Revision
+        SentRevision = $null
         AlreadyConnected = $AlreadyConnected.IsPresent
         Stage = 'Hello'
         Read = $read

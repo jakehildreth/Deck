@@ -9,7 +9,7 @@ function Start-DeckPresenter {
     .PARAMETER StartSlide
         One-based initial slide. Zero selects the first slide.
     .PARAMETER Clock
-        Controllable UTC clock used for navigation deadlines.
+        Controllable UTC clock used for navigation and render-timeout deadlines.
     .EXAMPLE
         Start-DeckPresenter -Presentation $presentation
         Starts at the first slide with no revealed bullets.
@@ -88,6 +88,13 @@ function Start-DeckPresenter {
                 Receive-DeckAudience -Session $session -Presentation $sanitized -Snapshot $snapshot -Revision $state.Revision
                 break
             } catch {
+                $handshakeError = $_
+                $isExpectedHandshakeError = $handshakeError.FullyQualifiedErrorId -match '^(DeckProtocol|DeckPeerIdentityRejected)' -or
+                    $handshakeError.Exception -is [System.IO.IOException] -or
+                    $handshakeError.Exception.InnerException -is [System.IO.IOException]
+                if (-not $isExpectedHandshakeError) {
+                    $PSCmdlet.ThrowTerminatingError($handshakeError)
+                }
                 Write-Host 'Audience handshake rejected. The presenter remains available.'
                 Write-Host $audienceCommand
                 try { $session.Listener.Dispose() } catch { Write-Verbose "Rejected audience listener disposal failed: $_" }
@@ -256,6 +263,9 @@ function Start-DeckPresenter {
                         $secondaryWait = $secondaryListener.WaitForConnectionAsync()
                     } catch {
                         Write-Verbose "Additional audience listener creation failed: $_"
+                        if ($null -ne $secondaryListener) {
+                            try { $secondaryListener.Dispose() } catch { Write-Verbose "Additional audience listener disposal failed: $_" }
+                        }
                         $secondaryListener = $null
                         $secondaryWait = $null
                     }

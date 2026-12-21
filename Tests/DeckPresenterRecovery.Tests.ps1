@@ -57,6 +57,49 @@ Describe 'Presenter recovery handshake' {
         $snapshot.payload.slideIndex | Should -Be 0
     }
 
+    It 'Sends navigation that arrives during the final handshake poll' {
+        $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
+        $script:sessions += $session
+        $options = [System.IO.Pipes.PipeOptions]::CurrentUserOnly -bor [System.IO.Pipes.PipeOptions]::Asynchronous
+        $client = [System.IO.Pipes.NamedPipeClientStream]::new('.', $session.Endpoint, [System.IO.Pipes.PipeDirection]::InOut, $options)
+        $script:clients += $client
+        $client.Connect(5000)
+        $session.Listener.WaitForConnection()
+        $handshake = Start-DeckPresenterHandshake -Session $session -Presentation @{ name = 'Deck' } -Snapshot @{ slideIndex = 0; visibleBulletCounts = @(0) } -Revision 4
+        Write-DeckProtocolMessage -Stream $client -MessageType 'audienceHello' -SessionId $session.SessionId -Revision 0 -Payload (Get-DeckPeerIdentity)
+
+        for ($attempt = 0; $attempt -lt 500 -and $handshake.Stage -ne 'Snapshot'; $attempt++) {
+            $null = Complete-DeckPresenterHandshake -Handshake $handshake
+            Start-Sleep -Milliseconds 5
+        }
+        $handshake.Stage | Should -Be 'Snapshot'
+        $null = Read-DeckProtocolMessage -Stream $client -SessionId $session.SessionId -ExpectedMessageType 'connectionAccepted'
+        $null = Read-DeckProtocolMessage -Stream $client -SessionId $session.SessionId -ExpectedMessageType 'presentation'
+        $firstSnapshot = Read-DeckProtocolMessage -Stream $client -SessionId $session.SessionId -ExpectedMessageType 'navigationSnapshot'
+        $firstSnapshot.revision | Should -Be 4
+
+        # This is the navigation update between snapshot serialization and the final Ready poll.
+        $handshake.Revision = 5
+        $handshake.Snapshot = [pscustomobject]@{ slideIndex = 1; visibleBulletCounts = @(0) }
+        $result = $null
+        for ($attempt = 0; $attempt -lt 500 -and $null -eq $result; $attempt++) {
+            $result = Complete-DeckPresenterHandshake -Handshake $handshake
+            if ($null -eq $result) { Start-Sleep -Milliseconds 5 }
+        }
+
+        $result.Status | Should -Be 'Ready'
+        $result.Revision | Should -Be 5
+        $secondRead = Start-DeckProtocolRead -Stream $client -SessionId $session.SessionId -ExpectedMessageType 'navigationSnapshot'
+        $secondSnapshot = $null
+        for ($attempt = 0; $attempt -lt 100 -and $null -eq $secondSnapshot; $attempt++) {
+            $secondSnapshot = Complete-DeckProtocolRead -Read $secondRead
+            if ($null -eq $secondSnapshot) { Start-Sleep -Milliseconds 5 }
+        }
+        $secondSnapshot | Should -Not -BeNullOrEmpty
+        $secondSnapshot.revision | Should -Be 5
+        $secondSnapshot.payload.slideIndex | Should -Be 1
+    }
+
     It 'Rejects a bad reconnect without sending presentation content' {
         $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
         $script:sessions += $session

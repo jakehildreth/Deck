@@ -75,12 +75,18 @@ function Complete-DeckPresenterHandshake {
             }
             'Presentation' {
                 $Handshake.PendingWrite = Write-DeckProtocolMessageAsync -Stream $Handshake.Listener -MessageType 'navigationSnapshot' -SessionId $Handshake.Session.SessionId -Revision $Handshake.Revision -Payload $Handshake.Snapshot
+                $Handshake.SentRevision = $Handshake.Revision
                 $Handshake.Stage = 'Snapshot'
                 return $null
             }
             'Snapshot' {
+                if ($Handshake.SentRevision -ne $Handshake.Revision) {
+                    $Handshake.PendingWrite = Write-DeckProtocolMessageAsync -Stream $Handshake.Listener -MessageType 'navigationSnapshot' -SessionId $Handshake.Session.SessionId -Revision $Handshake.Revision -Payload $Handshake.Snapshot
+                    $Handshake.SentRevision = $Handshake.Revision
+                    return $null
+                }
                 $Handshake.Stage = 'Done'
-                return [pscustomobject]@{ Status = 'Ready'; Reason = $null; Revision = $Handshake.Revision }
+                return [pscustomobject]@{ Status = 'Ready'; Reason = $null; Revision = $Handshake.SentRevision }
             }
             'Reject' {
                 if ($Handshake.Listener -is [System.IO.Pipes.NamedPipeServerStream] -and $Handshake.Listener.IsConnected) {
