@@ -65,7 +65,7 @@ The current-stable evidence below does not substitute for these full cells.
 
 ### Executed macOS smoke scenarios
 
-Environment: macOS 27.2.1 arm64, PowerShell 7.7.1, .NET 11.0.1, uid 502 non-elevated, same user for both processes. The orchestrator preflight reported macOS 27.2.0; the observed `sw_vers -productVersion` result was 27.2.1.
+Environment: macOS 27.2.1 arm64, PowerShell 7.7.1, .NET 11.0.1, uid UID_NUMBER non-elevated, same user for both processes. The orchestrator preflight reported macOS 27.2.0; the observed `sw_vers -productVersion` result was 27.2.1.
 
 Deck code under test: `b7d656599f56aba1bd807417ec30ed2e58f6d315`, the merged PR #101 commit. This documentation branch changed no presenter implementation code before execution.
 
@@ -131,7 +131,7 @@ These results are historical evidence for the merged implementation. They do not
 3. macOS PowerShell 7.4/.NET 8 automated and Full cells are unexecuted because that runtime is unavailable.
 4. U01 different-user, native path-length, stale-endpoint retry, and forced-termination cases are not complete in either required PowerShell 7.4 Full cell. PR #101 provides only limited current-stable stale-endpoint evidence.
 5. The macOS current-stable smoke run has raw ANSI and stripped text but no required visual screenshots. Its cell remains unverified.
-6. Docker cannot substitute for missing hosts or runtimes. The Docker CLI exists but cannot connect to `/Users/jhildreth/.docker/run/docker.sock`; no Docker daemon is available.
+6. Docker cannot substitute for missing hosts or runtimes. The Docker CLI exists but cannot connect to `DOCKER_SOCKET`; no Docker daemon is available.
 7. The accepted macOS Ctrl+C startup host failure remains documented. It was not executed in the new smoke run; `q` and Escape passed.
 
 The ship rule is not met.
