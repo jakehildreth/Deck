@@ -3,11 +3,23 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
     . "$PSScriptRoot/../Private/Test-DeckTerminalRenderingCapability.ps1"
     . "$PSScriptRoot/../Private/Test-DeckPresenterCapability.ps1"
+
+    function New-TestDetectedCapability {
+        [pscustomobject]@{
+            Ansi = $true
+            IsTerminal = $true
+            Unicode = $true
+            Encoding = 'utf-8'
+            OutputEncoding = 'utf-8'
+            HostSupportsVirtualTerminal = $true
+            OutputRedirected = $false
+        }
+    }
 }
 
 Describe 'Presenter terminal capabilities' {
     It 'Validates ANSI cursor control clearing UTF-8 box drawing and Spectre rendering' {
-        $capability = Test-DeckTerminalRenderingCapability
+        $capability = Test-DeckTerminalRenderingCapability -DetectedCapability (New-TestDetectedCapability)
 
         $capability.AnsiCursorControl | Should -BeTrue
         $capability.AnsiClearing | Should -BeTrue
@@ -16,15 +28,19 @@ Describe 'Presenter terminal capabilities' {
         $capability.SpectreRendering | Should -BeTrue
     }
 
-    It 'Rejects non-UTF-8 output' {
-        $previousEncoding = [Console]::OutputEncoding
-        try {
-            [Console]::OutputEncoding = [System.Text.Encoding]::ASCII
-            { Test-DeckTerminalRenderingCapability } |
-                Should -Throw -ErrorId 'DeckTerminalRenderingUnsupported,Test-DeckTerminalRenderingCapability'
-        } finally {
-            [Console]::OutputEncoding = $previousEncoding
-        }
+    It 'Rejects unsupported detected <Property> even though the forced content probe can emit ANSI and box drawing' -ForEach @(
+        @{ Property = 'Ansi'; Value = $false }
+        @{ Property = 'IsTerminal'; Value = $false }
+        @{ Property = 'Unicode'; Value = $false }
+        @{ Property = 'HostSupportsVirtualTerminal'; Value = $false }
+        @{ Property = 'OutputRedirected'; Value = $true }
+        @{ Property = 'OutputEncoding'; Value = 'ascii' }
+    ) {
+        $detected = New-TestDetectedCapability
+        $detected.$Property = $Value
+
+        { Test-DeckTerminalRenderingCapability -DetectedCapability $detected } |
+            Should -Throw -ErrorId 'DeckTerminalRenderingUnsupported,Test-DeckTerminalRenderingCapability'
     }
 
     It 'Does not require a terminal brand synchronized output or true color' {
@@ -36,6 +52,8 @@ Describe 'Presenter terminal capabilities' {
             Remove-Item Env:WT_SESSION -ErrorAction SilentlyContinue
             Remove-Item Env:TERM_PROGRAM -ErrorAction SilentlyContinue
 
+            { Test-DeckTerminalRenderingCapability -DetectedCapability (New-TestDetectedCapability) } | Should -Not -Throw
+            Mock Test-DeckTerminalRenderingCapability { New-TestDetectedCapability }
             { Test-DeckPresenterCapability -Width 77 -Height 17 } | Should -Not -Throw
         } finally {
             $env:TERM = $previousTerm

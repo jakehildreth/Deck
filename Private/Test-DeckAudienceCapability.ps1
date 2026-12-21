@@ -7,6 +7,13 @@ function Test-DeckAudienceCapability {
     .EXAMPLE
         Test-DeckAudienceCapability
         Validates the current audience terminal.
+    .EXAMPLE
+        Test-DeckAudienceCapability -Verbose
+        Validates the current audience terminal with verbose command output.
+    .EXAMPLE
+        Test-DeckAudienceCapability
+        Start-DeckAudience -SessionId $sessionId -Endpoint $endpoint
+        Validates local capabilities before opening the audience connection.
     .OUTPUTS
         None. Unsupported terminals produce a terminating local error.
     .NOTES

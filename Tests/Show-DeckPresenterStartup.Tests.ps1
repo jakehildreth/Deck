@@ -1,6 +1,33 @@
 BeforeAll {
     $modulePath = Split-Path -Parent $PSScriptRoot
     Import-Module (Join-Path $modulePath 'Deck.psd1') -Force
+    Import-Module Microsoft.PowerShell.ThreadJob -ErrorAction Stop
+
+    function Start-TestDeckWebServer {
+        param([Parameter(Mandatory)][string]$Content)
+        $tcpListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+        $tcpListener.Start()
+        $port = $tcpListener.LocalEndpoint.Port
+        $tcpListener.Stop()
+        $listener = [System.Net.HttpListener]::new()
+        $listener.Prefixes.Add("http://127.0.0.1:$port/")
+        $listener.Start()
+        $job = Start-ThreadJob -ArgumentList $listener, $Content -ScriptBlock {
+            param($Listener, $Markdown)
+            $context = $Listener.GetContext()
+            $buffer = [System.Text.Encoding]::UTF8.GetBytes($Markdown)
+            $context.Response.ContentType = 'text/markdown; charset=utf-8'
+            $context.Response.ContentLength64 = $buffer.Length
+            $context.Response.OutputStream.Write($buffer, 0, $buffer.Length)
+            $context.Response.OutputStream.Close()
+            $Listener.Stop()
+        }
+        [pscustomobject]@{
+            Url = "http://127.0.0.1:$port/deck.md"
+            Listener = $listener
+            Job = $job
+        }
+    }
 }
 
 Describe 'Show-Deck presenter startup integration' {
@@ -205,13 +232,14 @@ Describe 'Show-Deck presenter startup integration' {
     }
 
     It 'Retains both downloaded source paths through presenter lifetime and removes them at final cleanup' {
-        InModuleScope Deck {
+        $server = Start-TestDeckWebServer -Content '# Web slide'
+        InModuleScope Deck -Parameters @{ Server = $server } {
+            param($Server)
             $script:sourcePath = $null
             $script:originalTempPath = $null
             $script:markdownExistsDuringPresenter = $false
             $script:originalExistsDuringPresenter = $false
             Mock Import-DeckDependency { }
-            Mock Save-DeckWebSource { Set-Content -Path $DestinationPath -Value '# Web slide' }
             Mock ConvertFrom-DeckMarkdown {
                 [pscustomobject]@{
                     Settings = @{ autoAdvance = 0 }
@@ -229,13 +257,60 @@ Describe 'Show-Deck presenter startup integration' {
             Mock Write-Host { }
 
             try {
-                Show-Deck -Path 'https://example.test/deck.md' -PresenterMode
+                Show-Deck -Path $Server.Url -PresenterMode
 
                 $script:markdownExistsDuringPresenter | Should -BeTrue
                 $script:originalExistsDuringPresenter | Should -BeTrue
                 [System.IO.File]::Exists($script:sourcePath) | Should -BeFalse
                 [System.IO.File]::Exists($script:originalTempPath) | Should -BeFalse
             } finally {
+                if ($Server.Listener.IsListening) {
+                    $Server.Listener.Stop()
+                }
+                $Server.Job | Remove-Job -Force -ErrorAction SilentlyContinue
+                if ($script:sourcePath -and [System.IO.File]::Exists($script:sourcePath)) {
+                    [System.IO.File]::Delete($script:sourcePath)
+                }
+                if ($script:originalTempPath -and [System.IO.File]::Exists($script:originalTempPath)) {
+                    [System.IO.File]::Delete($script:originalTempPath)
+                }
+            }
+        }
+    }
+
+    It 'Keeps ordinary URL cleanup silent and limited to the Markdown temp file' {
+        $server = Start-TestDeckWebServer -Content '# Web slide'
+        InModuleScope Deck -Parameters @{ Server = $server } {
+            param($Server)
+            $script:sourcePath = $null
+            $script:originalTempPath = $null
+            $script:removedPaths = @()
+            Mock Import-DeckDependency { }
+            Mock ConvertFrom-DeckMarkdown {
+                $script:sourcePath = $Path
+                $script:originalTempPath = [System.IO.Path]::ChangeExtension($Path, '.tmp')
+                [pscustomobject]@{
+                    Settings = @{ autoAdvance = 0 }
+                    Slides = @([pscustomobject]@{ Content = '# Web slide'; Notes = ''; Overrides = @{} })
+                    SourcePath = $Path
+                }
+            }
+            Mock Remove-Item { $script:removedPaths += $LiteralPath }
+            Mock Write-Warning { }
+            Mock Write-Host { }
+
+            try {
+                { Show-Deck -Path $Server.Url -StartSlide 2 } |
+                    Should -Throw -ErrorId 'StartSlideOutOfRange,Show-Deck'
+
+                $script:removedPaths | Should -Be @($script:sourcePath)
+                [System.IO.File]::Exists($script:originalTempPath) | Should -BeTrue
+                Should -Invoke Write-Warning -Times 0 -Exactly
+            } finally {
+                if ($Server.Listener.IsListening) {
+                    $Server.Listener.Stop()
+                }
+                $Server.Job | Remove-Job -Force -ErrorAction SilentlyContinue
                 if ($script:sourcePath -and [System.IO.File]::Exists($script:sourcePath)) {
                     [System.IO.File]::Delete($script:sourcePath)
                 }
@@ -247,11 +322,12 @@ Describe 'Show-Deck presenter startup integration' {
     }
 
     It 'Warns on temporary source cleanup failures without replacing the primary outcome' {
-        InModuleScope Deck {
+        $server = Start-TestDeckWebServer -Content '# Web slide'
+        InModuleScope Deck -Parameters @{ Server = $server } {
+            param($Server)
             $script:sourcePath = $null
             $script:originalTempPath = $null
             Mock Import-DeckDependency { }
-            Mock Save-DeckWebSource { Set-Content -Path $DestinationPath -Value '# Web slide' }
             Mock ConvertFrom-DeckMarkdown {
                 [pscustomobject]@{
                     Settings = @{ autoAdvance = 0 }
@@ -272,7 +348,7 @@ Describe 'Show-Deck presenter startup integration' {
             try {
                 $thrown = $null
                 try {
-                    Show-Deck -Path 'https://example.test/deck.md' -PresenterMode
+                    Show-Deck -Path $Server.Url -PresenterMode
                 } catch {
                     $thrown = $_
                 }
@@ -283,6 +359,10 @@ Describe 'Show-Deck presenter startup integration' {
                     $Message -match 'Failed to clean up Deck temporary source'
                 }
             } finally {
+                if ($Server.Listener.IsListening) {
+                    $Server.Listener.Stop()
+                }
+                $Server.Job | Remove-Job -Force -ErrorAction SilentlyContinue
                 if ($script:sourcePath -and [System.IO.File]::Exists($script:sourcePath)) {
                     [System.IO.File]::Delete($script:sourcePath)
                 }

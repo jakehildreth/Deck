@@ -267,16 +267,21 @@ function Show-Deck {
             $tempFile = $null
             $originalTempFile = $null
             $cleanupTemporarySources = {
-                foreach ($temporarySource in @($tempFile, $originalTempFile)) {
-                    if ([string]::IsNullOrEmpty($temporarySource) -or -not [System.IO.File]::Exists($temporarySource)) {
-                        continue
+                if ($PresenterMode) {
+                    foreach ($temporarySource in @($tempFile, $originalTempFile)) {
+                        if ([string]::IsNullOrEmpty($temporarySource) -or -not [System.IO.File]::Exists($temporarySource)) {
+                            continue
+                        }
+                        try {
+                            Write-Verbose "Cleaning up temporary file: $temporarySource"
+                            Remove-Item -LiteralPath $temporarySource -Force -ErrorAction Stop
+                        } catch {
+                            Write-Warning "Failed to clean up Deck temporary source ${temporarySource}: $_" -WarningAction Continue
+                        }
                     }
-                    try {
-                        Write-Verbose "Cleaning up temporary file: $temporarySource"
-                        Remove-Item -LiteralPath $temporarySource -Force -ErrorAction Stop
-                    } catch {
-                        Write-Warning "Failed to clean up Deck temporary source ${temporarySource}: $_" -WarningAction Continue
-                    }
+                } elseif ($tempFile -and (Test-Path $tempFile)) {
+                    Write-Verbose "Cleaning up temporary file: $tempFile"
+                    Remove-Item -LiteralPath $tempFile -Force -ErrorAction SilentlyContinue
                 }
             }
             
@@ -296,7 +301,12 @@ function Show-Deck {
                     $originalTempFile = [System.IO.Path]::GetTempFileName()
                     $tempFile = [System.IO.Path]::ChangeExtension($originalTempFile, '.md')
                     
-                    Save-DeckWebSource -Url $Path -DestinationPath $tempFile
+                    $webClient = [System.Net.WebClient]::new()
+                    try {
+                        $webClient.DownloadFile($Path, $tempFile)
+                    } finally {
+                        $webClient.Dispose()
+                    }
                     
                     $pathToLoad = $tempFile
                     Write-Verbose "Downloaded to temporary file: $tempFile"

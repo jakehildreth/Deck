@@ -21,6 +21,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
     . "$PSScriptRoot/../Private/Show-DeckPresenterView.ps1"
     . "$PSScriptRoot/../Private/Start-DeckPresenter.ps1"
+    Mock Test-DeckTerminalRenderingCapability { }
 }
 
 Describe 'Presenter startup' {
