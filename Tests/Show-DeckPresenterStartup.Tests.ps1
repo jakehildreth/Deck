@@ -203,4 +203,93 @@ Describe 'Show-Deck presenter startup integration' {
             Should -Invoke Start-DeckPresenter -Times 0 -Exactly
         }
     }
+
+    It 'Retains both downloaded source paths through presenter lifetime and removes them at final cleanup' {
+        InModuleScope Deck {
+            $script:sourcePath = $null
+            $script:originalTempPath = $null
+            $script:markdownExistsDuringPresenter = $false
+            $script:originalExistsDuringPresenter = $false
+            Mock Import-DeckDependency { }
+            Mock Save-DeckWebSource { Set-Content -Path $DestinationPath -Value '# Web slide' }
+            Mock ConvertFrom-DeckMarkdown {
+                [pscustomobject]@{
+                    Settings = @{ autoAdvance = 0 }
+                    Slides = @([pscustomobject]@{ Content = '# Web slide'; Notes = ''; Overrides = @{} })
+                    SourcePath = $Path
+                }
+            }
+            Mock Test-DeckPresenterCapability { }
+            Mock Start-DeckPresenter {
+                $script:sourcePath = $Presentation.SourcePath
+                $script:originalTempPath = [System.IO.Path]::ChangeExtension($script:sourcePath, '.tmp')
+                $script:markdownExistsDuringPresenter = [System.IO.File]::Exists($script:sourcePath)
+                $script:originalExistsDuringPresenter = [System.IO.File]::Exists($script:originalTempPath)
+            }
+            Mock Write-Host { }
+
+            try {
+                Show-Deck -Path 'https://example.test/deck.md' -PresenterMode
+
+                $script:markdownExistsDuringPresenter | Should -BeTrue
+                $script:originalExistsDuringPresenter | Should -BeTrue
+                [System.IO.File]::Exists($script:sourcePath) | Should -BeFalse
+                [System.IO.File]::Exists($script:originalTempPath) | Should -BeFalse
+            } finally {
+                if ($script:sourcePath -and [System.IO.File]::Exists($script:sourcePath)) {
+                    [System.IO.File]::Delete($script:sourcePath)
+                }
+                if ($script:originalTempPath -and [System.IO.File]::Exists($script:originalTempPath)) {
+                    [System.IO.File]::Delete($script:originalTempPath)
+                }
+            }
+        }
+    }
+
+    It 'Warns on temporary source cleanup failures without replacing the primary outcome' {
+        InModuleScope Deck {
+            $script:sourcePath = $null
+            $script:originalTempPath = $null
+            Mock Import-DeckDependency { }
+            Mock Save-DeckWebSource { Set-Content -Path $DestinationPath -Value '# Web slide' }
+            Mock ConvertFrom-DeckMarkdown {
+                [pscustomobject]@{
+                    Settings = @{ autoAdvance = 0 }
+                    Slides = @([pscustomobject]@{ Content = '# Web slide'; Notes = ''; Overrides = @{} })
+                    SourcePath = $Path
+                }
+            }
+            Mock Test-DeckPresenterCapability { }
+            Mock Start-DeckPresenter {
+                $script:sourcePath = $Presentation.SourcePath
+                $script:originalTempPath = [System.IO.Path]::ChangeExtension($script:sourcePath, '.tmp')
+                throw [System.InvalidOperationException]::new('Primary presenter failure')
+            }
+            Mock Remove-Item { throw 'Injected cleanup failure' }
+            Mock Write-Warning { }
+            Mock Write-Host { }
+
+            try {
+                $thrown = $null
+                try {
+                    Show-Deck -Path 'https://example.test/deck.md' -PresenterMode
+                } catch {
+                    $thrown = $_
+                }
+
+                $thrown.FullyQualifiedErrorId | Should -Be 'PresentationFailed,Show-Deck'
+                $thrown.Exception.Message | Should -Match 'Primary presenter failure'
+                Should -Invoke Write-Warning -ParameterFilter {
+                    $Message -match 'Failed to clean up Deck temporary source'
+                }
+            } finally {
+                if ($script:sourcePath -and [System.IO.File]::Exists($script:sourcePath)) {
+                    [System.IO.File]::Delete($script:sourcePath)
+                }
+                if ($script:originalTempPath -and [System.IO.File]::Exists($script:originalTempPath)) {
+                    [System.IO.File]::Delete($script:originalTempPath)
+                }
+            }
+        }
+    }
 }

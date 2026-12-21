@@ -4,14 +4,35 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Start-DeckAudienceConnection.ps1"
     . "$PSScriptRoot/../Private/Complete-DeckAudienceConnection.ps1"
     . "$PSScriptRoot/../Private/Show-DeckAudienceSnapshot.ps1"
+    . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
+    . "$PSScriptRoot/../Private/Test-DeckTerminalRenderingCapability.ps1"
+    . "$PSScriptRoot/../Private/Test-DeckAudienceCapability.ps1"
     . "$PSScriptRoot/../Private/ConvertFrom-DeckMarkdown.ps1"
     . "$PSScriptRoot/../Private/Start-DeckProtocolRead.ps1"
     . "$PSScriptRoot/../Private/Complete-DeckProtocolRead.ps1"
     . "$PSScriptRoot/../Private/Write-DeckProtocolMessageAsync.ps1"
     . "$PSScriptRoot/../Private/Start-DeckAudience.ps1"
+    Mock Test-DeckAudienceCapability { }
 }
 
 Describe 'Audience CLI integration' {
+    It 'Rejects unsupported audience capabilities before connecting' {
+        Mock Test-DeckAudienceCapability {
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                [System.InvalidOperationException]::new('Audience ANSI rendering unavailable'),
+                'AudienceTerminalUnsupported',
+                [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                $Host
+            )
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
+        }
+        Mock Start-DeckAudienceConnection { throw 'Connection attempted before capability validation' }
+
+        { Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint' } |
+            Should -Throw -ErrorId 'AudienceTerminalUnsupported'
+        Should -Invoke Start-DeckAudienceConnection -Times 0 -Exactly
+    }
+
     It 'Ignores navigation, help, and notes input but accepts local exit' {
         Mock Get-DeckPresenterAction { 'Next' }
         Get-DeckAudienceAction | Should -Be 'None'
@@ -234,5 +255,126 @@ Describe 'Audience CLI integration' {
         Should -Invoke Write-DeckProtocolMessageAsync -Times 1 -Exactly -ParameterFilter {
             $MessageType -eq 'renderComplete' -and $Revision -eq 4 -and $SessionId -eq 'session'
         }
+    }
+
+    It 'Rerenders the latest snapshot after an audience-only resize and acknowledges the same revision' {
+        $stream = [System.IO.MemoryStream]::new()
+        $script:testConnection = [pscustomobject]@{ Stream = $stream; SessionId = 'session'; Endpoint = 'endpoint' }
+        $script:testDeck = [pscustomobject]@{ Slides = @([pscustomobject]@{ Content = '# Sanitized' }); SourcePath = '/tmp/deck.md' }
+        $script:testSnapshot = [pscustomobject]@{ slideIndex = 0; visibleBulletCounts = @(1) }
+        $script:messages = @(
+            [pscustomobject]@{ messageType = 'connectionAccepted'; revision = 0; payload = @{} },
+            [pscustomobject]@{ messageType = 'presentation'; revision = 0; payload = $script:testDeck },
+            [pscustomobject]@{ messageType = 'navigationSnapshot'; revision = 4; payload = $script:testSnapshot }
+        )
+        $script:renderCalls = 0
+        $script:dimensionCalls = 0
+        $script:actionCalls = 0
+        $script:resizeAckSent = $false
+        $script:frames = @()
+
+        Mock Start-DeckAudienceConnection { [pscustomobject]@{} }
+        Mock Complete-DeckAudienceConnection { $script:testConnection }
+        Mock Start-DeckProtocolRead { [pscustomobject]@{} }
+        Mock Complete-DeckProtocolRead {
+            if ($script:messages.Count -gt 0) {
+                $script:messages[0]
+                $script:messages = @($script:messages | Select-Object -Skip 1)
+            } else {
+                $null
+            }
+        }
+        Mock Show-DeckAudienceSnapshot {
+            $script:renderCalls++
+            $Snapshot | Should -Be $script:testSnapshot
+        }
+        Mock Get-TerminalDimensions {
+            $script:dimensionCalls++
+            if ($script:dimensionCalls -eq 1) {
+                @{ Width = 100; Height = 29 }
+            } else {
+                @{ Width = 80; Height = 23 }
+            }
+        }
+        Mock Get-DeckAudienceAction {
+            $script:actionCalls++
+            if ($script:resizeAckSent -or $script:actionCalls -gt 20) { 'Exit' } else { 'None' }
+        }
+        Mock Write-DeckProtocolMessageAsync {
+            $script:frames += [pscustomobject]@{ Type = $MessageType; Revision = $Revision }
+            if ($script:frames.Count -eq 2 -and $MessageType -eq 'renderComplete' -and $Revision -eq 4) {
+                $script:resizeAckSent = $true
+            }
+            [System.Threading.Tasks.Task]::CompletedTask
+        }
+        Mock Write-Host { }
+
+        Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint'
+
+        $script:renderCalls | Should -Be 2
+        $script:frames.Type | Should -Be @('renderComplete', 'renderComplete')
+        $script:frames.Revision | Should -Be @(4, 4)
+        $script:dimensionCalls | Should -BeGreaterThan 0
+    }
+
+    It 'Reports a nonfatal resize render error for the current revision without acknowledging it' {
+        $stream = [System.IO.MemoryStream]::new()
+        $script:testConnection = [pscustomobject]@{ Stream = $stream; SessionId = 'session'; Endpoint = 'endpoint' }
+        $script:testDeck = [pscustomobject]@{ Slides = @([pscustomobject]@{ Content = '# Sanitized' }); SourcePath = '/tmp/deck.md' }
+        $script:testSnapshot = [pscustomobject]@{ slideIndex = 0; visibleBulletCounts = @(1) }
+        $script:messages = @(
+            [pscustomobject]@{ messageType = 'connectionAccepted'; revision = 0; payload = @{} },
+            [pscustomobject]@{ messageType = 'presentation'; revision = 0; payload = $script:testDeck },
+            [pscustomobject]@{ messageType = 'navigationSnapshot'; revision = 4; payload = $script:testSnapshot }
+        )
+        $script:renderCalls = 0
+        $script:dimensionCalls = 0
+        $script:actionCalls = 0
+        $script:resizeErrorSent = $false
+        $script:frames = @()
+
+        Mock Start-DeckAudienceConnection { [pscustomobject]@{} }
+        Mock Complete-DeckAudienceConnection { $script:testConnection }
+        Mock Start-DeckProtocolRead { [pscustomobject]@{} }
+        Mock Complete-DeckProtocolRead {
+            if ($script:messages.Count -gt 0) {
+                $script:messages[0]
+                $script:messages = @($script:messages | Select-Object -Skip 1)
+            } else {
+                $null
+            }
+        }
+        Mock Show-DeckAudienceSnapshot {
+            $script:renderCalls++
+            if ($script:renderCalls -eq 2) {
+                throw [System.InvalidOperationException]::new('Resize render failed')
+            }
+        }
+        Mock Get-TerminalDimensions {
+            $script:dimensionCalls++
+            if ($script:dimensionCalls -eq 1) {
+                @{ Width = 100; Height = 29 }
+            } else {
+                @{ Width = 80; Height = 23 }
+            }
+        }
+        Mock Get-DeckAudienceAction {
+            $script:actionCalls++
+            if ($script:resizeErrorSent -or $script:actionCalls -gt 20) { 'Exit' } else { 'None' }
+        }
+        Mock Write-DeckProtocolMessageAsync {
+            $script:frames += [pscustomobject]@{ Type = $MessageType; Revision = $Revision }
+            if ($MessageType -eq 'renderError' -and $Revision -eq 4) {
+                $script:resizeErrorSent = $true
+            }
+            [System.Threading.Tasks.Task]::CompletedTask
+        }
+        Mock Write-Host { }
+
+        Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint'
+
+        $script:renderCalls | Should -Be 2
+        $script:frames.Type | Should -Be @('renderComplete', 'renderError')
+        $script:frames.Revision | Should -Be @(4, 4)
     }
 }
