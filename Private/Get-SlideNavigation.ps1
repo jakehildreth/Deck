@@ -62,10 +62,13 @@ function Get-SlideNavigation {
     .OUTPUTS
         System.String
         
-        Returns one of four navigation actions:
+        Returns a navigation action:
         - 'Next': Advance to next slide or reveal next bullet
         - 'Previous': Return to previous slide
         - 'Exit': Close presentation
+        - 'NotesDown', 'NotesUp': Scroll notes by one rendered line
+        - 'NotesPageDown', 'NotesPageUp': Scroll notes by one page
+        - 'NotesTop', 'NotesBottom': Scroll notes to an end
         - 'None': Unrecognized key, no action
 
     .NOTES
@@ -124,6 +127,16 @@ function Get-SlideNavigation {
         [System.Management.Automation.Host.KeyInfo]
         $KeyInfo
     )
+
+    # Presenter notes scrolling. Case matters for line versus page and top versus bottom.
+    switch -CaseSensitive ($KeyInfo.Character) {
+        'j' { return 'NotesDown' }
+        'k' { return 'NotesUp' }
+        'J' { return 'NotesPageDown' }
+        'K' { return 'NotesPageUp' }
+        'g' { return 'NotesTop' }
+        'G' { return 'NotesBottom' }
+    }
 
     # Forward navigation
     if ($KeyInfo.VirtualKeyCode -in @(39, 40, 32, 13, 34) -or $KeyInfo.Character -eq 'n') {

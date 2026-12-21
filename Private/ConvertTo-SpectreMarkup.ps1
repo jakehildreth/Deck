@@ -72,9 +72,9 @@ function ConvertTo-SpectreMarkup {
 
     .NOTES
         Conversion Order (important to prevent conflicts):
-        1. Escape image syntax (![...](...) → ![[...]](...))  
-        2. Replace leading bullet markers (- and * → •)
-        3. Extract and protect inline code blocks with placeholders
+        1. Replace leading bullet markers (- and * → •)
+        2. Extract and protect inline code blocks with placeholders
+        3. Escape image syntax outside inline code (![...](...) → ![[...]](...))
         4. Convert HTML color tags to Spectre markup
         5. Convert bold (**text** and __text__)
         6. Convert italic (*text* and _text_)
@@ -129,10 +129,6 @@ function ConvertTo-SpectreMarkup {
     process {
         $result = $Text
 
-        # Escape markdown image syntax before other conversions to prevent Spectre from parsing it
-        # ![alt](url) -> escaped brackets
-        $result = $result -replace '!\[([^\]]*)\]\(([^)]+)\)', '![[${1}]]($2)'
-
         # Replace leading bullet markers (- and *) with unicode bullet character
         # Must run before code block protection so marker detection isn't affected
         $result = $result -replace '^(\s*)[-*]\s+', '$1• '
@@ -160,6 +156,10 @@ function ConvertTo-SpectreMarkup {
             $script:codeIndex++
             return $placeholder
         })
+
+        # Escape image syntax only after inline-code spans are protected. This keeps
+        # image examples inside code from being escaped a second time on restoration.
+        $result = $result -replace '!\[([^\]]*)\]\(([^)]+)\)', '![[${1}]]($2)'
 
         # Convert HTML color tags to Spectre markup
         # <span style="color:colorname">text</span> -> [colorname]text[/]

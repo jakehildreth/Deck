@@ -196,5 +196,17 @@ Describe 'ConvertTo-SpectreMarkup' {
             $result | Should -Be '• use [grey on grey15]Get-Process[/] here'
         }
     }
+
+    Context 'Image syntax inside inline code' {
+        It 'Escapes inline-code image syntax exactly once' {
+            $result = ConvertTo-SpectreMarkup -Text '`![alt](image.png)`'
+            $result | Should -Be '[grey on grey15]![[alt]](image.png)[/]'
+        }
+
+        It 'Preserves existing image escaping outside inline code' {
+            $result = ConvertTo-SpectreMarkup -Text '![alt](image.png)'
+            $result | Should -Be '![[alt]](image.png)'
+        }
+    }
 }
 

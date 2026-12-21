@@ -88,6 +88,21 @@ Describe 'Get-SlideNavigation' {
         }
     }
 
+    Context 'Presenter Notes Keys' {
+        It 'Returns <Expected> for <Character>' -ForEach @(
+            @{ Character = 'j'; Expected = 'NotesDown' }
+            @{ Character = 'k'; Expected = 'NotesUp' }
+            @{ Character = 'J'; Expected = 'NotesPageDown' }
+            @{ Character = 'K'; Expected = 'NotesPageUp' }
+            @{ Character = 'g'; Expected = 'NotesTop' }
+            @{ Character = 'G'; Expected = 'NotesBottom' }
+        ) {
+            $key = [System.Management.Automation.Host.KeyInfo]::new(0, [char]$Character, 0, $false)
+            $result = Get-SlideNavigation -KeyInfo $key
+            $result | Should -Be $Expected
+        }
+    }
+
     Context 'Unhandled Keys' {
         It 'Returns None for unhandled key' {
             $key = [System.Management.Automation.Host.KeyInfo]::new(88, 'x', 0, $false)
