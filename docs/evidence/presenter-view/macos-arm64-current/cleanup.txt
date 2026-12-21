@@ -1,0 +1,28 @@
+# Exit and cleanup observations
+
+- 2026-12-21T04:58:30.693595+00:00 | ordinary exit code: 0
+- 2026-12-21T04:58:34.244094+00:00 | presenter-cancel-q exit code: 0
+- 2026-12-21T04:58:37.333746+00:00 | audience-cancel-q exit code: 0
+- 2026-12-21T04:58:40.881556+00:00 | presenter-cancel-Escape exit code: 0
+- 2026-12-21T04:58:44.075613+00:00 | audience-cancel-Escape exit code: 0
+- 2026-12-21T04:58:58.304459+00:00 | second-audience exit code: 1
+- 2026-12-21T04:58:58.406391+00:00 | audience exit code: 0
+- 2026-12-21T04:59:02.085183+00:00 | presenter exit code: 0
+- 2026-12-21T04:59:02.096722+00:00 | audience-reconnected exit code: 0
+- 2026-12-21T04:59:12.109265+00:00 | presenter exit code: 0
+- 2026-12-21T04:59:12.120024+00:00 | audience exit code: 0
+- 2026-12-21T04:59:19.844838+00:00 | presenter-local exit code: 0
+- 2026-12-21T04:59:19.855841+00:00 | audience-local exit code: 0
+- 2026-12-21T04:59:27.360024+00:00 | presenter-strict exit code: 0
+- 2026-12-21T04:59:27.370977+00:00 | audience-strict exit code: 0
+- 2026-12-21T04:59:34.802640+00:00 | audience-web exit code: 0
+- 2026-12-21T04:59:38.666239+00:00 | presenter-web exit code: 0
+- 2026-12-21T04:59:38.677035+00:00 | audience-web-reconnected exit code: 0
+- 2026-12-21T04:59:41.905059+00:00 | presenter-too-small exit code: 1
+- 2026-12-21T04:59:49.453073+00:00 | presenter exit code: 0
+- 2026-12-21T04:59:49.463849+00:00 | audience exit code: 0
+- 2026-12-21T05:00:10.455023+00:00 | cross-session exit code: 1
+- 2026-12-21T05:00:10.558303+00:00 | presenter-one exit code: 0
+- 2026-12-21T05:00:10.639808+00:00 | audience-one exit code: 0
+- 2026-12-21T05:00:10.827710+00:00 | presenter-two exit code: 0
+- 2026-12-21T05:00:10.838584+00:00 | audience-two exit code: 0

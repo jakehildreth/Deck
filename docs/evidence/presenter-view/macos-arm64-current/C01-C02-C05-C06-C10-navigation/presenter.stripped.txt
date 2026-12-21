@@ -1,0 +1,738 @@
+=VERBOSE: Starting presentation from: /tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md at slide 2 with strict mode: False
+VERBOSE: Performing the operation "Import Deck dependencies" on target "Deck runtime dependencies".
+VERBOSE: Checking for TextMate module
+VERBOSE: TextMate is already loaded in the session
+VERBOSE: Dependency check complete
+VERBOSE: Starting markdown parsing for: /tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md
+VERBOSE: Found YAML frontmatter, parsing settings
+VERBOSE:   Setting: background = black
+VERBOSE:   Setting: foreground = white
+VERBOSE: Splitting markdown into slides
+VERBOSE:   Slide 1 : ### Slide One...
+VERBOSE:   Slide 2 : ### Slide Two...
+VERBOSE:   Slide 3 : ### Slide Three...
+VERBOSE: Found 3 slides
+VERBOSE: Markdown parsing complete
+VERBOSE: Loaded 3 slides
+VERBOSE: Performing the operation "Create Deck presenter session and wait for an audience" on target "/tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md".
+Start the audience in a second terminal with this exact command:
+Show-Deck -AudienceMode -SessionId '2516b922f199493dad5ad06a88293ba4' -Endpoint '/tmp/deck-f46d5c9537cb4a2eaeed3a051da78291/p.sock'
+Use the same OS user. On Windows, presenter and audience elevation must match.
+Waiting for the first audience. Press Escape, q, or Ctrl+C to cancel.
+If the audience disconnects, rerun the same command to reconnect while this presenter remains active.
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Slide Two                                                                                        │
+│ Slide 2/3 | Audience rendering                                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Static bullet on slide two.                     │ Slide two notes line one.                        
+ o Upcoming: First progressive bul ... +17 chars │ Slide two notes line two.                        
+ o Upcoming: Second progressive bu ... +18 chars │ Slide two notes line three.                      
+                                                 │ Slide two notes line four.                       
+                                                 │ Slide two notes line five.                       
+                                                 │ Slide two notes line six.                        
+                                                 │                                                  
+                                                 │ Slide two second notes block.                    
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Slide Two                                                                                        │
+│ Slide 2/3 | Audience synced                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Static bullet on slide two.                     │ Slide two notes line one.                        
+ o Upcoming: First progressive bul ... +17 chars │ Slide two notes line two.                        
+ o Upcoming: Second progressive bu ... +18 chars │ Slide two notes line three.                      
+                                                 │ Slide two notes line four.                       
+                                                 │ Slide two notes line five.                       
+                                                 │ Slide two notes line six.                        
+                                                 │                                                  
+                                                 │ Slide two second notes block.                    
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+VERBOSE: Presenter revision 1: slide 1, bullets 1
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Slide Two                                                                                        │
+│ Slide 2/3 | Audience rendering                                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Static bullet on slide two.                     │ Slide two notes line one.                        
+ * First progressive bullet on slide two.        │ Slide two notes line two.                        
+ o Upcoming: Second progressive bu ... +18 chars │ Slide two notes line three.                      
+                                                 │ Slide two notes line four.                       
+                                                 │ Slide two notes line five.                       
+                                                 │ Slide two notes line six.                        
+                                                 │                                                  
+                                                 │ Slide two second notes block.                    
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Slide Two                                                                                        │
+│ Slide 2/3 | Audience synced                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Static bullet on slide two.                     │ Slide two notes line one.                        
+ * First progressive bullet on slide two.        │ Slide two notes line two.                        
+ o Upcoming: Second progressive bu ... +18 chars │ Slide two notes line three.                      
+                                                 │ Slide two notes line four.                       
+                                                 │ Slide two notes line five.                       
+                                                 │ Slide two notes line six.                        
+                                                 │                                                  
+                                                 │ Slide two second notes block.                    
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+VERBOSE: Presenter revision 2: slide 1, bullets 2
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Slide Two                                                                                        │
+│ Slide 2/3 | Audience rendering                                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Static bullet on slide two.                     │ Slide two notes line one.                        
+ * First progressive bullet on slide two.        │ Slide two notes line two.                        
+ * Second progressive bullet on slide two.       │ Slide two notes line three.                      
+                                                 │ Slide two notes line four.                       
+                                                 │ Slide two notes line five.                       
+                                                 │ Slide two notes line six.                        
+                                                 │                                                  
+                                                 │ Slide two second notes block.                    
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+VERBOSE: Presenter revision 3: slide 2, bullets 0
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Slide Three                                                                                      │
+│ Slide 3/3 | Audience rendering                                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Final slide body.                               │ Final slide speaker note.                        
+ o Upcoming: Final slide progressive bullet.     │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+VERBOSE: Presenter revision 4: slide 1, bullets 2
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Slide Two                                                                                        │
+│ Slide 2/3 | Audience rendering                                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Static bullet on slide two.                     │ Slide two notes line one.                        
+ * First progressive bullet on slide two.        │ Slide two notes line two.                        
+ * Second progressive bullet on slide two.       │ Slide two notes line three.                      
+                                                 │ Slide two notes line four.                       
+                                                 │ Slide two notes line five.                       
+                                                 │ Slide two notes line six.                        
+                                                 │                                                  
+                                                 │ Slide two second notes block.                    
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Slide Two                                                                                        │
+│ Slide 2/3 | Audience synced                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Static bullet on slide two.                     │ Slide two notes line one.                        
+ * First progressive bullet on slide two.        │ Slide two notes line two.                        
+ * Second progressive bullet on slide two.       │ Slide two notes line three.                      
+                                                 │ Slide two notes line four.                       
+                                                 │ Slide two notes line five.                       
+                                                 │ Slide two notes line six.                        
+                                                 │                                                  
+                                                 │ Slide two second notes block.                    
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+Audience disconnected. Navigation continues locally. Reconnect with:
+Show-Deck -AudienceMode -SessionId '2516b922f199493dad5ad06a88293ba4' -Endpoint '/tmp/deck-f46d5c9537cb4a2eaeed3a051da78291/p.sock'
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Slide Two                                                                                        │
+│ Slide 2/3 | Audience disconnected                                                                │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Static bullet on slide two.                     │ Slide two notes line one.                        
+ * First progressive bullet on slide two.        │ Slide two notes line two.                        
+ * Second progressive bullet on slide two.       │ Slide two notes line three.                      
+                                                 │ Slide two notes line four.                       
+                                                 │ Slide two notes line five.                       
+                                                 │ Slide two notes line six.                        
+                                                 │                                                  
+                                                 │ Slide two second notes block.                    
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+VERBOSE: Presenter revision 5: slide 2, bullets 0
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Slide Three                                                                                      │
+│ Slide 3/3 | Audience disconnected                                                                │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Final slide body.                               │ Final slide speaker note.                        
+ o Upcoming: Final slide progressive bullet.     │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Slide Three                                                                                      │
+│ Slide 3/3 | Audience rendering                                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Final slide body.                               │ Final slide speaker note.                        
+ o Upcoming: Final slide progressive bullet.     │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Slide Three                                                                                      │
+│ Slide 3/3 | Audience synced                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Final slide body.                               │ Final slide speaker note.                        
+ o Upcoming: Final slide progressive bullet.     │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+VERBOSE: Show-Deck complete

@@ -1,0 +1,837 @@
+Pester v6.3.0
+
+Running tests from 34 files.
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/ConvertFrom-DeckMarkdown.Tests.ps1'
+Describing ConvertFrom-DeckMarkdown
+ Context When parsing markdown with YAML frontmatter
+   [+] Should parse YAML frontmatter correctly 166ms
+   [+] Should extract markdown content without frontmatter 35ms
+   [+] Should preserve default values for unspecified settings 20ms
+   [+] Should return slide objects with properties 29ms
+ Context When parsing markdown without YAML frontmatter
+WARNING: No slide delimiters found. Treating entire content as single slide.
+   [+] Should use default settings 20ms
+   [+] Should return all markdown as single slide 5ms
+   [+] Should warn about no slide delimiters 15ms
+ Context When parsing YAML with different value types
+   [+] Should handle hex color values 6ms
+   [+] Should handle quoted strings 6ms
+   [+] Should handle boolean false 11ms
+ Context When file path is invalid
+   [+] Should throw a validation error 43ms
+ Context When YAML contains unknown keys
+   [+] Should warn about unknown settings 6ms
+   [+] Should still parse known settings 13ms
+ Context When splitting slides by horizontal rules
+   [+] Should split by --- delimiter 6ms
+   [+] Should number slides correctly 12ms
+   [+] Should preserve slide content 7ms
+   [+] Should mark slides as not blank 13ms
+ Context When splitting by different delimiter types
+   [+] Should split by ---, ***, and ___ delimiters 5ms
+ Context When handling empty slides
+   [+] Should skip empty slides 7ms
+ Context When handling intentionally blank slides
+   [+] Should include intentionally blank slides 5ms
+   [+] Should mark intentionally blank slides correctly 8ms
+ Context When autoAdvance is configured
+   [+] Should parse autoAdvance as int (ms) from frontmatter 19ms
+WARNING: No slide delimiters found. Treating entire content as single slide.
+   [+] Should default autoAdvance to 0 when absent from frontmatter 16ms
+   [+] Should parse autoAdvance from per-slide override comment 8ms
+   [+] Should allow per-slide override of 0 to disable global timer 9ms
+ Context When fade settings are configured
+WARNING: No slide delimiters found. Treating entire content as single slide.
+   [+] Should default fadeBullets to false and fadeColor to null when absent 10ms
+   [+] Should parse fadeBullets bool and fadeColor from frontmatter 7ms
+   [+] Should parse fadeBullets and fadeColor from per-slide override comments 10ms
+ Context When parsing speaker notes
+   [+] Should extract case-insensitive multiline notes with flexible delimiter whitespace 21ms
+   [+] Should combine non-empty blocks in source order with one blank line 8ms
+   [+] Should terminate each notes block at the first closing delimiter 6ms
+   [+] Should keep --- lines inside notes in one slide 24ms
+   [+] Should keep *** lines inside notes in one slide 14ms
+   [+] Should keep ___ lines inside notes in one slide 16ms
+   [+] Should leave notes-looking comments inside triple-backtick fences untouched 13ms
+   [+] Should leave notes-looking comments inside inline code spans untouched 18ms
+   [+] Should terminate notes at the first original closing delimiter inside backticks 11ms
+   [+] Should treat empty notes blocks as absent notes without warnings 6ms
+   [+] Should skip notes-only sections unless intentionally blank and preserve blank-slide notes 9ms
+   [+] Should remove notes before override handling and heading-only classification 18ms
+ Context When preserving ordinary slide splitting
+   [+] Should keep --- between backticks as a slide delimiter without notes 13ms
+   [+] Should keep *** between backticks as a slide delimiter without notes 14ms
+   [+] Should keep ___ between backticks as a slide delimiter without notes 9ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/ConvertTo-DeckSanitizedPresentation.Tests.ps1'
+Describing ConvertTo-DeckSanitizedPresentation
+  [+] Should preserve audience data and absolute source metadata without speaker notes 77ms
+  [+] Should restore double-backtick audience code exactly in content and sanitized JSON 11ms
+  [+] Should retain the parse-time source base when the location changes before sanitization 21ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/ConvertTo-SpectreMarkup.Tests.ps1'
+Describing ConvertTo-SpectreMarkup
+ Context Bold formatting
+   [+] Converts **bold** syntax 11ms
+   [+] Converts __bold__ syntax 3ms
+   [+] Handles multiple bold sections 3ms
+ Context Italic formatting
+   [+] Converts *italic* syntax 4ms
+   [+] Converts _italic_ syntax 3ms
+   [+] Handles multiple italic sections 3ms
+ Context Inline code formatting
+   [+] Converts `code` syntax 15ms
+   [+] Handles multiple code sections 4ms
+   [+] Leaves angle brackets untouched in code (Spectre markup only treats [ ] as special) 4ms
+   [+] Escapes square brackets in code by doubling 4ms
+ Context Strikethrough formatting
+   [+] Converts ~~strikethrough~~ syntax 96ms
+   [+] Handles multiple strikethrough sections 107ms
+ Context Mixed formatting
+   [+] Handles bold and italic together 5ms
+   [+] Handles bold and code together 7ms
+   [+] Handles all formatting types 99ms
+ Context Edge cases
+   [+] Returns unchanged text with no markdown 6ms
+   [+] Handles empty string 5ms
+   [+] Handles text with existing Spectre markup 5ms
+ Context Pipeline support
+   [+] Accepts input from pipeline 6ms
+   [+] Processes multiple pipeline items 7ms
+ Context Color formatting
+   [+] Converts simple color tag syntax 6ms
+   [+] Converts span style color syntax 5ms
+   [+] Handles multiple color sections 5ms
+   [+] Handles color with bold 5ms
+   [+] Handles color with italic 8ms
+ Context Bullet rendering
+   [+] Replaces dash bullet with unicode bullet 6ms
+   [+] Replaces asterisk bullet with unicode bullet 5ms
+   [+] Preserves leading indentation on dash bullet 4ms
+   [+] Preserves leading indentation on asterisk bullet 5ms
+   [+] Does not replace dash mid-line 5ms
+   [+] Does not replace asterisk mid-line 5ms
+   [+] Applies inline formatting after bullet replacement 6ms
+   [+] Applies inline code after bullet replacement 10ms
+ Context Image syntax inside inline code
+   [+] Escapes inline-code image syntax exactly once 6ms
+   [+] Preserves existing image escaping outside inline code 5ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/ConvertTo-TableCell.Tests.ps1'
+Describing ConvertTo-TableCell
+ Context Markdown links
+   [+] Converts [text](url) to a clickable link 6ms
+   [+] Converts multiple links in one cell 5ms
+   [+] Preserves surrounding text around a link 9ms
+ Context Inline formatting (issue #25)
+   [+] Converts simple HTML color tags 6ms
+   [+] Converts span color tags 5ms
+   [+] Converts bold 5ms
+   [+] Converts italic 5ms
+   [+] Converts inline code 5ms
+   [+] Converts strikethrough 100ms
+ Context Leading marker bullets
+   [+] Converts a leading dash followed by space to a bullet 12ms
+   [+] Converts a leading asterisk followed by space to a bullet 5ms
+   [+] Converts a leading dash with leading whitespace 5ms
+   [+] Still converts formatting after a bullet marker 5ms
+   [+] Leaves a dash without trailing space as literal data 5ms
+ Context Passthrough behavior
+   [+] Returns plain text unchanged 6ms
+   [+] Returns empty string unchanged 5ms
+   [+] Returns a single space unchanged 5ms
+   [+] Preserves pre-escaped ANSI content without corruption 10ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckAudienceStartupCancellation.Tests.ps1'
+Describing Audience startup cancellation
+  [+] Cancels a pending connection attempt locally 209ms
+  [+] Cancels a pending initial handshake read and closes the connection 534ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckPresenterAsyncProtocol.Tests.ps1'
+Describing Asynchronous Deck protocol IO
+  [+] Writes and reads an absolute navigation snapshot without blocking the caller 69ms
+  [+] Leaves a pipe read pending until a frame arrives 27ms
+  [+] Uses the existing protocol validation for asynchronous reads 21ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckPresenterConnection.Tests.ps1'
+Describing Presenter connection synchronization
+  [+] Supersedes a queued stale snapshot while a write is pending 61ms
+  [+] Reports synchronized only for the latest matching render acknowledgement 19ms
+  [+] Uses a status-only per-revision timeout with a controllable clock 16ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckPresenterRecovery.Tests.ps1'
+Describing Presenter recovery handshake
+  [+] Completes a reconnect handshake without waiting for a silent hello 123ms
+  [+] Sends navigation that arrives during the final handshake poll 63ms
+  [+] Rejects a bad reconnect without sending presentation content 41ms
+  [+] Rejects a second simultaneous audience while preserving the active connection 64ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckPresenterTransport.Tests.ps1'
+Describing Deck presenter transport
+  [+] Exchanges a sanitized presentation and absolute snapshot before acknowledging the completed render 77ms
+  [+] Reports an initial render error without acknowledging or closing the connection 31ms
+  [+] Accepts a listener whose asynchronous wait already completed 21ms
+  [+] Resends the same presentation and current snapshot idempotently on reconnect 39ms
+  [+] Rejects a wrong session without sending presentation content 21ms
+  [+] Rejects a different user identity without sending presentation content 19ms
+  [+] Closes a malformed test peer without sending presentation content 30ms
+  [+] Keeps simultaneous presentation sessions independent 49ms
+  [+] Cleans only the closing presenter-owned endpoint and session directory 32ms
+WARNING: Failed to dispose the Deck presenter listener: Exception calling "Dispose" with "0" argument(s): "Injected disposal failure"
+  [+] Warns without throwing when controlled cleanup fails 19ms
+  [+] Generates a different endpoint after a collision without reclaiming the first path 56ms
+  [+] Preserves a cross-process holder socket and retries on a different endpoint 541ms
+  [+] Retries a pre-existing Unix directory collision without changing the existing directory 56ms
+  [+] Rejects a missing Windows elevation value before presentation content 27ms
+  [+] Does not retry a non-collision listener failure 25ms
+  [+] Does not use an existing path to retry a listener permission failure 20ms
+  [+] Cleans an owned socket and directory after a post-bind listener failure 19ms
+  [+] Does not retry a listener path-length failure 17ms
+  [+] Does not retry a Unix directory creation failure 83ms
+WARNING: Failed to remove partial Deck session directory /tmp/deck-eb9cbfad5b7f49009ff66ee3ad458d64: Exception calling "Delete" with "2" argument(s): "Directory not empty : '/tmp/deck-eb9cbfad5b7f49009ff66ee3ad458d64'"
+  [+] Preserves the primary endpoint error when partial rollback fails 18ms
+What if: Performing the operation "Create Deck presenter session directory and endpoint" on target "/private/tmp/Pester_0sd1/whatif-session/deck-483bc1afe6684ec3a7031f547c809c88".
+  [+] Does not create session directories or endpoints with WhatIf 11ms
+What if: Performing the operation "Close Deck presenter session and delete its owned endpoint" on target "/tmp/deck-a12525df56244ff38ae15128b4b3e51f/p.sock".
+  [+] Does not close or delete a presenter session with WhatIf 10ms
+  [+] Rejects listener creation for a closed session with a meaningful error 8ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckProtocol.Tests.ps1'
+Describing Deck protocol framing
+  [+] Round-trips an absolute navigation snapshot in a little-endian length-prefixed envelope 15ms
+  [+] Rejects invalid or oversized payload length 0 for navigationSnapshot 19ms
+  [+] Rejects invalid or oversized payload length -1 for navigationSnapshot 4ms
+  [+] Rejects invalid or oversized payload length 65537 for navigationSnapshot 4ms
+  [+] Rejects invalid or oversized payload length 16777217 for presentation 6ms
+  [+] Rejects an oversized control frame before writing it 9ms
+  [+] Rejects an oversized sanitized-presentation frame before writing it 54ms
+  [+] Rejects malformed JSON 22ms
+  [+] Rejects an envelope without a payload property 7ms
+  [+] Rejects a wrong session before returning the envelope 12ms
+  [+] Rejects an incompatible protocol version 8ms
+  [+] Rejects an unknown outgoing message type with a protocol error 4ms
+  [+] Does not expose a production protocol version override 7ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Format-ProgressiveBulletLine.Tests.ps1'
+Describing Format-ProgressiveBulletLine
+ Context When fade is disabled
+   [+] Should convert the bullet marker to a glyph and not fade 5ms
+ Context When fading with the default dim style
+   [+] Should wrap the converted line in dim and convert the bullet marker 3ms
+   [+] Should compose dim over an inline color without removing it 6ms
+   [+] Should preserve bold and italic under dim 3ms
+ Context When fading with a fixed fadeColor
+   [+] Should wrap the converted line in the fade color 4ms
+   [+] Should override an inline foreground color with the fade color 3ms
+   [+] Should override each of several inline colors 3ms
+   [+] Should preserve bold and links while overriding color 3ms
+   [+] Should rewrite only the foreground of inline code and keep its background 3ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Get-SlideNavigation.Tests.ps1'
+
+Thank you for choosing:
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄                              ▄▄▄▄▄▄▄▄▄         [K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄                              ▄▄▄▄▄▄▄▄▄         [K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▀▀▀▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+                                                  by Jake Hildreth
+
+Try it now:   Show-Deck -Path https://exampledeck.jakehildreth.com
+
+Describing Get-SlideNavigation
+ Context Forward Navigation Keys
+   [+] Returns Next for Right Arrow key 9ms
+   [+] Returns Next for Down Arrow key 9ms
+   [+] Returns Next for Spacebar 5ms
+   [+] Returns Next for Enter key 3ms
+   [+] Returns Next for N key 3ms
+   [+] Returns Next for Page Down key 3ms
+ Context Backward Navigation Keys
+   [+] Returns Previous for Left Arrow key 3ms
+   [+] Returns Previous for Up Arrow key 3ms
+   [+] Returns Previous for Backspace key 3ms
+   [+] Returns Previous for P key 13ms
+   [+] Returns Previous for Page Up key 3ms
+ Context Exit Keys
+   [+] Returns Exit for Escape key 3ms
+   [+] Returns Exit for Ctrl+C 6ms
+ Context Presenter Notes Keys
+   [+] Returns NotesDown for j 5ms
+   [+] Returns NotesUp for k 2ms
+   [+] Returns NotesPageDown for J 2ms
+   [+] Returns NotesPageUp for K 5ms
+   [+] Returns NotesTop for g 2ms
+   [+] Returns NotesBottom for G 2ms
+ Context Unhandled Keys
+   [+] Returns None for unhandled key 3ms
+   [+] Returns None for random character 5ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Get-TerminalSyncSupport.Tests.ps1'
+Describing Get-TerminalSyncSupport
+ Context Return type
+   [+] Should return a bool 5ms
+ Context When running in Windows Terminal
+   [+] Should return true when WT_SESSION is set to a non-empty value 3ms
+   [+] Should return false when WT_SESSION is empty string 4ms
+ Context When running in iTerm2
+   [+] Should return true when TERM_PROGRAM is iTerm.app 6ms
+ Context When running in WezTerm
+   [+] Should return true when TERM_PROGRAM is WezTerm 3ms
+ Context When running in Kitty
+   [+] Should return true when TERM is xterm-kitty 3ms
+ Context When running in Ghostty
+   [+] Should return true when TERM is xterm-ghostty 3ms
+   [+] Should return true when TERM_PROGRAM is ghostty 3ms
+ Context When running in an unsupported terminal
+   [+] Should return false when no known env vars are set 3ms
+   [+] Should return false for Terminal.app (macOS default) 5ms
+   [+] Should return false for VS Code integrated terminal 3ms
+   [+] Should return false for standard xterm-256color TERM 3ms
+   [+] Should return false for screen TERM 3ms
+ Context Precedence and edge cases
+   [+] Should return true when both WT_SESSION and TERM_PROGRAM are set 4ms
+   [+] Should return true when WT_SESSION is set regardless of TERM value 3ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Import-DeckDependency.Tests.ps1'
+Describing Import-DeckDependency
+ Context When TextMate is available
+   [+] Should import TextMate successfully 10ms
+
+Describing Show-SadFace
+ Context When called
+
+ ▄▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▄
+ █                █
+ █  ▀▄▀     ▀▄▀   █
+ █  ▀ ▀     ▀ ▀   █
+ █     ▀▄▄▀       █
+ █     ▄▄▄▄▄      █
+ █    ▀     ▀▀▄   █
+ ▀▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▀
+
+  OH NO! Something went wrong!
+
+  The Deck module requires PwshSpectreConsole to run.
+  Unfortunately, we couldn't install it automatically.
+
+  To fix this, please run:
+
+    Install-PSResource -Name PwshSpectreConsole -Repository PSGallery
+
+  Or if you're using PowerShellGet v2:
+
+    Install-Module -Name PwshSpectreConsole -Repository PSGallery
+
+  Then try running Deck again!
+
+   [+] Should not throw errors 6ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Invoke-DeckGitHubRelease.Tests.ps1'
+Describing Invoke-DeckGitHubRelease
+ Context When creating a true release
+   [>] Compressing artefact to Deck-2026.12.41234.zip
+   [>] Creating GitHub release 2026.12.41234
+   [+] GitHub release created
+   [>] Uploading Deck-2026.12.41234.zip to GitHub release
+   [+] Uploaded Deck-2026.12.41234.zip to GitHub release
+   [+] Should create a release via POST to the GitHub API 156ms
+ Context When creating a prerelease
+   [>] Compressing artefact to Deck-2026.12.41234-pre.zip
+   [>] Creating GitHub release 2026.12.41234-pre
+   [+] GitHub release created
+   [>] Uploading Deck-2026.12.41234-pre.zip to GitHub release
+   [+] Uploaded Deck-2026.12.41234-pre.zip to GitHub release
+   [+] Should mark the release as prerelease 60ms
+   [>] Compressing artefact to Deck-2026.12.41234-pre.zip
+   [>] Creating GitHub release 2026.12.41234-pre
+   [+] GitHub release created
+   [>] Uploading Deck-2026.12.41234-pre.zip to GitHub release
+   [+] Uploaded Deck-2026.12.41234-pre.zip to GitHub release
+   [+] Should append the prerelease tag to the version 69ms
+   [>] Compressing artefact to Deck-2026.12.41234-pre.zip
+   [>] Creating GitHub release 2026.12.41234-pre
+   [+] GitHub release created
+   [>] Uploading Deck-2026.12.41234-pre.zip to GitHub release
+   [+] Uploaded Deck-2026.12.41234-pre.zip to GitHub release
+   [+] Should not issue any GET or DELETE (no cleanup on prereleases) 65ms
+ Context When a true release deletes accumulated prereleases
+   [>] Compressing artefact to Deck-2026.12.41234.zip
+   [>] Creating GitHub release 2026.12.41234
+   [+] GitHub release created
+   [>] Uploading Deck-2026.12.41234.zip to GitHub release
+   [+] Uploaded Deck-2026.12.41234.zip to GitHub release
+   [+] Should delete each prerelease and its git tag 111ms
+   [>] Compressing artefact to Deck-2026.12.41234.zip
+   [>] Creating GitHub release 2026.12.41234
+   [+] GitHub release created
+   [>] Uploading Deck-2026.12.41234.zip to GitHub release
+   [+] Uploaded Deck-2026.12.41234.zip to GitHub release
+   [+] Should not delete the non-prerelease 83ms
+ Context When the releases list spans multiple pages
+   [>] Compressing artefact to Deck-2026.12.41234.zip
+   [>] Creating GitHub release 2026.12.41234
+   [+] GitHub release created
+   [>] Uploading Deck-2026.12.41234.zip to GitHub release
+   [+] Uploaded Deck-2026.12.41234.zip to GitHub release
+   [+] Should follow the Link header and delete prereleases from both pages 86ms
+ Context When no token is provided
+   [+] Should write an error and make no REST calls 11ms
+ Context When no commit SHA is available
+   [+] Should write an error and make no REST calls 8ms
+ Context When the GitHub API call fails
+   [+] Should surface the failure as an error 72ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/New-CodeBlockPanel.Tests.ps1'
+
+Thank you for choosing:
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄                              ▄▄▄▄▄▄▄▄▄         [K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄                              ▄▄▄▄▄▄▄▄▄         [K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▀▀▀▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+                                                  by Jake Hildreth
+
+Try it now:   Show-Deck -Path https://exampledeck.jakehildreth.com
+
+Describing New-CodeBlockPanel
+ Context When language is supported by TextMate
+   [+] Should return a renderable without throwing 133ms
+   [+] Should return a Panel or aligned renderable 9ms
+   [+] Should return a centered renderable when -Centered is specified 18ms
+ Context When language is not supported by TextMate
+   [+] Should fall back to plain text without throwing 16ms
+   [+] Should return a Panel renderable for unsupported languages 8ms
+ Context When no language is specified
+   [+] Should return a Panel without a header 5ms
+ Context Panel structure
+   [+] Should use Rounded border style 6ms
+   [+] Should set language as panel header when language is provided 30ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/New-TableRenderable.Tests.ps1'
+
+Thank you for choosing:
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄                              ▄▄▄▄▄▄▄▄▄         [K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄                              ▄▄▄▄▄▄▄▄▄         [K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▀▀▀▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+                                                  by Jake Hildreth
+
+Try it now:   Show-Deck -Path https://exampledeck.jakehildreth.com
+
+Describing New-TableRenderable
+ Context Basic table parsing
+   [+] Should return a renderable for a simple markdown table 129ms
+   [+] Should not throw for a valid table 11ms
+ Context Alignment parsing
+   [+] Should not throw for center-aligned columns 12ms
+   [+] Should not throw for right-aligned columns 7ms
+   [+] Should not throw for mixed alignments 15ms
+ Context Empty cells
+   [+] Should handle cells with empty values without throwing 10ms
+ Context Single row
+   [+] Should handle a table with only one data row 13ms
+ Context Centering
+   [+] Should return a renderable when -Centered is specified 25ms
+   [+] Should return a different type when -Centered vs not 16ms
+ Context Edge cases
+WARNING: Table requires at least a header and separator row
+   [+] Should return a Text renderable for malformed input with fewer than 2 lines 7ms
+ Context Cell markup conversion (issue #25)
+   [+] Renders a markdown link as an OSC 8 hyperlink 45ms
+   [+] Renders HTML color tag as ANSI color, not literal tag 21ms
+   [+] Renders bold cell as ANSI bold, not literal asterisks 7ms
+   [+] Converts a leading dash bullet in a cell to a bullet character 12ms
+ Context Presenter fixed-width boundaries
+   [+] Reports an undersized fixed table with a terminating ErrorRecord 6ms
+   [+] Keeps the complete hidden count when the suffix is wider than the cell 7ms
+   [+] Wraps a complete narrow-cell count instead of cutting it off 27ms
+   [+] Truncates formatted headers and cells by visible characters 10ms
+   [+] Fits twelve columns and every separator in a 36-character pane 53ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-ContentSlide.Tests.ps1'
+Describing Show-ContentSlide
+ Context When rendering a content slide with header
+   [+] Should render without errors 108ms
+   [+] Should render using Out-SpectreHost 29ms
+ Context When rendering content without header
+   [+] Should render without errors 16ms
+   [+] Should render using Out-SpectreHost 8ms
+ Context When handling whitespace in header
+   [+] Should trim leading whitespace from header text 12ms
+   [+] Should trim trailing whitespace from header text 12ms
+ Context When rendering H1 heading with body content
+   [+] Should render without errors 19ms
+   [+] Should render using Out-SpectreHost 15ms
+   [+] Should count progressive bullets in the body 11ms
+ Context When rendering H2 heading with body content
+   [+] Should render without errors 17ms
+   [+] Should render using Out-SpectreHost 14ms
+ Context When rendering H1 heading mixed with a table
+   [+] Should render without errors 33ms
+ Context When fadeBullets is enabled
+   [+] Should render faded colored and plain bullets without errors 22ms
+   [+] Should render with dim fade (no fadeColor) without errors 16ms
+   [+] Should fade bullets against a slide-global reveal index across segments 45ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-Deck.Tests.ps1'
+
+Thank you for choosing:
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄                              ▄▄▄▄▄▄▄▄▄         [K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄                              ▄▄▄▄▄▄▄▄▄         [K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▀▀▀▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+                                                  by Jake Hildreth
+
+Try it now:   Show-Deck -Path https://exampledeck.jakehildreth.com
+
+Describing Show-Deck
+ Context Parameter Types
+   [+] Should accept string for Path parameter 4ms
+   [+] Should accept switch for Strict parameter 2ms
+   [+] Should accept int for StartSlide parameter 2ms
+   [+] Should have only Path as mandatory 11ms
+ Context File Validation
+   [+] Should require Path parameter 3ms
+   [+] Should validate file exists 5ms
+ Context Markdown Parsing
+   [+] Should parse single slide presentation 4ms
+   [+] Should parse multi-slide presentation with delimiters 6ms
+ Context Slide Type Detection
+   [+] Should detect title slide pattern 3ms
+   [+] Should detect section slide pattern 3ms
+   [+] Should detect content slide with header 2ms
+ Context Slide Type Detection with Mixed Content
+   [+] Should not treat H1 with body as a title slide 3ms
+   [+] Should not treat H2 with body as a section slide 5ms
+   [+] Should still treat heading-only H1 as a title slide 2ms
+   [+] Should still treat heading-only H2 as a section slide 2ms
+   [+] Should detect H1 heading for content slide header extraction 3ms
+ Context StartSlide Validation
+   [+] Should throw a terminating error when StartSlide exceeds the slide count 45ms
+   [+] Should name the total slide count in the error message 14ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckAudienceSnapshot.Tests.ps1'
+Describing Audience snapshot rendering
+  [+] Renders the absolute slide and bullet state with retained source metadata 126ms
+  [+] Routes title slides through the ordinary Deck renderer 29ms
+  [+] Routes body slides through the ordinary content renderer 17ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckPresenterParameters.Tests.ps1'
+
+Thank you for choosing:
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄                              ▄▄▄▄▄▄▄▄▄         [K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄                              ▄▄▄▄▄▄▄▄▄         [K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▀▀▀▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+                                                  by Jake Hildreth
+
+Try it now:   Show-Deck -Path https://exampledeck.jakehildreth.com
+
+Describing Show-Deck presenter parameter sets
+  [+] Defines ordinary, presenter, and audience parameter sets 10ms
+  [+] Requires Path in ordinary and presenter modes only 11ms
+  [+] Requires PresenterMode and permits Strict and StartSlide in presenter mode 9ms
+  [+] Requires opaque audience connection data and rejects ordinary options 6ms
+  [+] Rejects Strict in audience mode during parameter binding 6ms
+  [+] Rejects Path in audience mode during parameter binding 7ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckPresenterStartup.Tests.ps1'
+
+Thank you for choosing:
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄                              ▄▄▄▄▄▄▄▄▄         [K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄                              ▄▄▄▄▄▄▄▄▄         [K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▀▀▀▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄   ▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄[K
+                                                  by Jake Hildreth
+
+Try it now:   Show-Deck -Path https://exampledeck.jakehildreth.com
+
+Describing Show-Deck presenter startup integration
+  [+] Passes the parsed presentation and StartSlide to presenter mode 100ms
+  [+] Rejects an out-of-range StartSlide before presenter startup 32ms
+  [+] Validates presenter capabilities before Strict validation and endpoint startup 58ms
+  [+] Rejects StartSlide before presenter capability validation 31ms
+What if: Performing the operation "Import Deck dependencies" on target "Deck runtime dependencies".
+What if: Performing the operation "Create Deck presenter session and wait for an audience" on target "/private/tmp/Pester_0ovn/whatif.md".
+  [+] Supports presenter WhatIf without starting endpoint orchestration 43ms
+What if: Performing the operation "Import Deck dependencies" on target "Deck runtime dependencies".
+What if: Performing the operation "Present Deck in the current terminal" on target "/private/tmp/Pester_0ovn/ordinary-whatif.md".
+  [+] Supports ordinary WhatIf without importing dependencies or rendering 43ms
+What if: Performing the operation "Import Deck dependencies" on target "Deck runtime dependencies".
+What if: Performing the operation "Present Deck in the current terminal" on target "https://127.0.0.1:1/deck.md".
+  [+] Supports ordinary URL WhatIf without downloading or creating a temp file 419ms
+What if: Performing the operation "Import Deck dependencies" on target "Deck runtime dependencies".
+What if: Performing the operation "Create Deck presenter session and wait for an audience" on target "https://127.0.0.1:1/deck.md".
+  [+] Supports presenter URL WhatIf without downloading or creating a temp file 398ms
+What if: Performing the operation "Import Deck dependencies" on target "Deck runtime dependencies".
+What if: Performing the operation "Connect to the Deck presenter as a read-only audience" on target "opaque-endpoint".
+  [+] Supports audience WhatIf without importing dependencies or connecting 15ms
+  [+] Uses opaque connection data for audience mode without parsing a source 37ms
+  [+] Retains both downloaded source paths through presenter lifetime and removes them at final cleanup 158ms
+  [+] Keeps ordinary URL cleanup silent and limited to the Markdown temp file 93ms
+  [+] Warns on temporary source cleanup failures without replacing the primary outcome 120ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckPresenterView.Tests.ps1'
+Describing Presenter view lifecycle
+  [+] Shows the below-minimum warning instead of Help and recovers that view 152ms
+  [+] Shows the below-minimum warning instead of End and recovers that view 106ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckSlide.Tests.ps1'
+Describing Show-DeckSlide
+  [+] Passes source metadata to relative image rendering 19ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-ImageSlide.Tests.ps1'
+Describing Show-ImageSlide
+ Context When an image uses the removed width suffix
+   [+] Renders the slide text and the suffix as literal text 81ms
+ Context When fadeBullets is enabled
+   [+] Should render faded colored bullets without errors 20ms
+   [+] Should fade bullets against a slide-global reveal index across segments 38ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-MultiColumnSlide.Tests.ps1'
+Describing Show-MultiColumnSlide
+ Context Column detection
+   [+] Detects ||| delimiter and splits content 43ms
+   [+] Handles content with header 17ms
+   [+] Handles missing delimiter with warning 13ms
+ Context Content formatting
+   [+] Applies markdown formatting to left column 16ms
+   [+] Applies markdown formatting to right column 10ms
+   [+] Applies markdown formatting to both columns 10ms
+ Context Multi-line content
+   [+] Handles multiple lines in left column 17ms
+   [+] Handles multiple lines in right column 14ms
+   [+] Handles multiple lines in both columns 15ms
+ Context Edge cases
+   [+] Handles empty left column 12ms
+   [+] Handles empty right column 13ms
+   [+] Handles both columns empty 8ms
+ Context Multiple columns
+   [+] Handles three columns 11ms
+   [+] Handles four columns 21ms
+   [+] Handles columns with formatting 210ms
+ Context Progressive bullets
+   [+] Accepts a VisibleBullets parameter 15ms
+   [+] Counts progressive bullets across all columns 11ms
+   [+] Hides progressive bullets beyond VisibleBullets 8ms
+   [+] Reveals all bullets when VisibleBullets exceeds count 12ms
+ Context Progressive bullet layout stability
+   [+] Uses the same content height regardless of VisibleBullets 14ms
+   [+] Pads hidden progressive bullets to preserve column width 7ms
+ Context When fadeBullets is enabled
+   [+] Should render faded colored bullets without errors 10ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-PresenterScreen.Tests.ps1'
+Describing Show-PresenterScreen
+
+  [+] Renders the Open divider layout at exactly 77x17 126ms
+
+  [+] Reads host dimensions through Get-TerminalDimensions 17ms
+
+  [+] Strips supported color markup from the compact title 18ms
+
+  [+] Uses canonical markup cleanup for compact titles 6ms
+
+  [+] Uses a heading after a leading image as the compact title 14ms
+  [+] Displays rendered text without mixing it into metrics output 18ms
+
+  [+] Shows an untitled title and explicit empty-pane placeholders 10ms
+
+  [+] Renders bullets code tables images and stacked columns in source order 46ms
+
+  [+] Routes image bullets through reveal upcoming and fade state 20ms
+
+  [+] Applies fixed fadeColor to formatted image-bullet text 22ms
+
+  [+] Uses canonical inline markup and TextMate highlighting 31ms
+
+  [+] Keeps image syntax inside inline code spans as code 16ms
+
+  [+] Uses escaped plain code when TextMate highlighting is unavailable 18ms
+
+  [+] Fades older revealed bullets but not the current bullet 16ms
+
+  [+] Truncates overflow with counts and preserves every table column 39ms
+
+  [+] Clips an overflowing table by rendered lines at the minimum size 41ms
+
+  [+] Keeps twelve table columns inside the minimum presenter pane 34ms
+
+
+  [+] Wraps notes applies rendered-line offsets and clamps after resize 24ms
+  [+] Displays only metrics for a below-minimum warning 13ms
+
+
+  [+] Shows only a dimension warning below minimum and recovers with state intact 19ms
+
+Describing Update-PresenterNotesOffset
+  [+] Returns 4 for NotesDown from offset 3 6ms
+  [+] Returns 2 for NotesUp from offset 3 2ms
+  [+] Returns 8 for NotesPageDown from offset 3 2ms
+  [+] Returns 0 for NotesPageUp from offset 3 5ms
+  [+] Returns 0 for NotesTop from offset 7 2ms
+  [+] Returns 10 for NotesBottom from offset 3 2ms
+  [+] Returns 10 for NotesDown from offset 10 2ms
+  [+] Returns 3 for None from offset 3 2ms
+  [+] Handles Next with slide change $true and below minimum $false 6ms
+  [+] Handles Next with slide change $false and below minimum $false 2ms
+  [+] Handles Help with slide change $false and below minimum $false 5ms
+  [+] Handles End with slide change $false and below minimum $false 2ms
+  [+] Handles NotesBottom with slide change $false and below minimum $true 2ms
+  [+] Handles NotesBottom with slide change $true and below minimum $true 1ms
+  [+] Handles None with slide change $false and below minimum $false 4ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-SectionSlide.Tests.ps1'
+Describing Show-SectionSlide
+ Context When rendering a valid section slide
+   [+] Should extract section text from ## heading and render without errors 31ms
+   [+] Should use foreground color from settings without errors 7ms
+ Context When slide content is invalid
+   [+] Should throw error when no ## heading found 8ms
+   [+] Should throw error when slide has # heading instead of ## 3ms
+   [+] Should throw error when slide has ### heading instead of ## 3ms
+ Context When handling whitespace in section text
+   [+] Should trim leading whitespace from section text 9ms
+   [+] Should trim trailing whitespace from section text 16ms
+ Context When foreground color is not specified
+   [+] Should render without color parameter 13ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-TitleSlide.Tests.ps1'
+Describing Show-TitleSlide
+ Context When rendering a valid title slide
+   [+] Should extract title text from # heading and render without errors 19ms
+   [+] Should use foreground color from settings without errors 3ms
+ Context When rendering with different color names
+   [+] Should handle lowercase color names 3ms
+   [+] Should handle uppercase color names 8ms
+   [+] Should handle mixed case color names 2ms
+ Context When foreground color is not specified
+   [+] Should render without color parameter 2ms
+ Context When slide content is invalid
+   [+] Should throw error when no # heading found 3ms
+   [+] Should throw error when slide has ## heading instead of # 3ms
+ Context When handling whitespace in title
+   [+] Should trim leading whitespace from title text 7ms
+   [+] Should trim trailing whitespace from title text 3ms
+ Context When using invalid color names
+   [+] Should render without color when invalid color specified 4ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Start-DeckAudience.Tests.ps1'
+Describing Audience CLI integration
+  [+] Rejects unsupported audience capabilities before connecting 16ms
+  [+] Ignores navigation, help, and notes input but accepts local exit 27ms
+  [+] Renders the received sanitized presentation without reading Markdown and exits locally 102ms
+  [+] Retries an initial connection failure before accepting the audience 127ms
+  [+] Returns an error outcome for an audience protocol failure 51ms
+  [+] Returns an error outcome for a fatal audience render failure 49ms
+  [+] Reports a nonfatal render error and recovers on a later snapshot 62ms
+  [+] Acknowledges a later absolute snapshot only after its render completes 60ms
+  [+] Rerenders the latest snapshot after an audience-only resize and acknowledges the same revision 75ms
+  [+] Reports a nonfatal resize render error for the current revision without acknowledging it 72ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Start-DeckPresenterStartup.Tests.ps1'
+Describing Presenter startup
+  [+] Formats opaque audience connection data as PowerShell single-quoted literals 5ms
+  [+] Accepts exactly the 77x17 minimum presenter terminal 9ms
+  [+] Rejects a terminal below the minimum before creating an endpoint 10ms
+  [+] Cancels the initial audience wait without navigation or handshake and cleans the endpoint 128ms
+  [+] Starts the initial auto-advance deadline only after the first presenter render 125ms
+  [+] Preserves the full initial delay when Help is the first action 98ms
+  [+] Keeps the presenter available after an initial handshake rejection 95ms
+  [+] Continues navigation while reconnect handshake IO is pending 150ms
+  [+] Preserves unexpected initial handshake failures 47ms
+  [+] Disposes a secondary listener when starting its wait fails 89ms
+  [+] Redraws on resize without a snapshot and keeps navigation alive below minimum 153ms
+What if: Performing the operation "Create Deck presenter session and wait for an audience" on target "/tmp/deck.md".
+  [+] Supports WhatIf without creating a presenter endpoint 22ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Test-DeckPeerIdentity.Tests.ps1'
+Describing Test-DeckPeerIdentity
+  [+] Allows matching non-elevated Windows peers 3ms
+  [+] Rejects mixed-elevation Windows peers 2ms
+  [+] Uses only the user identity for Unix peers 1ms
+  [+] Rejects different users 2ms
+  [+] Rejects a Windows audience elevation value that is missing 2ms
+  [+] Rejects a Windows audience elevation value that is null 1ms
+  [+] Rejects a Windows audience elevation value that is a string 1ms
+  [+] Rejects a Windows audience elevation value that is an integer 4ms
+  [+] Rejects a non-Boolean presenter elevation value on Windows 1ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Test-DeckTerminalCapability.Tests.ps1'
+Describing Presenter terminal capabilities
+  [+] Validates ANSI cursor control clearing UTF-8 box drawing and Spectre rendering 43ms
+  [+] Rejects unsupported detected Ansi even though the forced content probe can emit ANSI and box drawing 7ms
+  [+] Rejects unsupported detected IsTerminal even though the forced content probe can emit ANSI and box drawing 4ms
+  [+] Rejects unsupported detected Unicode even though the forced content probe can emit ANSI and box drawing 7ms
+  [+] Rejects unsupported detected HostSupportsVirtualTerminal even though the forced content probe can emit ANSI and box drawing 4ms
+  [+] Rejects unsupported detected OutputRedirected even though the forced content probe can emit ANSI and box drawing 4ms
+  [+] Rejects unsupported detected OutputEncoding even though the forced content probe can emit ANSI and box drawing 11ms
+  [+] Does not require a terminal brand synchronized output or true color 8ms
+  [+] Wraps rendering capability failures as presenter startup failures 12ms
+
+Running tests from '/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Update-PresenterNavigationState.Tests.ps1'
+Describing Presenter navigation state
+  [+] Starts at the requested slide with absolute zero bullet counts and notes at the top 11ms
+  [+] Reveals one progressive bullet and increments the revision without scrolling notes 17ms
+  [+] Advances to an absolute slide with zero bullets and notes at the top 5ms
+  [+] Hides one revealed bullet before moving to the previous slide 7ms
+  [+] Enters the previous slide with all bullets revealed and notes at the top 4ms
+  [+] Pauses auto-advance for presenter-only help and returns on any key without a revision 19ms
+  [+] Shows presenter-only End of Deck without changing the final absolute slide or revision 11ms
+  [+] Uses the same Next reduction when the controllable auto-advance deadline expires 9ms
+  [+] Emits no navigation revision for NotesScroll 5ms
+  [+] Emits no navigation revision for Resize 6ms
+  [+] Emits no navigation revision for ConnectionStatus 3ms
+  [+] Marks local exit without an absolute navigation revision 6ms
+  [+] Keeps End of Deck displayed for input other than Previous or Exit 3ms
+  [+] Does not increment the revision when Previous cannot change the initial state 6ms
+  [+] Restores an immediately due timer after Help with zero remaining 6ms
+  [+] Restores an immediately due timer after Help with an overdue timer 8ms
+  [+] Returns from Help for an unhandled presenter key without navigating 7ms
+  [+] Preserves Help and paused auto-advance for None 6ms
+  [+] Preserves Help and paused auto-advance for Resize 7ms
+  [+] Preserves Help and paused auto-advance for ConnectionStatus 7ms
+Tests completed in 15.85s
+Tests Passed: 428, Failed: 0, Skipped: 0, Inconclusive: 0, NotRun: 0

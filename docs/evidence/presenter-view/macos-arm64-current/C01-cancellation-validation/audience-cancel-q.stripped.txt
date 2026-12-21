@@ -1,0 +1,9 @@
+=VERBOSE: Starting presentation from:  at slide 1 with strict mode: False
+VERBOSE: Performing the operation "Import Deck dependencies" on target "Deck runtime dependencies".
+VERBOSE: Checking for TextMate module
+VERBOSE: TextMate is already loaded in the session
+VERBOSE: Dependency check complete
+VERBOSE: Performing the operation "Connect to the Deck presenter as a read-only audience" on target "/tmp/deck-92-uat.Vz9LmA/tmp/no-listener-q.sock".
+VERBOSE: Audience connection attempt started
+VERBOSE: Audience cleanup started
+VERBOSE: Show-Deck complete

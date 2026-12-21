@@ -1,0 +1,6 @@
+Get-Help tokens passed: 10
+README and guide topic tokens passed: 9 each
+Example parse passed: 5 slides, combined notes, intentional blank, fenced/inline code preserved
+Example sanitization passed: no Notes property or speaker-note text
+Local Markdown links passed: 25
+DOCUMENTATION CHECKS PASS

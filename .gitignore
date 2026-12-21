@@ -18,6 +18,7 @@ Lib/Core/*
 
 # Test output artifacts
 testResults.xml
+!docs/evidence/presenter-view/**/TestResults.xml
 
 # macOS
 .DS_Store

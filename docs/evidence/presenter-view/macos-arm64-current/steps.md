@@ -1,0 +1,111 @@
+# Timestamped actions and observed results
+
+- 2026-12-21T04:58:29.156136+00:00 | ordinary input '\x1b[C' | sent
+- 2026-12-21T04:58:29.458929+00:00 | ordinary input '\x1b[C' | sent
+- 2026-12-21T04:58:29.656637+00:00 | Ordinary example navigation | first progressive bullet rendered; speaker notes absent
+- 2026-12-21T04:58:29.656705+00:00 | ordinary input 'q' | sent
+- 2026-12-21T04:58:30.693611+00:00 | ordinary exit | code 0
+- 2026-12-21T04:58:34.148595+00:00 | presenter-cancel-q startup | session 0019064e78114e2d87c1ba78540e7406; endpoint /tmp/deck-668e01c526e7482599893afd70bcd164/p.sock; dimensions 100x30
+- 2026-12-21T04:58:34.148657+00:00 | presenter-cancel-q input 'q' | sent
+- 2026-12-21T04:58:34.244110+00:00 | presenter-cancel-q exit | code 0
+- 2026-12-21T04:58:34.244146+00:00 | Presenter q startup cancellation | exit 0; endpoint removed
+- 2026-12-21T04:58:37.254268+00:00 | audience-cancel-q input 'q' | sent
+- 2026-12-21T04:58:37.333764+00:00 | audience-cancel-q exit | code 0
+- 2026-12-21T04:58:37.333817+00:00 | Audience q startup cancellation | exit 0; no endpoint created
+- 2026-12-21T04:58:40.782516+00:00 | presenter-cancel-Escape startup | session 840c15375b21493f93634bd7cf351a4c; endpoint /tmp/deck-8f5f205f703d44c787749443bc558357/p.sock; dimensions 100x30
+- 2026-12-21T04:58:40.782599+00:00 | presenter-cancel-Escape input '\x1b' | sent
+- 2026-12-21T04:58:40.881576+00:00 | presenter-cancel-Escape exit | code 0
+- 2026-12-21T04:58:40.881626+00:00 | Presenter Escape startup cancellation | exit 0; endpoint removed
+- 2026-12-21T04:58:43.990592+00:00 | audience-cancel-Escape input '\x1b' | sent
+- 2026-12-21T04:58:44.075630+00:00 | audience-cancel-Escape exit | code 0
+- 2026-12-21T04:58:44.075669+00:00 | Audience Escape startup cancellation | exit 0; no endpoint created
+- 2026-12-21T04:58:45.561152+00:00 | Noninteractive presenter startup | exit 1 with capability error before audience startup
+- 2026-12-21T04:58:49.013561+00:00 | presenter startup | session 2516b922f199493dad5ad06a88293ba4; endpoint /tmp/deck-f46d5c9537cb4a2eaeed3a051da78291/p.sock; dimensions 100x30
+- 2026-12-21T04:58:53.682078+00:00 | C01 initial connection | slide 2, zero progressive bullets, notes at top; no pre-audience navigation
+- 2026-12-21T04:58:53.682157+00:00 | presenter input ' ' | sent
+- 2026-12-21T04:58:53.803774+00:00 | C02 forward bullet | revision 1; first bullet rendered in both processes
+- 2026-12-21T04:58:53.803818+00:00 | presenter input 'j' | sent
+- 2026-12-21T04:58:53.803833+00:00 | presenter input 'k' | sent
+- 2026-12-21T04:58:53.803841+00:00 | presenter input 'J' | sent
+- 2026-12-21T04:58:53.803847+00:00 | presenter input 'K' | sent
+- 2026-12-21T04:58:53.803854+00:00 | presenter input 'g' | sent
+- 2026-12-21T04:58:53.803860+00:00 | presenter input 'G' | sent
+- 2026-12-21T04:58:54.345078+00:00 | C02 notes keys | j/k/J/K/g/G produced no revision and no audience bytes
+- 2026-12-21T04:58:54.345130+00:00 | audience input 'n' | sent
+- 2026-12-21T04:58:54.345142+00:00 | audience input '?' | sent
+- 2026-12-21T04:58:54.345157+00:00 | audience input 'j' | sent
+- 2026-12-21T04:58:54.848961+00:00 | C02 audience input | navigation/help/scrolling ignored; audience remained active
+- 2026-12-21T04:58:54.849009+00:00 | presenter input ' ' | sent
+- 2026-12-21T04:58:54.873188+00:00 | presenter input ' ' | sent
+- 2026-12-21T04:58:54.912646+00:00 | presenter input '\x7f' | sent
+- 2026-12-21T04:58:54.941124+00:00 | C02 slide boundaries | forward entered slide 3 at zero bullets; backward returned to slide 2 with all bullets
+- 2026-12-21T04:58:58.304485+00:00 | second-audience exit | code 1
+- 2026-12-21T04:58:58.304513+00:00 | C06 second audience | rejected with exit 1; active audience remained connected
+- 2026-12-21T04:58:58.304532+00:00 | audience input 'q' | sent
+- 2026-12-21T04:58:58.406408+00:00 | audience exit | code 0
+- 2026-12-21T04:58:58.467107+00:00 | presenter input ' ' | sent
+- 2026-12-21T04:58:58.478312+00:00 | C06 disconnected navigation | presenter advanced to slide 3 while audience was disconnected
+- 2026-12-21T04:59:01.998096+00:00 | C06 manual reconnect | same command restored current absolute slide 3 state
+- 2026-12-21T04:59:01.998212+00:00 | presenter input 'q' | sent
+- 2026-12-21T04:59:02.085200+00:00 | presenter exit | code 0
+- 2026-12-21T04:59:02.096738+00:00 | audience-reconnected exit | code 0
+- 2026-12-21T04:59:02.096791+00:00 | C10 controlled cleanup | both processes exited 0; endpoint and session directory removed
+- 2026-12-21T04:59:05.550498+00:00 | presenter startup | session 5c98e0e2911e4d2ba03992c838b83a60; endpoint /tmp/deck-2b96fa9ef44e48bda078b22ca469fb58/p.sock; dimensions 100x30
+- 2026-12-21T04:59:09.388996+00:00 | presenter input '?' | sent
+- 2026-12-21T04:59:10.534356+00:00 | C03 first-action Help | presenter-only help paused auto-advance with zero revisions
+- 2026-12-21T04:59:10.534427+00:00 | presenter input 'x' | sent
+- 2026-12-21T04:59:12.006070+00:00 | C03 auto-advance and End | revisions 1-4 arrived without input; audience retained final slide at presenter End
+- 2026-12-21T04:59:12.006138+00:00 | presenter input 'p' | sent
+- 2026-12-21T04:59:12.017576+00:00 | presenter input 'q' | sent
+- 2026-12-21T04:59:12.109281+00:00 | presenter exit | code 0
+- 2026-12-21T04:59:12.120034+00:00 | audience exit | code 0
+- 2026-12-21T04:59:15.573664+00:00 | presenter-local startup | session 5ff926b839264562a8731355d6385a20; endpoint /tmp/deck-372fd67d9b1a4026a4cec5da064f66ea/p.sock; dimensions 100x30
+- 2026-12-21T04:59:19.481858+00:00 | C04 local image | local path containing a space rendered and acknowledged at 100x30 presenter / 80x24 audience
+- 2026-12-21T04:59:19.481992+00:00 | presenter-local input ' ' | sent
+- 2026-12-21T04:59:19.760505+00:00 | C04 loopback image | loopback HTTP image rendered and acknowledged
+- 2026-12-21T04:59:19.760587+00:00 | presenter-local input 'q' | sent
+- 2026-12-21T04:59:19.844851+00:00 | presenter-local exit | code 0
+- 2026-12-21T04:59:19.855853+00:00 | audience-local exit | code 0
+- 2026-12-21T04:59:23.427263+00:00 | presenter-strict startup | session 915be3bc30ec4087a4cfd2762146a3e2; endpoint /tmp/deck-589ae695c17c4b2ba96a849efcea29e6/p.sock; dimensions 100x30
+- 2026-12-21T04:59:27.269151+00:00 | C04 Strict valid | strict validation passed and local image rendered
+- 2026-12-21T04:59:27.269359+00:00 | presenter-strict input 'q' | sent
+- 2026-12-21T04:59:27.360043+00:00 | presenter-strict exit | code 0
+- 2026-12-21T04:59:27.370988+00:00 | audience-strict exit | code 0
+- 2026-12-21T04:59:30.885174+00:00 | presenter-web startup | session a6087c72dcad439c9de539bf3aea2598; endpoint /tmp/deck-adb9c431789f4393a35b32c8c6541b75/p.sock; dimensions 100x30
+- 2026-12-21T04:59:34.694921+00:00 | audience-web input 'q' | sent
+- 2026-12-21T04:59:34.802660+00:00 | audience-web exit | code 0
+- 2026-12-21T04:59:38.585416+00:00 | C04 web source reconnect | URL deck and image rendered; presenter-owned sources survived reconnect
+- 2026-12-21T04:59:38.585491+00:00 | presenter-web input 'q' | sent
+- 2026-12-21T04:59:38.666302+00:00 | presenter-web exit | code 0
+- 2026-12-21T04:59:38.677046+00:00 | audience-web-reconnected exit | code 0
+- 2026-12-21T04:59:38.677788+00:00 | C04 web source cleanup | presenter-owned temporary sources removed at final cleanup
+- 2026-12-21T04:59:41.905079+00:00 | presenter-too-small exit | code 1
+- 2026-12-21T04:59:41.905101+00:00 | C08 76x17 startup | terminating size error; no audience command or endpoint
+- 2026-12-21T04:59:45.259555+00:00 | presenter startup | session eb5b301b685b4fdfbd5d836bbb9e3e82; endpoint /tmp/deck-b8b2a57aee084b5995ce453514e336ec/p.sock; dimensions 77x17
+- 2026-12-21T04:59:48.881344+00:00 | C08 exact minimum | 77x17 presenter accepted; mode 2026 advertised in presenter and not advertised in audience
+- 2026-12-21T04:59:48.881522+00:00 | presenter resize to 76x16 | sent
+- 2026-12-21T04:59:49.066949+00:00 | presenter input ' ' | sent
+- 2026-12-21T04:59:49.093188+00:00 | presenter input 'j' | sent
+- 2026-12-21T04:59:49.093237+00:00 | C08 below minimum | warning shown; navigation remained active and notes key did not exit
+- 2026-12-21T04:59:49.093363+00:00 | presenter resize to 100x30 | sent
+- 2026-12-21T04:59:49.108007+00:00 | audience resize to 40x10 | sent
+- 2026-12-21T04:59:49.108052+00:00 | presenter input ' ' | sent
+- 2026-12-21T04:59:49.356732+00:00 | C08 recovery and audience resize | 100x30 restored presenter; 40x10 audience rerendered and synchronized without presenter minimum
+- 2026-12-21T04:59:49.356842+00:00 | presenter input 'q' | sent
+- 2026-12-21T04:59:49.453089+00:00 | presenter exit | code 0
+- 2026-12-21T04:59:49.463859+00:00 | audience exit | code 0
+- 2026-12-21T04:59:53.250550+00:00 | presenter-one startup | session c8bec5121600441d8b65fb0dc14a74d6; endpoint /tmp/deck-0660fe7b42aa4d14a8ca038f302aa72b/p.sock; dimensions 100x30
+- 2026-12-21T04:59:57.053625+00:00 | presenter-two startup | session 416b911e969d4681a46bb1e81c9ade02; endpoint /tmp/deck-8b8656cf94814bcc8adf526ff0229b40/p.sock; dimensions 100x30
+- 2026-12-21T05:00:01.867024+00:00 | presenter-one input ' ' | sent
+- 2026-12-21T05:00:02.040670+00:00 | C09 independent navigation | pair one advanced without affecting pair two
+- 2026-12-21T05:00:10.455209+00:00 | cross-session exit | code 1
+- 2026-12-21T05:00:10.455333+00:00 | C09 cross-session rejection | exit 1 with no deck content; pair two remained active
+- 2026-12-21T05:00:10.455419+00:00 | presenter-one input 'q' | sent
+- 2026-12-21T05:00:10.558334+00:00 | presenter-one exit | code 0
+- 2026-12-21T05:00:10.639828+00:00 | audience-one exit | code 0
+- 2026-12-21T05:00:10.639867+00:00 | presenter-two input ' ' | sent
+- 2026-12-21T05:00:10.739437+00:00 | presenter-two input 'q' | sent
+- 2026-12-21T05:00:10.827735+00:00 | presenter-two exit | code 0
+- 2026-12-21T05:00:10.838596+00:00 | audience-two exit | code 0
+- 2026-12-21T05:00:10.838610+00:00 | C09 independent cleanup | pair one closed; pair two navigated and closed independently
+- 2026-12-21T05:00:10.838700+00:00 | Current-stable smoke suite | PASS for executed C01-C06, C08-C10 scenarios; accepted Ctrl+C case not executed

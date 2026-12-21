@@ -1,0 +1,257 @@
+=VERBOSE: Starting presentation from: /tmp/deck-92-uat.Vz9LmA/fixtures/simultaneous.md at slide 1 with strict mode: False
+VERBOSE: Performing the operation "Import Deck dependencies" on target "Deck runtime dependencies".
+VERBOSE: Checking for TextMate module
+VERBOSE: TextMate is already loaded in the session
+VERBOSE: Dependency check complete
+VERBOSE: Starting markdown parsing for: /tmp/deck-92-uat.Vz9LmA/fixtures/simultaneous.md
+VERBOSE: No YAML frontmatter found, using defaults
+VERBOSE: Splitting markdown into slides
+VERBOSE:   Slide 1 : ### Simultaneous Start...
+VERBOSE:   Slide 2 : ### Simultaneous Next...
+VERBOSE: Found 2 slides
+VERBOSE: Markdown parsing complete
+VERBOSE: Loaded 2 slides
+VERBOSE: Performing the operation "Create Deck presenter session and wait for an audience" on target "/tmp/deck-92-uat.Vz9LmA/fixtures/simultaneous.md".
+Start the audience in a second terminal with this exact command:
+Show-Deck -AudienceMode -SessionId 'c8bec5121600441d8b65fb0dc14a74d6' -Endpoint '/tmp/deck-0660fe7b42aa4d14a8ca038f302aa72b/p.sock'
+Use the same OS user. On Windows, presenter and audience elevation must match.
+Waiting for the first audience. Press Escape, q, or Ctrl+C to cancel.
+If the audience disconnects, rerun the same command to reconnect while this presenter remains active.
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Simultaneous Start                                                                               │
+│ Slide 1/2 | Audience rendering                                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Simultaneous start body.                        │ No speaker notes                                 
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Simultaneous Start                                                                               │
+│ Slide 1/2 | Audience synced                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Simultaneous start body.                        │ No speaker notes                                 
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+VERBOSE: Presenter revision 1: slide 1, bullets 0
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Simultaneous Next                                                                                │
+│ Slide 2/2 | Audience rendering                                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Simultaneous next body.                         │ Simultaneous speaker note.                       
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Simultaneous Next                                                                                │
+│ Slide 2/2 | Audience synced                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES                                    
+ Simultaneous next body.                         │ Simultaneous speaker note.                       
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │                                                  
+                                                 │
+VERBOSE: Show-Deck complete

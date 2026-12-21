@@ -1,0 +1,4 @@
+127.0.0.1 - - [20/Dec/2026 23:59:19] "GET /local%20image.png HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 23:59:30] "GET /web-deck.md HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 23:59:34] "GET /local%20image.png HTTP/1.1" 200 -
+127.0.0.1 - - [20/Dec/2026 23:59:38] "GET /local%20image.png HTTP/1.1" 200 -
