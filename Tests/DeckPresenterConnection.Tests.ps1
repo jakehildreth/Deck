@@ -2,6 +2,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Write-DeckProtocolMessageAsync.ps1"
     . "$PSScriptRoot/../Private/Update-DeckPresenterWrite.ps1"
     . "$PSScriptRoot/../Private/Update-DeckAudienceStatus.ps1"
+    . "$PSScriptRoot/../Private/Update-DeckAudienceTimeout.ps1"
 }
 
 Describe 'Presenter connection synchronization' {
@@ -40,7 +41,19 @@ Describe 'Presenter connection synchronization' {
 
         Update-DeckAudienceStatus -Message $stale -CurrentRevision 4 -CurrentStatus Rendering | Should -Be 'Rendering'
         Update-DeckAudienceStatus -Message $current -CurrentRevision 4 -CurrentStatus Rendering | Should -Be 'Synced'
-        Update-DeckAudienceStatus -Message $error -CurrentRevision 4 -CurrentStatus Synced | Should -Be 'Rendering'
+        Update-DeckAudienceStatus -Message $error -CurrentRevision 4 -CurrentStatus Synced | Should -Be 'Unsynchronized'
         Update-DeckAudienceStatus -Message $null -CurrentRevision 4 -CurrentStatus Synced | Should -Be 'Synced'
+    }
+
+    It 'Uses a status-only per-revision timeout with a controllable clock' {
+        $deadline = [DateTimeOffset]::Parse('2026-01-01T00:00:10Z')
+        $before = [DateTimeOffset]::Parse('2026-01-01T00:00:09Z')
+        $at = [DateTimeOffset]::Parse('2026-01-01T00:00:10Z')
+
+        Update-DeckAudienceTimeout -CurrentStatus Rendering -Deadline $deadline -Now $before | Should -Be 'Rendering'
+        Update-DeckAudienceTimeout -CurrentStatus Rendering -Deadline $deadline -Now $at | Should -Be 'Unsynchronized'
+        Update-DeckAudienceTimeout -CurrentStatus Unsynchronized -Deadline $deadline -Now $at | Should -Be 'Unsynchronized'
+        Update-DeckAudienceTimeout -CurrentStatus Disconnected -Deadline $deadline -Now $at | Should -Be 'Disconnected'
+        Update-DeckAudienceTimeout -CurrentStatus Synced -Deadline $null -Now $at | Should -Be 'Synced'
     }
 }

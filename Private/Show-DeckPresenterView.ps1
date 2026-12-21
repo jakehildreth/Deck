@@ -9,7 +9,7 @@ function Show-DeckPresenterView {
     .PARAMETER State
         Current absolute presenter navigation state.
     .PARAMETER AudienceStatus
-        Current audience synchronization status.
+        Current audience synchronization status: Synced, Rendering, Unsynchronized, or Disconnected.
     .PARAMETER Width
         Current terminal width.
     .PARAMETER Height
@@ -34,7 +34,7 @@ function Show-DeckPresenterView {
     param(
         [Parameter(Mandatory)][psobject]$Presentation,
         [Parameter(Mandatory)][psobject]$State,
-        [Parameter(Mandatory)][ValidateSet('Synced', 'Rendering', 'Disconnected')][string]$AudienceStatus,
+        [Parameter(Mandatory)][ValidateSet('Synced', 'Rendering', 'Unsynchronized', 'Disconnected')][string]$AudienceStatus,
         [Parameter(Mandatory)][ValidateRange(1, [int]::MaxValue)][int]$Width,
         [Parameter(Mandatory)][ValidateRange(1, [int]::MaxValue)][int]$Height,
         [Parameter()][AllowNull()][psobject]$Metrics

@@ -9,7 +9,7 @@ function Start-DeckPresenter {
     .PARAMETER StartSlide
         One-based initial slide. Zero selects the first slide.
     .PARAMETER Clock
-        Controllable UTC clock used for navigation deadlines.
+        Controllable UTC clock used for navigation and render-timeout deadlines.
     .EXAMPLE
         Start-DeckPresenter -Presentation $presentation
         Starts at the first slide with no revealed bullets.
@@ -71,25 +71,47 @@ function Start-DeckPresenter {
         Write-Host 'If the audience disconnects, rerun the same command to reconnect while this presenter remains active.'
         Write-Host "`e[?25l" -NoNewline
 
-        $wait = $session.Listener.WaitForConnectionAsync()
-        while (-not $wait.IsCompleted) {
-            if ((Get-DeckPresenterAction) -eq 'Exit') {
-                return
-            }
-            Start-Sleep -Milliseconds 10
-        }
-        $null = $wait.GetAwaiter().GetResult()
         $snapshot = [pscustomobject]@{
             slideIndex = $state.SlideIndex
             visibleBulletCounts = [int[]]$state.VisibleBullets.Clone()
         }
-        Receive-DeckAudience -Session $session -Presentation $sanitized -Snapshot $snapshot -Revision $state.Revision
+        while ($true) {
+            $wait = $session.Listener.WaitForConnectionAsync()
+            while (-not $wait.IsCompleted) {
+                if ((Get-DeckPresenterAction) -eq 'Exit') {
+                    return
+                }
+                Start-Sleep -Milliseconds 10
+            }
+            $null = $wait.GetAwaiter().GetResult()
+            try {
+                Receive-DeckAudience -Session $session -Presentation $sanitized -Snapshot $snapshot -Revision $state.Revision
+                break
+            } catch {
+                $handshakeError = $_
+                $isExpectedHandshakeError = $handshakeError.FullyQualifiedErrorId -match '^(DeckProtocol|DeckPeerIdentityRejected)' -or
+                    $handshakeError.Exception -is [System.IO.IOException] -or
+                    $handshakeError.Exception.InnerException -is [System.IO.IOException]
+                if (-not $isExpectedHandshakeError) {
+                    $PSCmdlet.ThrowTerminatingError($handshakeError)
+                }
+                Write-Host 'Audience handshake rejected. The presenter remains available.'
+                Write-Host $audienceCommand
+                try { $session.Listener.Dispose() } catch { Write-Verbose "Rejected audience listener disposal failed: $_" }
+                $session.Listener = New-DeckPresenterListener -Session $session
+            }
+        }
 
         $active = $true
         $audienceStatus = 'Rendering'
+        $renderDeadline = (& $Clock).AddSeconds(10)
         $connection = [pscustomobject]@{ PendingWrite = $null; QueuedWrite = $null }
         $ackRead = Start-DeckProtocolRead -Stream $session.Listener -SessionId $session.SessionId -ExpectedMessageType 'renderComplete', 'renderError'
         $reconnectWait = $null
+        $reconnectHandshake = $null
+        $secondaryListener = $null
+        $secondaryWait = $null
+        $secondaryHandshake = $null
         $metrics = $null
         $needsRender = $true
         $lastWidth = 0
@@ -101,6 +123,7 @@ function Start-DeckPresenter {
             $previousRevision = $state.Revision
             $previousView = $state.View
             $previousNotesOffset = $state.NotesOffset
+            $now = & $Clock
             $action = Get-DeckPresenterAction
             if ($action -in $notesActions -and $state.View -eq 'Slide') {
                 if ($null -ne $metrics -and -not $metrics.IsBelowMinimum) {
@@ -108,7 +131,7 @@ function Start-DeckPresenter {
                 }
             } else {
                 $reducerAction = if ($action -in $notesActions) { 'NotesScroll' } else { $action }
-                $state = Update-PresenterNavigationState -State $state -Action $reducerAction -ProgressiveBulletCounts $bulletCounts -AutoAdvanceMilliseconds $delays -Now (& $Clock)
+                $state = Update-PresenterNavigationState -State $state -Action $reducerAction -ProgressiveBulletCounts $bulletCounts -AutoAdvanceMilliseconds $delays -Now $now
             }
             if ($state.Exiting) {
                 break
@@ -116,6 +139,7 @@ function Start-DeckPresenter {
             if ($state.Revision -ne $previousRevision) {
                 Write-Verbose "Presenter revision $($state.Revision): slide $($state.SlideIndex), bullets $($state.VisibleBullets[$state.SlideIndex])"
                 $audienceStatus = if ($active) { 'Rendering' } else { 'Disconnected' }
+                $renderDeadline = if ($active) { $now.AddSeconds(10) } else { $null }
                 if ($active) {
                     $connection.QueuedWrite = [pscustomobject]@{
                         Revision = $state.Revision
@@ -130,8 +154,16 @@ function Start-DeckPresenter {
             if ($state.View -ne $previousView -or $state.NotesOffset -ne $previousNotesOffset) {
                 $needsRender = $true
             }
+            if ($active) {
+                $timeoutStatus = Update-DeckAudienceTimeout -CurrentStatus $audienceStatus -Deadline $renderDeadline -Now $now
+                if ($timeoutStatus -ne $audienceStatus) {
+                    $audienceStatus = $timeoutStatus
+                    $needsRender = $true
+                }
+            }
 
             $disconnect = $false
+            $disconnectReason = 'Audience disconnected. Navigation continues locally. Reconnect with:'
             if ($active) {
                 try {
                     Update-DeckPresenterWrite -Connection $connection -Session $session
@@ -142,43 +174,136 @@ function Start-DeckPresenter {
                             $audienceStatus = $newStatus
                             $needsRender = $true
                         }
+                        if ($audienceStatus -eq 'Synced') {
+                            $renderDeadline = $null
+                        }
                         $ackRead = Start-DeckProtocolRead -Stream $session.Listener -SessionId $session.SessionId -ExpectedMessageType 'renderComplete', 'renderError'
                     }
                 } catch {
                     $disconnect = $true
+                    if ($_.FullyQualifiedErrorId -match '^DeckProtocol') {
+                        $disconnectReason = 'Audience protocol failure. The connection was closed. Reconnect with:'
+                    }
                 }
             }
             if ($disconnect) {
+                if ($null -ne $secondaryListener) {
+                    try { $secondaryListener.Dispose() } catch { Write-Verbose "Additional audience listener disposal failed: $_" }
+                }
+                $secondaryListener = $null
+                $secondaryWait = $null
+                $secondaryHandshake = $null
                 try { $session.Listener.Dispose() } catch { Write-Verbose "Audience listener disposal failed: $_" }
                 $session.Listener = New-DeckPresenterListener -Session $session
                 $reconnectWait = $session.Listener.WaitForConnectionAsync()
+                $reconnectHandshake = $null
                 $active = $false
                 $audienceStatus = 'Disconnected'
+                $renderDeadline = $null
                 $ackRead = $null
                 $connection.PendingWrite = $null
                 $connection.QueuedWrite = $null
                 $needsRender = $true
-                Write-Host 'Audience disconnected. Navigation continues locally. Reconnect with:'
+                Write-Host $disconnectReason
                 Write-Host $audienceCommand
             }
 
-            if (-not $active -and $null -ne $reconnectWait -and $reconnectWait.IsCompleted) {
-                try {
-                    $null = $reconnectWait.GetAwaiter().GetResult()
-                    $snapshot = [pscustomobject]@{
+            if (-not $active) {
+                $reconnectFailed = $false
+                $reconnectResult = $null
+                if ($null -ne $reconnectWait -and $reconnectWait.IsCompleted) {
+                    try {
+                        $null = $reconnectWait.GetAwaiter().GetResult()
+                        $snapshot = [pscustomobject]@{
+                            slideIndex = $state.SlideIndex
+                            visibleBulletCounts = [int[]]$state.VisibleBullets.Clone()
+                        }
+                        $reconnectHandshake = Start-DeckPresenterHandshake -Session $session -Presentation $sanitized -Snapshot $snapshot -Revision $state.Revision
+                        $reconnectWait = $null
+                    } catch {
+                        $reconnectFailed = $true
+                    }
+                }
+                if ($null -ne $reconnectHandshake) {
+                    $reconnectHandshake.Snapshot = [pscustomobject]@{
                         slideIndex = $state.SlideIndex
                         visibleBulletCounts = [int[]]$state.VisibleBullets.Clone()
                     }
-                    Receive-DeckAudience -Session $session -Presentation $sanitized -Snapshot $snapshot -Revision $state.Revision
-                    $active = $true
-                    $audienceStatus = 'Rendering'
-                    $ackRead = Start-DeckProtocolRead -Stream $session.Listener -SessionId $session.SessionId -ExpectedMessageType 'renderComplete', 'renderError'
-                    $reconnectWait = $null
-                    $needsRender = $true
-                } catch {
+                    $reconnectHandshake.Revision = $state.Revision
+                    try {
+                        $reconnectResult = Complete-DeckPresenterHandshake -Handshake $reconnectHandshake
+                    } catch {
+                        $reconnectFailed = $true
+                    }
+                    if ($null -ne $reconnectResult) {
+                        if ($reconnectResult.Status -eq 'Ready') {
+                            $active = $true
+                            $audienceStatus = 'Rendering'
+                            $renderDeadline = $now.AddSeconds(10)
+                            $ackRead = Start-DeckProtocolRead -Stream $session.Listener -SessionId $session.SessionId -ExpectedMessageType 'renderComplete', 'renderError'
+                            $reconnectHandshake = $null
+                            $needsRender = $true
+                        } else {
+                            $reconnectFailed = $true
+                        }
+                    }
+                }
+                if ($reconnectFailed) {
                     try { $session.Listener.Dispose() } catch { Write-Verbose "Rejected audience listener disposal failed: $_" }
                     $session.Listener = New-DeckPresenterListener -Session $session
                     $reconnectWait = $session.Listener.WaitForConnectionAsync()
+                    $reconnectHandshake = $null
+                }
+            }
+
+            if ($active -and $session.Listener -is [System.IO.Pipes.NamedPipeServerStream]) {
+                if ($null -eq $secondaryListener) {
+                    try {
+                        $secondaryListener = New-DeckPresenterListener -Session $session -AdditionalInstance
+                        $secondaryWait = $secondaryListener.WaitForConnectionAsync()
+                    } catch {
+                        Write-Verbose "Additional audience listener creation failed: $_"
+                        if ($null -ne $secondaryListener) {
+                            try { $secondaryListener.Dispose() } catch { Write-Verbose "Additional audience listener disposal failed: $_" }
+                        }
+                        $secondaryListener = $null
+                        $secondaryWait = $null
+                    }
+                }
+                if ($null -ne $secondaryWait -and $secondaryWait.IsCompleted) {
+                    try {
+                        $null = $secondaryWait.GetAwaiter().GetResult()
+                        $secondaryHandshake = Start-DeckPresenterHandshake -Session $session -Listener $secondaryListener -Presentation $sanitized -Snapshot ([pscustomobject]@{
+                            slideIndex = $state.SlideIndex
+                            visibleBulletCounts = [int[]]$state.VisibleBullets.Clone()
+                        }) -Revision $state.Revision -AlreadyConnected
+                        $secondaryWait = $null
+                    } catch {
+                        try { $secondaryListener.Dispose() } catch { Write-Verbose "Rejected additional listener disposal failed: $_" }
+                        $secondaryListener = $null
+                        $secondaryWait = $null
+                        $secondaryHandshake = $null
+                    }
+                }
+                if ($null -ne $secondaryHandshake) {
+                    $secondaryHandshake.Snapshot = [pscustomobject]@{
+                        slideIndex = $state.SlideIndex
+                        visibleBulletCounts = [int[]]$state.VisibleBullets.Clone()
+                    }
+                    $secondaryHandshake.Revision = $state.Revision
+                    $secondaryFailed = $false
+                    $secondaryResult = $null
+                    try {
+                        $secondaryResult = Complete-DeckPresenterHandshake -Handshake $secondaryHandshake
+                    } catch {
+                        $secondaryFailed = $true
+                    }
+                    if ($secondaryFailed -or $null -ne $secondaryResult) {
+                        try { $secondaryListener.Dispose() } catch { Write-Verbose "Rejected additional listener disposal failed: $_" }
+                        $secondaryListener = $null
+                        $secondaryWait = $null
+                        $secondaryHandshake = $null
+                    }
                 }
             }
 
@@ -208,6 +333,9 @@ function Start-DeckPresenter {
             Start-Sleep -Milliseconds 10
         }
     } finally {
+        if ($null -ne $secondaryListener) {
+            try { $secondaryListener.Dispose() } catch { Write-Warning "Failed to dispose the additional Deck audience listener: $_" -WarningAction Continue }
+        }
         if ($null -ne $session) {
             Close-DeckPresenterSession -Session $session
         }
