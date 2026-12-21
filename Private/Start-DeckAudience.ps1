@@ -39,13 +39,32 @@ function Start-DeckAudience {
     $previousTreatControlCAsInput = [System.Console]::TreatControlCAsInput
     try {
         [System.Console]::TreatControlCAsInput = $true
-        $pendingConnection = Start-DeckAudienceConnection -SessionId $SessionId -Endpoint $Endpoint
+        $connectionDeadline = [DateTimeOffset]::UtcNow.AddSeconds(10)
+        $lastConnectionError = $null
         Write-Verbose 'Audience connection attempt started'
         while ($null -eq $connection) {
             if ((Get-DeckAudienceAction) -eq 'Exit') {
                 return
             }
-            $connection = Complete-DeckAudienceConnection -PendingConnection $pendingConnection
+            try {
+                if ($null -eq $pendingConnection) {
+                    $pendingConnection = Start-DeckAudienceConnection -SessionId $SessionId -Endpoint $Endpoint
+                }
+                $connection = Complete-DeckAudienceConnection -PendingConnection $pendingConnection
+            } catch {
+                if ($_.FullyQualifiedErrorId -notmatch '^DeckAudienceConnectionFailed') {
+                    $PSCmdlet.ThrowTerminatingError($_)
+                }
+                $lastConnectionError = $_
+                if ($null -ne $pendingConnection) {
+                    try { $pendingConnection.Client.Dispose() } catch { Write-Verbose "Failed audience attempt disposal failed: $_" }
+                    $pendingConnection = $null
+                }
+                if ([DateTimeOffset]::UtcNow -ge $connectionDeadline) {
+                    $PSCmdlet.ThrowTerminatingError($lastConnectionError)
+                }
+                Start-Sleep -Milliseconds 50
+            }
             if ($null -eq $connection) {
                 Start-Sleep -Milliseconds 10
             }
@@ -64,7 +83,15 @@ function Start-DeckAudience {
             if ((Get-DeckAudienceAction) -eq 'Exit') {
                 return
             }
-            $message = Complete-DeckProtocolRead -Read $read
+            try {
+                $message = Complete-DeckProtocolRead -Read $read
+            } catch {
+                if ($_.FullyQualifiedErrorId -match '^DeckProtocol' -or $_.Exception -is [System.IO.InvalidDataException]) {
+                    $PSCmdlet.ThrowTerminatingError($_)
+                }
+                Write-Host 'The presenter disconnected. Audience view closed.'
+                return
+            }
             if ($null -eq $message) {
                 Start-Sleep -Milliseconds 10
                 continue
@@ -86,13 +113,24 @@ function Start-DeckAudience {
                 }
                 'Presentation' {
                     $presentation = $message.payload
+                    if ($null -eq $presentation -or $null -eq $presentation.slides -or $presentation.slides.Count -eq 0) {
+                        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                            [System.IO.InvalidDataException]::new('The sanitized presentation is invalid.'),
+                            'DeckProtocolInvalidPresentation',
+                            [System.Management.Automation.ErrorCategory]::InvalidData,
+                            $presentation
+                        )
+                        $PSCmdlet.ThrowTerminatingError($errorRecord)
+                    }
                     $stage = 'Snapshot'
                     $read = Start-DeckProtocolRead -Stream $connection.Stream -SessionId $SessionId -ExpectedMessageType 'navigationSnapshot'
                 }
                 'Snapshot' {
                     $snapshot = $message.payload
                     $revision = $message.revision
-                    if ($snapshot.slideIndex -lt 0 -or $snapshot.slideIndex -ge $presentation.slides.Count -or $snapshot.visibleBulletCounts.Count -ne $presentation.slides.Count) {
+                    if ($null -eq $snapshot -or $null -eq $snapshot.slideIndex -or $null -eq $snapshot.visibleBulletCounts -or
+                        $snapshot.slideIndex -lt 0 -or $snapshot.slideIndex -ge $presentation.slides.Count -or
+                        $snapshot.visibleBulletCounts.Count -ne $presentation.slides.Count) {
                         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                             [System.IO.InvalidDataException]::new('The initial navigation snapshot is invalid.'),
                             'DeckProtocolInvalidSnapshot',
@@ -114,6 +152,7 @@ function Start-DeckAudience {
             $initialRenderError = $_
         }
 
+        $initialReportError = $null
         try {
             if ($null -ne $initialRenderError) {
                 $task = Write-DeckProtocolMessageAsync -Stream $connection.Stream -MessageType 'renderError' -SessionId $SessionId -Revision $revision -Payload @{ reason = $initialRenderError.Exception.Message }
@@ -122,14 +161,26 @@ function Start-DeckAudience {
             }
             $null = $task.GetAwaiter().GetResult()
         } catch {
-            Write-Host 'The presenter disconnected. Audience view closed.'
-            return
+            $initialReportError = $_
         }
         if ($null -ne $initialRenderError) {
             Write-Host "Audience render error: $($initialRenderError.Exception.Message)"
             if ($initialRenderError.Exception -is [System.IO.IOException]) {
-                return
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    $initialRenderError.Exception,
+                    'DeckAudienceRenderFailed',
+                    [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                    $snapshot
+                )
+                $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
+        }
+        if ($null -ne $initialReportError) {
+            if ($initialReportError.FullyQualifiedErrorId -match '^DeckProtocol') {
+                $PSCmdlet.ThrowTerminatingError($initialReportError)
+            }
+            Write-Host 'The presenter disconnected. Audience view closed.'
+            return
         }
 
         while ($true) {
@@ -145,6 +196,9 @@ function Start-DeckAudience {
                 try {
                     $message = Complete-DeckProtocolRead -Read $read
                 } catch {
+                    if ($_.FullyQualifiedErrorId -match '^DeckProtocol' -or $_.Exception -is [System.IO.InvalidDataException]) {
+                        $PSCmdlet.ThrowTerminatingError($_)
+                    }
                     Write-Host 'The presenter disconnected. Audience view closed.'
                     return
                 }
@@ -153,20 +207,46 @@ function Start-DeckAudience {
                 }
             }
 
+            $snapshot = $message.payload
+            if ($null -eq $snapshot -or $null -eq $snapshot.slideIndex -or $null -eq $snapshot.visibleBulletCounts -or
+                $snapshot.slideIndex -lt 0 -or $snapshot.slideIndex -ge $presentation.slides.Count -or
+                $snapshot.visibleBulletCounts.Count -ne $presentation.slides.Count) {
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.IO.InvalidDataException]::new('The navigation snapshot is invalid.'),
+                    'DeckProtocolInvalidSnapshot',
+                    [System.Management.Automation.ErrorCategory]::InvalidData,
+                    $snapshot
+                )
+                $PSCmdlet.ThrowTerminatingError($errorRecord)
+            }
+
             try {
-                Write-Verbose "Audience snapshot revision $($message.revision): slide $($message.payload.slideIndex), bullets $($message.payload.visibleBulletCounts[$message.payload.slideIndex])"
-                Show-DeckAudienceSnapshot -Presentation $presentation -Snapshot $message.payload
+                Write-Verbose "Audience snapshot revision $($message.revision): slide $($snapshot.slideIndex), bullets $($snapshot.visibleBulletCounts[$snapshot.slideIndex])"
+                Show-DeckAudienceSnapshot -Presentation $presentation -Snapshot $snapshot
             } catch {
                 $renderError = $_
+                $reportError = $null
                 try {
                     $task = Write-DeckProtocolMessageAsync -Stream $connection.Stream -MessageType 'renderError' -SessionId $SessionId -Revision $message.revision -Payload @{ reason = $renderError.Exception.Message }
                     $null = $task.GetAwaiter().GetResult()
                 } catch {
-                    Write-Host 'The presenter disconnected. Audience view closed.'
-                    return
+                    $reportError = $_
                 }
                 Write-Host "Audience render error: $($renderError.Exception.Message)"
                 if ($renderError.Exception -is [System.IO.IOException]) {
+                    $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                        $renderError.Exception,
+                        'DeckAudienceRenderFailed',
+                        [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                        $snapshot
+                    )
+                    $PSCmdlet.ThrowTerminatingError($errorRecord)
+                }
+                if ($null -ne $reportError) {
+                    if ($reportError.FullyQualifiedErrorId -match '^DeckProtocol') {
+                        $PSCmdlet.ThrowTerminatingError($reportError)
+                    }
+                    Write-Host 'The presenter disconnected. Audience view closed.'
                     return
                 }
                 continue
@@ -183,10 +263,10 @@ function Start-DeckAudience {
     } finally {
         Write-Verbose 'Audience cleanup started'
         if ($null -ne $pendingConnection) {
-            $pendingConnection.Client.Dispose()
+            try { $pendingConnection.Client.Dispose() } catch { Write-Warning "Failed to dispose the pending Deck audience connection: $_" -WarningAction Continue }
         }
         if ($null -ne $connection) {
-            $connection.Stream.Dispose()
+            try { $connection.Stream.Dispose() } catch { Write-Warning "Failed to dispose the Deck audience connection: $_" -WarningAction Continue }
         }
         [System.Console]::TreatControlCAsInput = $previousTreatControlCAsInput
         Write-Host "`e[?25h" -NoNewline

@@ -6,6 +6,8 @@ function New-DeckPresenterListener {
         Creates a local byte-mode NamedPipeServerStream for an existing session endpoint.
     .PARAMETER Session
         The presenter session that owns the endpoint.
+    .PARAMETER AdditionalInstance
+        Creates a same-process additional listener used to reject a second simultaneous audience.
     .EXAMPLE
         $listener = New-DeckPresenterListener -Session $session
         Creates a listener for an existing presenter session.
@@ -19,14 +21,17 @@ function New-DeckPresenterListener {
         Creates a listener and accepts an audience on it.
     .OUTPUTS
         System.IO.Pipes.NamedPipeServerStream
-        A disconnected listener for one audience connection.
+        A disconnected listener for one audience connection or rejection handshake.
     .NOTES
-        CurrentUserOnly enforces the operating-system same-user boundary.
+        CurrentUserOnly enforces the operating-system same-user boundary. The primary listener uses FirstPipeInstance; an additional same-process listener shares the active endpoint without unlinking it.
     #>
     [CmdletBinding()]
     param(
         [Parameter(Mandatory = $true)]
-        [object]$Session
+        [object]$Session,
+
+        [Parameter()]
+        [switch]$AdditionalInstance
     )
 
     if ($Session.IsClosed) {
@@ -39,11 +44,14 @@ function New-DeckPresenterListener {
         $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
 
-    $options = [System.IO.Pipes.PipeOptions]::CurrentUserOnly -bor [System.IO.Pipes.PipeOptions]::Asynchronous -bor [System.IO.Pipes.PipeOptions]::FirstPipeInstance
+    $options = [System.IO.Pipes.PipeOptions]::CurrentUserOnly -bor [System.IO.Pipes.PipeOptions]::Asynchronous
+    if (-not $AdditionalInstance) {
+        $options = $options -bor [System.IO.Pipes.PipeOptions]::FirstPipeInstance
+    }
     return [System.IO.Pipes.NamedPipeServerStream]::new(
         [string]$Session.Endpoint,
         [System.IO.Pipes.PipeDirection]::InOut,
-        1,
+        2,
         [System.IO.Pipes.PipeTransmissionMode]::Byte,
         $options
     )

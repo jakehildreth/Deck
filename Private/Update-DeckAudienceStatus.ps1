@@ -3,7 +3,7 @@ function Update-DeckAudienceStatus {
     .SYNOPSIS
         Reduces an audience acknowledgement into presenter synchronization status.
     .DESCRIPTION
-        Accepts only renderComplete for the current revision as synchronized and ignores stale acknowledgements and errors.
+        Accepts only renderComplete for the current revision as synchronized, marks a current render error unsynchronized, and ignores stale acknowledgements and errors.
     .PARAMETER Message
         Received renderComplete or renderError envelope, or null while pending.
     .PARAMETER CurrentRevision
@@ -18,7 +18,7 @@ function Update-DeckAudienceStatus {
         Preserves Rendering for a stale acknowledgement.
     .EXAMPLE
         Update-DeckAudienceStatus -Message $renderError -CurrentRevision 5 -CurrentStatus Synced
-        Returns Rendering for a current render error.
+        Returns Unsynchronized for a current render error.
     .OUTPUTS
         System.String.
     .NOTES
@@ -29,7 +29,7 @@ function Update-DeckAudienceStatus {
     param(
         [Parameter()][AllowNull()][psobject]$Message,
         [Parameter(Mandatory)][ValidateRange(0, [long]::MaxValue)][long]$CurrentRevision,
-        [Parameter(Mandatory)][ValidateSet('Synced', 'Rendering', 'Disconnected')][string]$CurrentStatus
+        [Parameter(Mandatory)][ValidateSet('Synced', 'Rendering', 'Unsynchronized', 'Disconnected')][string]$CurrentStatus
     )
 
     if ($null -eq $Message -or $Message.revision -ne $CurrentRevision) {
@@ -38,5 +38,5 @@ function Update-DeckAudienceStatus {
     if ($Message.messageType -eq 'renderComplete') {
         return 'Synced'
     }
-    return 'Rendering'
+    return 'Unsynchronized'
 }

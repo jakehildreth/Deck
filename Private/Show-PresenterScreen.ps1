@@ -23,7 +23,7 @@ function Show-PresenterScreen {
         Total number of slides in the presentation.
 
     .PARAMETER AudienceStatus
-        Audience synchronization status: Synced, Rendering, or Disconnected.
+        Audience synchronization status: Synced, Rendering, Unsynchronized, or Disconnected.
 
     .PARAMETER NotesOffset
         Zero-based rendered-line offset for speaker notes.
@@ -77,7 +77,7 @@ function Show-PresenterScreen {
         [int]$TotalSlides = 1,
 
         [Parameter()]
-        [ValidateSet('Synced', 'Rendering', 'Disconnected')]
+        [ValidateSet('Synced', 'Rendering', 'Unsynchronized', 'Disconnected')]
         [string]$AudienceStatus = 'Disconnected',
 
         [Parameter()]
