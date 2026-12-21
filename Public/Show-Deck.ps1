@@ -30,6 +30,12 @@ function Show-Deck {
         Presentations can be loaded from local files or directly from web URLs for
         instant sharing and viewing.
 
+        Add presenter-only speaker notes with one or more case-insensitive
+        <!-- [NOTES] ... --> comments. Multiline blocks are combined in source order
+        and removed from audience content. Notes-looking comments inside fenced or
+        inline code remain audience content. A notes-only section is skipped unless
+        <!-- intentionally blank --> keeps an audience-blank slide with notes.
+
     .PARAMETER Path
         Path or URL to the Markdown file containing the presentation.
         Supports both local file paths and web URLs (http/https).
@@ -57,11 +63,15 @@ function Show-Deck {
 
     .PARAMETER PresenterMode
         Starts presenter view with speaker notes and prints the exact audience command.
-        Requires Path and accepts Strict and StartSlide.
+        Requires Path and accepts Strict and StartSlide. Requires an interactive 77x17
+        terminal with ANSI cursor control and clearing, UTF-8 and box drawing, and
+        Spectre.Console-compatible rendering. Exactly 77x17 is valid.
 
     .PARAMETER AudienceMode
         Connects a read-only audience to an existing presenter. Requires SessionId and
-        Endpoint and rejects Path, Strict, and StartSlide.
+        Endpoint and rejects Path, Strict, and StartSlide. Navigation, help, and
+        scrolling input are ignored; only local exit is accepted. Rerun the original
+        printed command to reconnect after a disconnect while the presenter remains active.
 
     .PARAMETER SessionId
         Opaque presenter session identifier used only with AudienceMode.
@@ -84,11 +94,6 @@ function Show-Deck {
         Displays the presentation from the specified Markdown file with default settings.
 
     .EXAMPLE
-        Show-Deck -Path https://raw.githubusercontent.com/jakehildreth/Deck/main/Examples/ExampleDeck.md
-
-        Loads and displays a presentation directly from a web URL.
-
-    .EXAMPLE
         Show-Deck -Path ./presentation.md -Strict
 
         Validates the presentation before starting. Checks that all content fits
@@ -98,40 +103,6 @@ function Show-Deck {
         Show-Deck -Path ./presentation.md -StartSlide 3
 
         Starts the presentation from the specified slide number.
-
-    .EXAMPLE
-        Show-Deck -Path https://raw.githubusercontent.com/jakehildreth/Deck/main/Examples/ExampleDeck.md -StartSlide 5
-
-        Loads a presentation from a web URL and starts from slide 5.
-
-    .EXAMPLE
-        Show-Deck -Path ./presentation.md
-
-        The Markdown file uses YAML frontmatter to customize colors, fonts, and layout:
-
-            ---
-            background: Black
-            foreground: Cyan1
-            border: Blue
-            borderStyle: rounded
-            h1: PressStart2P
-            paginationStyle: dots
-            ---
-
-        All frontmatter keys are optional. See .NOTES for the full settings reference.
-
-    .EXAMPLE
-        Show-Deck -Path ./kiosk.md
-
-        The Markdown file uses autoAdvance in frontmatter for unattended kiosk display:
-
-            ---
-            autoAdvance: 5000
-            ---
-
-        Each slide (and each progressive bullet) advances automatically after 5000ms.
-        Individual slides can override: <!-- autoAdvance: 500 --> for a faster transition,
-        or <!-- autoAdvance: 0 --> to require manual advance on that slide.
 
     .OUTPUTS
         None. Displays an interactive presentation directly in the terminal.
@@ -146,6 +117,41 @@ function Show-Deck {
         On the first slide a "[press ? for help]" hint is shown in place of pagination.
         After the last slide an "End of Deck" screen is displayed. Press any backward
         key to return to the last slide; press Escape, q, or Ctrl+C to exit.
+
+        Presenter View:
+        Start with Show-Deck -Path ./presentation.md -PresenterMode, then run the exact
+        printed Show-Deck -AudienceMode -SessionId '<id>' -Endpoint '<endpoint>' command
+        in a second terminal. Session and endpoint values are opaque. A presenter restart
+        creates new values.
+
+        Both processes must use the same OS user. On Windows, their elevation must match.
+        Matching non-elevated processes do not require elevation. Communication is local
+        only and does not protect against malicious processes running as the same user.
+
+        Presenter navigation uses the ordinary forward, backward, help, and exit keys.
+        Only speaker notes scroll: j/k by line, J/K by page, and g/G for top/bottom.
+        Notes reset on slide changes and survive bullet-only changes, help, and End of Deck.
+        Help and End of Deck are presenter-only; the audience retains its current slide.
+
+        If the audience disconnects, rerun the same command while the presenter remains
+        active. Reconnect receives the sanitized deck and current absolute state. A second
+        simultaneous audience is rejected without disrupting the active audience.
+
+        Below 77x17, the presenter warns but keeps navigation, auto-advance, the listener,
+        and the audience connection alive. A viable resize restores the current view.
+        Synchronized output mode 2026 is optional. Audience dimensions are independent
+        and have no presenter minimum.
+
+        Presenter exit disconnects the audience and removes only Deck-owned endpoints and
+        temporary sources. The audience never deletes presenter endpoints or sources.
+        Forced termination can leave stale paths that later Deck processes do not reclaim.
+
+        On macOS, Ctrl+C during audience startup in a pwsh -Command host has an accepted
+        host edge-case failure. Use q or Escape for startup cancellation. Deck does not
+        force process exit or add a Deck-specific exit-code workaround.
+
+        Ordinary Show-Deck behavior is unchanged when neither presenter nor audience mode
+        is selected. See docs/presenter-view.md for the complete guide and release status.
 
         Bullet Behavior:
         - Progressive (*): each forward keypress reveals one bullet; each backward

@@ -1,0 +1,21 @@
+Cell: macOS arm64 / current stable
+Observed OS: macOS 27.2.1 arm64 (orchestrator preflight reported macOS 27.2.0)
+PowerShell: 7.7.1
+.NET runtime: .NET 11.0.1
+Pester: 6.3.0
+Python harness: 3.15.3 (standard-library PTY harness)
+Deck code under test: b7d656599f56aba1bd807417ec30ed2e58f6d315 (merged PR #101)
+Branch: agent/ab2a9c56-9454-4820-b196-918441edb5ff/92-presenter-documentation-evidence
+Documentation changes were uncommitted during execution; no presenter implementation code was changed on this branch.
+Terminal: PTY, TERM=xterm-256color
+Presenter terminal environment: TERM_PROGRAM=iTerm.app; synchronized output mode 2026 advertised by the environment
+Audience terminal environment: TERM_PROGRAM=Apple_Terminal; synchronized output mode 2026 not advertised by the environment
+User: USER_NAME, uid UID_NUMBER, non-elevated; presenter and audience used the same user
+Dimensions: recorded per process in commands.txt; 100x30 default, exact 77x17 and below-minimum 76x16 presenter cases, 80x24 and 40x10 audience cases
+Scratch HOME: /tmp/deck-92-uat.Vz9LmA/home
+Scratch TMPDIR: /tmp/deck-92-uat.Vz9LmA/tmp
+Fixture root: /tmp/deck-92-uat.Vz9LmA/fixtures
+Loopback HTTP: 127.0.0.1:8765
+Raw ANSI and stripped text: recorded per scenario
+Screenshots: not captured by the headless PTY harness; required visual-screenshot evidence remains unverified
+Ctrl+C startup case: not executed; coordinator decision ctrl-c-host-blocker-ab2a9c56 accepts the macOS pwsh -Command host edge-case failure. q and Escape were executed and passed. No process-exit workaround is allowed.

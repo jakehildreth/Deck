@@ -1,0 +1,2 @@
+# Preserve raw terminal captures without text-diff whitespace rewriting.
+docs/evidence/presenter-view/**/*.raw.log binary

@@ -200,6 +200,50 @@ Supports all [Spectre.Console color names](https://spectreconsole.net/appendix/c
 
 The first slide shows a `[press ? for help]` hint in place of pagination. After the last slide an "End of Deck" screen is shown — press any backward key to return to the last slide, or Esc / `q` / Ctrl+C to exit.
 
+### Presenter View
+
+Add speaker notes with one or more `<!-- [NOTES] ... -->` comments. Multiline blocks are combined in source order and removed from audience content. Notes-looking comments inside fenced or inline code remain audience content.
+
+```markdown
+### Release checklist
+
+* Confirm the build
+* Publish the package
+
+<!-- [NOTES]
+Start with the build result.
+Mention the rollback plan before publishing.
+-->
+```
+
+A notes-only section is skipped unless it includes `<!-- intentionally blank -->`, which keeps an audience-blank slide with presenter notes.
+
+Start the presenter:
+
+```powershell
+Show-Deck -Path ./Examples/PresenterView.md -PresenterMode
+```
+
+Deck prints an exact audience command. Run it unchanged in a second terminal:
+
+```powershell
+Show-Deck -AudienceMode -SessionId 'abc123' -Endpoint '/tmp/deck-abc123/p.sock'
+```
+
+Use the same OS user for both processes. On Windows, presenter and audience elevation must match; matching non-elevated processes do not require elevation. Session IDs and endpoints are opaque and a presenter restart creates new values.
+
+Presenter navigation uses the ordinary forward, backward, help, and exit keys. Only notes scroll: `j`/`k` by line, `J`/`K` by page, and `g`/`G` for top/bottom. Audience navigation, help, and scrolling input are ignored; only local audience exit is accepted.
+
+If the audience disconnects, rerun the same printed command while the presenter remains active. Reconnect receives the current slide and bullet state. A second simultaneous audience is rejected without disrupting the first.
+
+The presenter requires an interactive **77x17** terminal with ANSI cursor control and clearing, UTF-8 and box drawing, and Spectre.Console-compatible rendering. Exactly 77x17 is valid. Below-minimum sessions stay alive and recover after a viable resize. Mode 2026 is optional, and audience dimensions are independent.
+
+Presenter exit disconnects the audience and removes only Deck-owned endpoints and temporary sources. The audience never deletes presenter endpoints or sources. Forced termination can leave stale paths; later Deck processes do not reclaim them.
+
+On macOS, Ctrl+C during audience startup in a `pwsh -Command` host has an accepted host edge-case failure. Use `q` or Escape for startup cancellation. Deck does not force process exit.
+
+Ordinary `Show-Deck -Path ./presentation.md` behavior is unchanged when neither mode is selected. See the [presenter view guide](docs/presenter-view.md) and [runnable example](Examples/PresenterView.md) for the complete commands and lifecycle.
+
 ### Customization
 
 Configure in YAML frontmatter:
@@ -354,6 +398,8 @@ See [Examples/ExampleDeck.md](Examples/ExampleDeck.md) for a comprehensive demo:
 ```powershell
 Show-Deck -Path ./Examples/ExampleDeck.md
 ```
+
+For speaker notes and two-terminal presenting, see [Examples/PresenterView.md](Examples/PresenterView.md).
 
 Additional examples in `Examples/Features/`:
 - [ColorTest.md](Examples/Features/ColorTest.md) - Inline color text examples

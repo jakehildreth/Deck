@@ -1,0 +1,254 @@
+[?1h=[c[c[cVERBOSE: Starting presentation from: /tmp/deck-presenter-worker-1.ab2a9c56/Examples/PresenterView.md at slide 1 with strict mode: False
+VERBOSE: Performing the operation "Import Deck dependencies" on target "Deck runtime dependencies".
+VERBOSE: Checking for TextMate module
+VERBOSE: TextMate is already loaded in the session
+VERBOSE: Dependency check complete
+VERBOSE: Starting markdown parsing for: /tmp/deck-presenter-worker-1.ab2a9c56/Examples/PresenterView.md
+VERBOSE: Found YAML frontmatter, parsing settings
+VERBOSE:   Setting: background = black
+VERBOSE:   Setting: foreground = white
+VERBOSE:   Setting: border = magenta
+VERBOSE:   Setting: borderStyle = rounded
+VERBOSE: Splitting markdown into slides
+VERBOSE:   Slide 1 : # Presenter View...
+VERBOSE:   Slide 2 : ### Navigate Together...
+VERBOSE:   Slide 3 : ### Code Stays Visible...
+VERBOSE:   Slide 4 : Intentionally blank
+VERBOSE:   Slide 5 : ### Ready to Present...
+VERBOSE: Found 5 slides
+VERBOSE: Markdown parsing complete
+VERBOSE: Loaded 5 slides
+VERBOSE: Performing the operation "Present Deck in the current terminal" on target "/tmp/deck-presenter-worker-1.ab2a9c56/Examples/PresenterView.md".
+[H                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+[HVERBOSE: Rendering title slide 1/5
+VERBOSE:   Title: Presenter View
+VERBOSE:   Figlet color: White
+VERBOSE:   Border color: Magenta → Magenta1 (mapped)
+VERBOSE:   Border style: Rounded
+╭─press ? for help─────────────────────────────────────────────────────────────────────────────────╮
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                  ____                                       _                                    │
+│                 |  _ \   _ __    ___   ___    ___   _ __   | |_    ___   _ __                    │
+│                 | |_) | | '__|  / _ \ / __|  / _ \ | '_ \  | __|  / _ \ | '__|                   │
+│                 |  __/  | |    |  __/ \__ \ |  __/ | | | | | |_  |  __/ | |                      │
+│                 |_|     |_|     \___| |___/  \___| |_| |_|  \__|  \___| |_|                      │
+│                                                                                                  │
+│                                  __     __  _                                                    │
+│                                  \ \   / / (_)   ___  __      __                                 │
+│                                   \ \ / /  | |  / _ \ \ \ /\ / /                                 │
+│                                    \ V /   | | |  __/  \ V  V /                                  │
+│                                     \_/    |_|  \___|   \_/\_/                                   │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+VERBOSE: Title slide rendered
+VERBOSE: Advanced to slide 2
+[H                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+[HVERBOSE: Rendering content slide 2/5 with 0 bullets
+VERBOSE: Rendering content slide #2
+VERBOSE:   Header (H3): Navigate Together
+VERBOSE:   Border color: Magenta → Magenta1 (mapped)
+VERBOSE:   Border style: Rounded
+VERBOSE:   Figlet color: White
+VERBOSE:   Using h3 font: mini
+VERBOSE:   Content height: 7, top padding: 10, bottom padding: 10
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                  ___                                             │
+│          |\ |   _.      o   _    _.  _|_   _      |    _    _    _   _|_  |_    _   ._           │
+│          | \|  (_|  \/  |  (_|  (_|   |_  (/_     |   (_)  (_|  (/_   |_  | |  (/_  |            │
+│                             _|                              _|                                   │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+VERBOSE: Content slide rendered
+VERBOSE: Revealed bullet 1/3
+[H                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+[HVERBOSE: Rendering content slide 2/5 with 1 bullets
+VERBOSE: Rendering content slide #2
+VERBOSE:   Header (H3): Navigate Together
+VERBOSE:   Border color: Magenta → Magenta1 (mapped)
+VERBOSE:   Border style: Rounded
+VERBOSE:   Figlet color: White
+VERBOSE:   Using h3 font: mini
+VERBOSE:   Content height: 7, top padding: 10, bottom padding: 10
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                  ___                                             │
+│          |\ |   _.      o   _    _.  _|_   _      |    _    _    _   _|_  |_    _   ._           │
+│          | \|  (_|  \/  |  (_|  (_|   |_  (/_     |   (_)  (_|  (/_   |_  | |  (/_  |            │
+│                             _|                              _|                                   │
+│                                    • Reveal the first point                                      │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+│                                                                                                  │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+VERBOSE: Content slide rendered
+VERBOSE: User requested exit
+VERBOSE: Presentation ended
+[H                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                            Goodbye! <3                                             
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+[?1h=]0;[3J[H[2JVERBOSE: Show-Deck complete

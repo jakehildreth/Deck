@@ -1,0 +1,1305 @@
+﻿<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<test-results xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="nunit_schema_2.5.xsd" name="Pester" total="428" errors="0" failures="0" not-run="0" inconclusive="0" ignored="0" skipped="0" invalid="0" date="2026-12-20" time="23:47:31">
+  <environment user-domain="" nunit-version="2.5.8.0" os-version="27.2.0" user="USER_NAME" clr-version="11.0.1" machine-name="HOST_NAME" platform="Darwin" cwd="/tmp/deck-92-pester.fsdC76" />
+  <culture-info current-culture="en-US" current-uiculture="en-US" />
+  <test-suite type="TestFixture" name="Pester" executed="True" result="Success" success="True" time="15.8521" asserts="0" description="Pester">
+    <results>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/ConvertFrom-DeckMarkdown.Tests.ps1" executed="True" result="Success" success="True" time="1.3189" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/ConvertFrom-DeckMarkdown.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown" executed="True" result="Success" success="True" time="0.9576" asserts="0" description="ConvertFrom-DeckMarkdown">
+            <results>
+              <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When parsing markdown with YAML frontmatter" executed="True" result="Success" success="True" time="0.3177" asserts="0" description="ConvertFrom-DeckMarkdown.When parsing markdown with YAML frontmatter">
+                <results>
+                  <test-case description="Should parse YAML frontmatter correctly" name="ConvertFrom-DeckMarkdown.When parsing markdown with YAML frontmatter.Should parse YAML frontmatter correctly" time="0.1868" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should extract markdown content without frontmatter" name="ConvertFrom-DeckMarkdown.When parsing markdown with YAML frontmatter.Should extract markdown content without frontmatter" time="0.0366" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should preserve default values for unspecified settings" name="ConvertFrom-DeckMarkdown.When parsing markdown with YAML frontmatter.Should preserve default values for unspecified settings" time="0.0212" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should return slide objects with properties" name="ConvertFrom-DeckMarkdown.When parsing markdown with YAML frontmatter.Should return slide objects with properties" time="0.0317" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When parsing markdown without YAML frontmatter" executed="True" result="Success" success="True" time="0.3684" asserts="0" description="ConvertFrom-DeckMarkdown.When parsing markdown without YAML frontmatter">
+                <results>
+                  <test-case description="Should use default settings" name="ConvertFrom-DeckMarkdown.When parsing markdown without YAML frontmatter.Should use default settings" time="0.021" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should return all markdown as single slide" name="ConvertFrom-DeckMarkdown.When parsing markdown without YAML frontmatter.Should return all markdown as single slide" time="0.0068" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should warn about no slide delimiters" name="ConvertFrom-DeckMarkdown.When parsing markdown without YAML frontmatter.Should warn about no slide delimiters" time="0.017" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When parsing YAML with different value types" executed="True" result="Success" success="True" time="0.4046" asserts="0" description="ConvertFrom-DeckMarkdown.When parsing YAML with different value types">
+                <results>
+                  <test-case description="Should handle hex color values" name="ConvertFrom-DeckMarkdown.When parsing YAML with different value types.Should handle hex color values" time="0.0071" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should handle quoted strings" name="ConvertFrom-DeckMarkdown.When parsing YAML with different value types.Should handle quoted strings" time="0.007" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should handle boolean false" name="ConvertFrom-DeckMarkdown.When parsing YAML with different value types.Should handle boolean false" time="0.0124" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When file path is invalid" executed="True" result="Success" success="True" time="0.4571" asserts="0" description="ConvertFrom-DeckMarkdown.When file path is invalid">
+                <results>
+                  <test-case description="Should throw a validation error" name="ConvertFrom-DeckMarkdown.When file path is invalid.Should throw a validation error" time="0.0462" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When YAML contains unknown keys" executed="True" result="Success" success="True" time="0.4878" asserts="0" description="ConvertFrom-DeckMarkdown.When YAML contains unknown keys">
+                <results>
+                  <test-case description="Should warn about unknown settings" name="ConvertFrom-DeckMarkdown.When YAML contains unknown keys.Should warn about unknown settings" time="0.0085" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should still parse known settings" name="ConvertFrom-DeckMarkdown.When YAML contains unknown keys.Should still parse known settings" time="0.0149" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When splitting slides by horizontal rules" executed="True" result="Success" success="True" time="0.5377" asserts="0" description="ConvertFrom-DeckMarkdown.When splitting slides by horizontal rules">
+                <results>
+                  <test-case description="Should split by --- delimiter" name="ConvertFrom-DeckMarkdown.When splitting slides by horizontal rules.Should split by --- delimiter" time="0.0072" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should number slides correctly" name="ConvertFrom-DeckMarkdown.When splitting slides by horizontal rules.Should number slides correctly" time="0.0136" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should preserve slide content" name="ConvertFrom-DeckMarkdown.When splitting slides by horizontal rules.Should preserve slide content" time="0.008" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should mark slides as not blank" name="ConvertFrom-DeckMarkdown.When splitting slides by horizontal rules.Should mark slides as not blank" time="0.0141" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When splitting by different delimiter types" executed="True" result="Success" success="True" time="0.5531" asserts="0" description="ConvertFrom-DeckMarkdown.When splitting by different delimiter types">
+                <results>
+                  <test-case description="Should split by ---, ***, and ___ delimiters" name="ConvertFrom-DeckMarkdown.When splitting by different delimiter types.Should split by ---, ***, and ___ delimiters" time="0.0073" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When handling empty slides" executed="True" result="Success" success="True" time="0.5723" asserts="0" description="ConvertFrom-DeckMarkdown.When handling empty slides">
+                <results>
+                  <test-case description="Should skip empty slides" name="ConvertFrom-DeckMarkdown.When handling empty slides.Should skip empty slides" time="0.0085" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When handling intentionally blank slides" executed="True" result="Success" success="True" time="0.5944" asserts="0" description="ConvertFrom-DeckMarkdown.When handling intentionally blank slides">
+                <results>
+                  <test-case description="Should include intentionally blank slides" name="ConvertFrom-DeckMarkdown.When handling intentionally blank slides.Should include intentionally blank slides" time="0.0066" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should mark intentionally blank slides correctly" name="ConvertFrom-DeckMarkdown.When handling intentionally blank slides.Should mark intentionally blank slides correctly" time="0.0099" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When autoAdvance is configured" executed="True" result="Success" success="True" time="0.6606" asserts="0" description="ConvertFrom-DeckMarkdown.When autoAdvance is configured">
+                <results>
+                  <test-case description="Should parse autoAdvance as int (ms) from frontmatter" name="ConvertFrom-DeckMarkdown.When autoAdvance is configured.Should parse autoAdvance as int (ms) from frontmatter" time="0.021" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should default autoAdvance to 0 when absent from frontmatter" name="ConvertFrom-DeckMarkdown.When autoAdvance is configured.Should default autoAdvance to 0 when absent from frontmatter" time="0.0174" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should parse autoAdvance from per-slide override comment" name="ConvertFrom-DeckMarkdown.When autoAdvance is configured.Should parse autoAdvance from per-slide override comment" time="0.0095" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should allow per-slide override of 0 to disable global timer" name="ConvertFrom-DeckMarkdown.When autoAdvance is configured.Should allow per-slide override of 0 to disable global timer" time="0.0105" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When fade settings are configured" executed="True" result="Success" success="True" time="0.6998" asserts="0" description="ConvertFrom-DeckMarkdown.When fade settings are configured">
+                <results>
+                  <test-case description="Should default fadeBullets to false and fadeColor to null when absent" name="ConvertFrom-DeckMarkdown.When fade settings are configured.Should default fadeBullets to false and fadeColor to null when absent" time="0.0115" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should parse fadeBullets bool and fadeColor from frontmatter" name="ConvertFrom-DeckMarkdown.When fade settings are configured.Should parse fadeBullets bool and fadeColor from frontmatter" time="0.0121" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should parse fadeBullets and fadeColor from per-slide override comments" name="ConvertFrom-DeckMarkdown.When fade settings are configured.Should parse fadeBullets and fadeColor from per-slide override comments" time="0.0113" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When parsing speaker notes" executed="True" result="Success" success="True" time="0.8924" asserts="0" description="ConvertFrom-DeckMarkdown.When parsing speaker notes">
+                <results>
+                  <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should extract case-insensitive multiline notes with flexible delimiter whitespace" executed="True" result="Success" success="True" time="0.0224" asserts="0" description="Should extract case-insensitive multiline notes with flexible delimiter whitespace">
+                    <results>
+                      <test-case description="Should extract case-insensitive multiline notes with flexible delimiter whitespace" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should extract case-insensitive multiline notes with flexible delimiter whitespace" time="0.0224" asserts="0" success="True" result="Success" executed="True" />
+                    </results>
+                  </test-suite>
+                  <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should combine non-empty blocks in source order with one blank line" executed="True" result="Success" success="True" time="0.0092" asserts="0" description="Should combine non-empty blocks in source order with one blank line">
+                    <results>
+                      <test-case description="Should combine non-empty blocks in source order with one blank line" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should combine non-empty blocks in source order with one blank line" time="0.0092" asserts="0" success="True" result="Success" executed="True" />
+                    </results>
+                  </test-suite>
+                  <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should terminate each notes block at the first closing delimiter" executed="True" result="Success" success="True" time="0.0074" asserts="0" description="Should terminate each notes block at the first closing delimiter">
+                    <results>
+                      <test-case description="Should terminate each notes block at the first closing delimiter" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should terminate each notes block at the first closing delimiter" time="0.0074" asserts="0" success="True" result="Success" executed="True" />
+                    </results>
+                  </test-suite>
+                  <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should leave notes-looking comments inside triple-backtick fences untouched" executed="True" result="Success" success="True" time="0.0148" asserts="0" description="Should leave notes-looking comments inside triple-backtick fences untouched">
+                    <results>
+                      <test-case description="Should leave notes-looking comments inside triple-backtick fences untouched" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should leave notes-looking comments inside triple-backtick fences untouched" time="0.0148" asserts="0" success="True" result="Success" executed="True" />
+                    </results>
+                  </test-suite>
+                  <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should leave notes-looking comments inside inline code spans untouched" executed="True" result="Success" success="True" time="0.0194" asserts="0" description="Should leave notes-looking comments inside inline code spans untouched">
+                    <results>
+                      <test-case description="Should leave notes-looking comments inside inline code spans untouched" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should leave notes-looking comments inside inline code spans untouched" time="0.0194" asserts="0" success="True" result="Success" executed="True" />
+                    </results>
+                  </test-suite>
+                  <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should terminate notes at the first original closing delimiter inside backticks" executed="True" result="Success" success="True" time="0.0123" asserts="0" description="Should terminate notes at the first original closing delimiter inside backticks">
+                    <results>
+                      <test-case description="Should terminate notes at the first original closing delimiter inside backticks" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should terminate notes at the first original closing delimiter inside backticks" time="0.0123" asserts="0" success="True" result="Success" executed="True" />
+                    </results>
+                  </test-suite>
+                  <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should treat empty notes blocks as absent notes without warnings" executed="True" result="Success" success="True" time="0.0115" asserts="0" description="Should treat empty notes blocks as absent notes without warnings">
+                    <results>
+                      <test-case description="Should treat empty notes blocks as absent notes without warnings" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should treat empty notes blocks as absent notes without warnings" time="0.0115" asserts="0" success="True" result="Success" executed="True" />
+                    </results>
+                  </test-suite>
+                  <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should skip notes-only sections unless intentionally blank and preserve blank-slide notes" executed="True" result="Success" success="True" time="0.0109" asserts="0" description="Should skip notes-only sections unless intentionally blank and preserve blank-slide notes">
+                    <results>
+                      <test-case description="Should skip notes-only sections unless intentionally blank and preserve blank-slide notes" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should skip notes-only sections unless intentionally blank and preserve blank-slide notes" time="0.0109" asserts="0" success="True" result="Success" executed="True" />
+                    </results>
+                  </test-suite>
+                  <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should remove notes before override handling and heading-only classification" executed="True" result="Success" success="True" time="0.0194" asserts="0" description="Should remove notes before override handling and heading-only classification">
+                    <results>
+                      <test-case description="Should remove notes before override handling and heading-only classification" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should remove notes before override handling and heading-only classification" time="0.0194" asserts="0" success="True" result="Success" executed="True" />
+                    </results>
+                  </test-suite>
+                  <test-suite type="ParameterizedTest" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should keep &lt;Delimiter&gt; lines inside notes in one slide" executed="True" result="Success" success="True" time="0.0598" asserts="0" description="Should keep &lt;Delimiter&gt; lines inside notes in one slide">
+                    <results>
+                      <test-case description="Should keep --- lines inside notes in one slide" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should keep --- lines inside notes in one slide" time="0.0251" asserts="0" success="True" result="Success" executed="True" />
+                      <test-case description="Should keep *** lines inside notes in one slide" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should keep *** lines inside notes in one slide" time="0.0159" asserts="0" success="True" result="Success" executed="True" />
+                      <test-case description="Should keep ___ lines inside notes in one slide" name="ConvertFrom-DeckMarkdown.When parsing speaker notes.Should keep ___ lines inside notes in one slide" time="0.0188" asserts="0" success="True" result="Success" executed="True" />
+                    </results>
+                  </test-suite>
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertFrom-DeckMarkdown.When preserving ordinary slide splitting" executed="True" result="Success" success="True" time="0.9391" asserts="0" description="ConvertFrom-DeckMarkdown.When preserving ordinary slide splitting">
+                <results>
+                  <test-suite type="ParameterizedTest" name="ConvertFrom-DeckMarkdown.When preserving ordinary slide splitting.Should keep &lt;Delimiter&gt; between backticks as a slide delimiter without notes" executed="True" result="Success" success="True" time="0.0413" asserts="0" description="Should keep &lt;Delimiter&gt; between backticks as a slide delimiter without notes">
+                    <results>
+                      <test-case description="Should keep --- between backticks as a slide delimiter without notes" name="ConvertFrom-DeckMarkdown.When preserving ordinary slide splitting.Should keep --- between backticks as a slide delimiter without notes" time="0.0152" asserts="0" success="True" result="Success" executed="True" />
+                      <test-case description="Should keep *** between backticks as a slide delimiter without notes" name="ConvertFrom-DeckMarkdown.When preserving ordinary slide splitting.Should keep *** between backticks as a slide delimiter without notes" time="0.0153" asserts="0" success="True" result="Success" executed="True" />
+                      <test-case description="Should keep ___ between backticks as a slide delimiter without notes" name="ConvertFrom-DeckMarkdown.When preserving ordinary slide splitting.Should keep ___ between backticks as a slide delimiter without notes" time="0.0108" asserts="0" success="True" result="Success" executed="True" />
+                    </results>
+                  </test-suite>
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/ConvertTo-DeckSanitizedPresentation.Tests.ps1" executed="True" result="Success" success="True" time="0.1423" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/ConvertTo-DeckSanitizedPresentation.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="ConvertTo-DeckSanitizedPresentation" executed="True" result="Success" success="True" time="0.1167" asserts="0" description="ConvertTo-DeckSanitizedPresentation">
+            <results>
+              <test-case description="Should preserve audience data and absolute source metadata without speaker notes" name="ConvertTo-DeckSanitizedPresentation.Should preserve audience data and absolute source metadata without speaker notes" time="0.0782" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Should restore double-backtick audience code exactly in content and sanitized JSON" name="ConvertTo-DeckSanitizedPresentation.Should restore double-backtick audience code exactly in content and sanitized JSON" time="0.0119" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Should retain the parse-time source base when the location changes before sanitization" name="ConvertTo-DeckSanitizedPresentation.Should retain the parse-time source base when the location changes before sanitization" time="0.0224" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/ConvertTo-SpectreMarkup.Tests.ps1" executed="True" result="Success" success="True" time="1.0737" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/ConvertTo-SpectreMarkup.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="ConvertTo-SpectreMarkup" executed="True" result="Success" success="True" time="0.6184" asserts="0" description="ConvertTo-SpectreMarkup">
+            <results>
+              <test-suite type="TestFixture" name="ConvertTo-SpectreMarkup.Bold formatting" executed="True" result="Success" success="True" time="0.0247" asserts="0" description="ConvertTo-SpectreMarkup.Bold formatting">
+                <results>
+                  <test-case description="Converts **bold** syntax" name="ConvertTo-SpectreMarkup.Bold formatting.Converts **bold** syntax" time="0.0122" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Converts __bold__ syntax" name="ConvertTo-SpectreMarkup.Bold formatting.Converts __bold__ syntax" time="0.0046" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles multiple bold sections" name="ConvertTo-SpectreMarkup.Bold formatting.Handles multiple bold sections" time="0.0042" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertTo-SpectreMarkup.Italic formatting" executed="True" result="Success" success="True" time="0.0449" asserts="0" description="ConvertTo-SpectreMarkup.Italic formatting">
+                <results>
+                  <test-case description="Converts *italic* syntax" name="ConvertTo-SpectreMarkup.Italic formatting.Converts *italic* syntax" time="0.0051" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Converts _italic_ syntax" name="ConvertTo-SpectreMarkup.Italic formatting.Converts _italic_ syntax" time="0.0046" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles multiple italic sections" name="ConvertTo-SpectreMarkup.Italic formatting.Handles multiple italic sections" time="0.0043" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertTo-SpectreMarkup.Inline code formatting" executed="True" result="Success" success="True" time="0.0813" asserts="0" description="ConvertTo-SpectreMarkup.Inline code formatting">
+                <results>
+                  <test-case description="Converts `code` syntax" name="ConvertTo-SpectreMarkup.Inline code formatting.Converts `code` syntax" time="0.0166" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles multiple code sections" name="ConvertTo-SpectreMarkup.Inline code formatting.Handles multiple code sections" time="0.0052" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Leaves angle brackets untouched in code (Spectre markup only treats [ ] as special)" name="ConvertTo-SpectreMarkup.Inline code formatting.Leaves angle brackets untouched in code (Spectre markup only treats [ ] as special)" time="0.0051" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Escapes square brackets in code by doubling" name="ConvertTo-SpectreMarkup.Inline code formatting.Escapes square brackets in code by doubling" time="0.0056" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertTo-SpectreMarkup.Strikethrough formatting" executed="True" result="Success" success="True" time="0.2925" asserts="0" description="ConvertTo-SpectreMarkup.Strikethrough formatting">
+                <results>
+                  <test-case description="Converts ~~strikethrough~~ syntax" name="ConvertTo-SpectreMarkup.Strikethrough formatting.Converts ~~strikethrough~~ syntax" time="0.0978" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles multiple strikethrough sections" name="ConvertTo-SpectreMarkup.Strikethrough formatting.Handles multiple strikethrough sections" time="0.1086" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertTo-SpectreMarkup.Mixed formatting" executed="True" result="Success" success="True" time="0.4131" asserts="0" description="ConvertTo-SpectreMarkup.Mixed formatting">
+                <results>
+                  <test-case description="Handles bold and italic together" name="ConvertTo-SpectreMarkup.Mixed formatting.Handles bold and italic together" time="0.0061" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles bold and code together" name="ConvertTo-SpectreMarkup.Mixed formatting.Handles bold and code together" time="0.0089" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles all formatting types" name="ConvertTo-SpectreMarkup.Mixed formatting.Handles all formatting types" time="0.1009" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertTo-SpectreMarkup.Edge cases" executed="True" result="Success" success="True" time="0.4435" asserts="0" description="ConvertTo-SpectreMarkup.Edge cases">
+                <results>
+                  <test-case description="Returns unchanged text with no markdown" name="ConvertTo-SpectreMarkup.Edge cases.Returns unchanged text with no markdown" time="0.0079" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles empty string" name="ConvertTo-SpectreMarkup.Edge cases.Handles empty string" time="0.0103" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles text with existing Spectre markup" name="ConvertTo-SpectreMarkup.Edge cases.Handles text with existing Spectre markup" time="0.0071" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertTo-SpectreMarkup.Pipeline support" executed="True" result="Success" success="True" time="0.4676" asserts="0" description="ConvertTo-SpectreMarkup.Pipeline support">
+                <results>
+                  <test-case description="Accepts input from pipeline" name="ConvertTo-SpectreMarkup.Pipeline support.Accepts input from pipeline" time="0.0076" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Processes multiple pipeline items" name="ConvertTo-SpectreMarkup.Pipeline support.Processes multiple pipeline items" time="0.0087" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertTo-SpectreMarkup.Color formatting" executed="True" result="Success" success="True" time="0.5122" asserts="0" description="ConvertTo-SpectreMarkup.Color formatting">
+                <results>
+                  <test-case description="Converts simple color tag syntax" name="ConvertTo-SpectreMarkup.Color formatting.Converts simple color tag syntax" time="0.0075" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Converts span style color syntax" name="ConvertTo-SpectreMarkup.Color formatting.Converts span style color syntax" time="0.0081" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles multiple color sections" name="ConvertTo-SpectreMarkup.Color formatting.Handles multiple color sections" time="0.0068" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles color with bold" name="ConvertTo-SpectreMarkup.Color formatting.Handles color with bold" time="0.0067" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles color with italic" name="ConvertTo-SpectreMarkup.Color formatting.Handles color with italic" time="0.0101" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertTo-SpectreMarkup.Bullet rendering" executed="True" result="Success" success="True" time="0.5817" asserts="0" description="ConvertTo-SpectreMarkup.Bullet rendering">
+                <results>
+                  <test-case description="Replaces dash bullet with unicode bullet" name="ConvertTo-SpectreMarkup.Bullet rendering.Replaces dash bullet with unicode bullet" time="0.0076" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Replaces asterisk bullet with unicode bullet" name="ConvertTo-SpectreMarkup.Bullet rendering.Replaces asterisk bullet with unicode bullet" time="0.0065" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Preserves leading indentation on dash bullet" name="ConvertTo-SpectreMarkup.Bullet rendering.Preserves leading indentation on dash bullet" time="0.0093" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Preserves leading indentation on asterisk bullet" name="ConvertTo-SpectreMarkup.Bullet rendering.Preserves leading indentation on asterisk bullet" time="0.0069" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Does not replace dash mid-line" name="ConvertTo-SpectreMarkup.Bullet rendering.Does not replace dash mid-line" time="0.0068" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Does not replace asterisk mid-line" name="ConvertTo-SpectreMarkup.Bullet rendering.Does not replace asterisk mid-line" time="0.0065" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Applies inline formatting after bullet replacement" name="ConvertTo-SpectreMarkup.Bullet rendering.Applies inline formatting after bullet replacement" time="0.0081" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Applies inline code after bullet replacement" name="ConvertTo-SpectreMarkup.Bullet rendering.Applies inline code after bullet replacement" time="0.0121" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertTo-SpectreMarkup.Image syntax inside inline code" executed="True" result="Success" success="True" time="0.6014" asserts="0" description="ConvertTo-SpectreMarkup.Image syntax inside inline code">
+                <results>
+                  <test-case description="Escapes inline-code image syntax exactly once" name="ConvertTo-SpectreMarkup.Image syntax inside inline code.Escapes inline-code image syntax exactly once" time="0.0078" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Preserves existing image escaping outside inline code" name="ConvertTo-SpectreMarkup.Image syntax inside inline code.Preserves existing image escaping outside inline code" time="0.0068" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/ConvertTo-TableCell.Tests.ps1" executed="True" result="Success" success="True" time="0.3128" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/ConvertTo-TableCell.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="ConvertTo-TableCell" executed="True" result="Success" success="True" time="0.2729" asserts="0" description="ConvertTo-TableCell">
+            <results>
+              <test-suite type="TestFixture" name="ConvertTo-TableCell.Markdown links" executed="True" result="Success" success="True" time="0.0315" asserts="0" description="ConvertTo-TableCell.Markdown links">
+                <results>
+                  <test-case description="Converts [text](url) to a clickable link" name="ConvertTo-TableCell.Markdown links.Converts [text](url) to a clickable link" time="0.0085" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Converts multiple links in one cell" name="ConvertTo-TableCell.Markdown links.Converts multiple links in one cell" time="0.0068" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Preserves surrounding text around a link" name="ConvertTo-TableCell.Markdown links.Preserves surrounding text around a link" time="0.0112" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertTo-TableCell.Inline formatting (issue #25)" executed="True" result="Success" success="True" time="0.1787" asserts="0" description="ConvertTo-TableCell.Inline formatting (issue #25)">
+                <results>
+                  <test-case description="Converts simple HTML color tags" name="ConvertTo-TableCell.Inline formatting (issue #25).Converts simple HTML color tags" time="0.0076" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Converts span color tags" name="ConvertTo-TableCell.Inline formatting (issue #25).Converts span color tags" time="0.0068" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Converts bold" name="ConvertTo-TableCell.Inline formatting (issue #25).Converts bold" time="0.0097" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Converts italic" name="ConvertTo-TableCell.Inline formatting (issue #25).Converts italic" time="0.007" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Converts inline code" name="ConvertTo-TableCell.Inline formatting (issue #25).Converts inline code" time="0.0069" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Converts strikethrough" name="ConvertTo-TableCell.Inline formatting (issue #25).Converts strikethrough" time="0.1031" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertTo-TableCell.Leading marker bullets" executed="True" result="Success" success="True" time="0.2291" asserts="0" description="ConvertTo-TableCell.Leading marker bullets">
+                <results>
+                  <test-case description="Converts a leading dash followed by space to a bullet" name="ConvertTo-TableCell.Leading marker bullets.Converts a leading dash followed by space to a bullet" time="0.0143" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Converts a leading asterisk followed by space to a bullet" name="ConvertTo-TableCell.Leading marker bullets.Converts a leading asterisk followed by space to a bullet" time="0.0071" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Converts a leading dash with leading whitespace" name="ConvertTo-TableCell.Leading marker bullets.Converts a leading dash with leading whitespace" time="0.007" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Still converts formatting after a bullet marker" name="ConvertTo-TableCell.Leading marker bullets.Still converts formatting after a bullet marker" time="0.0069" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Leaves a dash without trailing space as literal data" name="ConvertTo-TableCell.Leading marker bullets.Leaves a dash without trailing space as literal data" time="0.0092" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="ConvertTo-TableCell.Passthrough behavior" executed="True" result="Success" success="True" time="0.2683" asserts="0" description="ConvertTo-TableCell.Passthrough behavior">
+                <results>
+                  <test-case description="Returns plain text unchanged" name="ConvertTo-TableCell.Passthrough behavior.Returns plain text unchanged" time="0.0076" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns empty string unchanged" name="ConvertTo-TableCell.Passthrough behavior.Returns empty string unchanged" time="0.007" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns a single space unchanged" name="ConvertTo-TableCell.Passthrough behavior.Returns a single space unchanged" time="0.0066" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Preserves pre-escaped ANSI content without corruption" name="ConvertTo-TableCell.Passthrough behavior.Preserves pre-escaped ANSI content without corruption" time="0.0123" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckAudienceStartupCancellation.Tests.ps1" executed="True" result="Success" success="True" time="0.9264" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckAudienceStartupCancellation.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Audience startup cancellation" executed="True" result="Success" success="True" time="0.7649" asserts="0" description="Audience startup cancellation">
+            <results>
+              <test-case description="Cancels a pending connection attempt locally" name="Audience startup cancellation.Cancels a pending connection attempt locally" time="0.2218" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Cancels a pending initial handshake read and closes the connection" name="Audience startup cancellation.Cancels a pending initial handshake read and closes the connection" time="0.5369" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckPresenterAsyncProtocol.Tests.ps1" executed="True" result="Success" success="True" time="0.1561" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckPresenterAsyncProtocol.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Asynchronous Deck protocol IO" executed="True" result="Success" success="True" time="0.1282" asserts="0" description="Asynchronous Deck protocol IO">
+            <results>
+              <test-case description="Writes and reads an absolute navigation snapshot without blocking the caller" name="Asynchronous Deck protocol IO.Writes and reads an absolute navigation snapshot without blocking the caller" time="0.0708" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Leaves a pipe read pending until a frame arrives" name="Asynchronous Deck protocol IO.Leaves a pipe read pending until a frame arrives" time="0.029" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Uses the existing protocol validation for asynchronous reads" name="Asynchronous Deck protocol IO.Uses the existing protocol validation for asynchronous reads" time="0.0235" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckPresenterConnection.Tests.ps1" executed="True" result="Success" success="True" time="0.1342" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckPresenterConnection.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Presenter connection synchronization" executed="True" result="Success" success="True" time="0.1092" asserts="0" description="Presenter connection synchronization">
+            <results>
+              <test-case description="Supersedes a queued stale snapshot while a write is pending" name="Presenter connection synchronization.Supersedes a queued stale snapshot while a write is pending" time="0.0639" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Reports synchronized only for the latest matching render acknowledgement" name="Presenter connection synchronization.Reports synchronized only for the latest matching render acknowledgement" time="0.0207" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Uses a status-only per-revision timeout with a controllable clock" name="Presenter connection synchronization.Uses a status-only per-revision timeout with a controllable clock" time="0.0176" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckPresenterRecovery.Tests.ps1" executed="True" result="Success" success="True" time="0.3507" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckPresenterRecovery.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Presenter recovery handshake" executed="True" result="Success" success="True" time="0.3091" asserts="0" description="Presenter recovery handshake">
+            <results>
+              <test-case description="Completes a reconnect handshake without waiting for a silent hello" name="Presenter recovery handshake.Completes a reconnect handshake without waiting for a silent hello" time="0.1251" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Sends navigation that arrives during the final handshake poll" name="Presenter recovery handshake.Sends navigation that arrives during the final handshake poll" time="0.0653" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Rejects a bad reconnect without sending presentation content" name="Presenter recovery handshake.Rejects a bad reconnect without sending presentation content" time="0.0436" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Rejects a second simultaneous audience while preserving the active connection" name="Presenter recovery handshake.Rejects a second simultaneous audience while preserving the active connection" time="0.0701" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckPresenterTransport.Tests.ps1" executed="True" result="Success" success="True" time="1.352" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckPresenterTransport.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Deck presenter transport" executed="True" result="Success" success="True" time="1.2952" asserts="0" description="Deck presenter transport">
+            <results>
+              <test-case description="Exchanges a sanitized presentation and absolute snapshot before acknowledging the completed render" name="Deck presenter transport.Exchanges a sanitized presentation and absolute snapshot before acknowledging the completed render" time="0.0828" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Reports an initial render error without acknowledging or closing the connection" name="Deck presenter transport.Reports an initial render error without acknowledging or closing the connection" time="0.0334" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Accepts a listener whose asynchronous wait already completed" name="Deck presenter transport.Accepts a listener whose asynchronous wait already completed" time="0.0227" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Resends the same presentation and current snapshot idempotently on reconnect" name="Deck presenter transport.Resends the same presentation and current snapshot idempotently on reconnect" time="0.0409" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Rejects a wrong session without sending presentation content" name="Deck presenter transport.Rejects a wrong session without sending presentation content" time="0.0227" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Rejects a different user identity without sending presentation content" name="Deck presenter transport.Rejects a different user identity without sending presentation content" time="0.021" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Closes a malformed test peer without sending presentation content" name="Deck presenter transport.Closes a malformed test peer without sending presentation content" time="0.0323" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Keeps simultaneous presentation sessions independent" name="Deck presenter transport.Keeps simultaneous presentation sessions independent" time="0.0514" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Cleans only the closing presenter-owned endpoint and session directory" name="Deck presenter transport.Cleans only the closing presenter-owned endpoint and session directory" time="0.0339" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Warns without throwing when controlled cleanup fails" name="Deck presenter transport.Warns without throwing when controlled cleanup fails" time="0.0209" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Generates a different endpoint after a collision without reclaiming the first path" name="Deck presenter transport.Generates a different endpoint after a collision without reclaiming the first path" time="0.0586" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Preserves a cross-process holder socket and retries on a different endpoint" name="Deck presenter transport.Preserves a cross-process holder socket and retries on a different endpoint" time="0.5422" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Retries a pre-existing Unix directory collision without changing the existing directory" name="Deck presenter transport.Retries a pre-existing Unix directory collision without changing the existing directory" time="0.0579" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Rejects a missing Windows elevation value before presentation content" name="Deck presenter transport.Rejects a missing Windows elevation value before presentation content" time="0.0282" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Does not retry a non-collision listener failure" name="Deck presenter transport.Does not retry a non-collision listener failure" time="0.0265" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Does not use an existing path to retry a listener permission failure" name="Deck presenter transport.Does not use an existing path to retry a listener permission failure" time="0.0213" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Cleans an owned socket and directory after a post-bind listener failure" name="Deck presenter transport.Cleans an owned socket and directory after a post-bind listener failure" time="0.0201" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Does not retry a listener path-length failure" name="Deck presenter transport.Does not retry a listener path-length failure" time="0.0188" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Does not retry a Unix directory creation failure" name="Deck presenter transport.Does not retry a Unix directory creation failure" time="0.0933" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Preserves the primary endpoint error when partial rollback fails" name="Deck presenter transport.Preserves the primary endpoint error when partial rollback fails" time="0.0192" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Does not create session directories or endpoints with WhatIf" name="Deck presenter transport.Does not create session directories or endpoints with WhatIf" time="0.0118" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Does not close or delete a presenter session with WhatIf" name="Deck presenter transport.Does not close or delete a presenter session with WhatIf" time="0.0108" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Rejects listener creation for a closed session with a meaningful error" name="Deck presenter transport.Rejects listener creation for a closed session with a meaningful error" time="0.009" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckProtocol.Tests.ps1" executed="True" result="Success" success="True" time="0.2198" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/DeckProtocol.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Deck protocol framing" executed="True" result="Success" success="True" time="0.1957" asserts="0" description="Deck protocol framing">
+            <results>
+              <test-suite type="TestFixture" name="Deck protocol framing.Round-trips an absolute navigation snapshot in a little-endian length-prefixed envelope" executed="True" result="Success" success="True" time="0.0161" asserts="0" description="Round-trips an absolute navigation snapshot in a little-endian length-prefixed envelope">
+                <results>
+                  <test-case description="Round-trips an absolute navigation snapshot in a little-endian length-prefixed envelope" name="Deck protocol framing.Round-trips an absolute navigation snapshot in a little-endian length-prefixed envelope" time="0.0161" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Deck protocol framing.Rejects an oversized control frame before writing it" executed="True" result="Success" success="True" time="0.0104" asserts="0" description="Rejects an oversized control frame before writing it">
+                <results>
+                  <test-case description="Rejects an oversized control frame before writing it" name="Deck protocol framing.Rejects an oversized control frame before writing it" time="0.0104" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Deck protocol framing.Rejects an oversized sanitized-presentation frame before writing it" executed="True" result="Success" success="True" time="0.0583" asserts="0" description="Rejects an oversized sanitized-presentation frame before writing it">
+                <results>
+                  <test-case description="Rejects an oversized sanitized-presentation frame before writing it" name="Deck protocol framing.Rejects an oversized sanitized-presentation frame before writing it" time="0.0583" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Deck protocol framing.Rejects malformed JSON" executed="True" result="Success" success="True" time="0.0228" asserts="0" description="Rejects malformed JSON">
+                <results>
+                  <test-case description="Rejects malformed JSON" name="Deck protocol framing.Rejects malformed JSON" time="0.0228" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Deck protocol framing.Rejects an envelope without a payload property" executed="True" result="Success" success="True" time="0.0078" asserts="0" description="Rejects an envelope without a payload property">
+                <results>
+                  <test-case description="Rejects an envelope without a payload property" name="Deck protocol framing.Rejects an envelope without a payload property" time="0.0078" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Deck protocol framing.Rejects a wrong session before returning the envelope" executed="True" result="Success" success="True" time="0.0129" asserts="0" description="Rejects a wrong session before returning the envelope">
+                <results>
+                  <test-case description="Rejects a wrong session before returning the envelope" name="Deck protocol framing.Rejects a wrong session before returning the envelope" time="0.0129" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Deck protocol framing.Rejects an incompatible protocol version" executed="True" result="Success" success="True" time="0.0092" asserts="0" description="Rejects an incompatible protocol version">
+                <results>
+                  <test-case description="Rejects an incompatible protocol version" name="Deck protocol framing.Rejects an incompatible protocol version" time="0.0092" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Deck protocol framing.Rejects an unknown outgoing message type with a protocol error" executed="True" result="Success" success="True" time="0.0052" asserts="0" description="Rejects an unknown outgoing message type with a protocol error">
+                <results>
+                  <test-case description="Rejects an unknown outgoing message type with a protocol error" name="Deck protocol framing.Rejects an unknown outgoing message type with a protocol error" time="0.0052" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Deck protocol framing.Does not expose a production protocol version override" executed="True" result="Success" success="True" time="0.0082" asserts="0" description="Does not expose a production protocol version override">
+                <results>
+                  <test-case description="Does not expose a production protocol version override" name="Deck protocol framing.Does not expose a production protocol version override" time="0.0082" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="ParameterizedTest" name="Deck protocol framing.Rejects invalid or oversized payload length &lt;Length&gt; for &lt;MessageType&gt;" executed="True" result="Success" success="True" time="0.0379" asserts="0" description="Rejects invalid or oversized payload length &lt;Length&gt; for &lt;MessageType&gt;">
+                <results>
+                  <test-case description="Rejects invalid or oversized payload length 0 for navigationSnapshot" name="Deck protocol framing.Rejects invalid or oversized payload length 0 for navigationSnapshot" time="0.0202" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Rejects invalid or oversized payload length -1 for navigationSnapshot" name="Deck protocol framing.Rejects invalid or oversized payload length -1 for navigationSnapshot" time="0.0052" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Rejects invalid or oversized payload length 65537 for navigationSnapshot" name="Deck protocol framing.Rejects invalid or oversized payload length 65537 for navigationSnapshot" time="0.0049" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Rejects invalid or oversized payload length 16777217 for presentation" name="Deck protocol framing.Rejects invalid or oversized payload length 16777217 for presentation" time="0.0076" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Format-ProgressiveBulletLine.Tests.ps1" executed="True" result="Success" success="True" time="0.086" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Format-ProgressiveBulletLine.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Format-ProgressiveBulletLine" executed="True" result="Success" success="True" time="0.0594" asserts="0" description="Format-ProgressiveBulletLine">
+            <results>
+              <test-suite type="TestFixture" name="Format-ProgressiveBulletLine.When fade is disabled" executed="True" result="Success" success="True" time="0.0095" asserts="0" description="Format-ProgressiveBulletLine.When fade is disabled">
+                <results>
+                  <test-case description="Should convert the bullet marker to a glyph and not fade" name="Format-ProgressiveBulletLine.When fade is disabled.Should convert the bullet marker to a glyph and not fade" time="0.0066" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Format-ProgressiveBulletLine.When fading with the default dim style" executed="True" result="Success" success="True" time="0.0276" asserts="0" description="Format-ProgressiveBulletLine.When fading with the default dim style">
+                <results>
+                  <test-case description="Should wrap the converted line in dim and convert the bullet marker" name="Format-ProgressiveBulletLine.When fading with the default dim style.Should wrap the converted line in dim and convert the bullet marker" time="0.0042" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should compose dim over an inline color without removing it" name="Format-ProgressiveBulletLine.When fading with the default dim style.Should compose dim over an inline color without removing it" time="0.0071" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should preserve bold and italic under dim" name="Format-ProgressiveBulletLine.When fading with the default dim style.Should preserve bold and italic under dim" time="0.0037" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Format-ProgressiveBulletLine.When fading with a fixed fadeColor" executed="True" result="Success" success="True" time="0.0567" asserts="0" description="Format-ProgressiveBulletLine.When fading with a fixed fadeColor">
+                <results>
+                  <test-case description="Should wrap the converted line in the fade color" name="Format-ProgressiveBulletLine.When fading with a fixed fadeColor.Should wrap the converted line in the fade color" time="0.0048" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should override an inline foreground color with the fade color" name="Format-ProgressiveBulletLine.When fading with a fixed fadeColor.Should override an inline foreground color with the fade color" time="0.0091" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should override each of several inline colors" name="Format-ProgressiveBulletLine.When fading with a fixed fadeColor.Should override each of several inline colors" time="0.0042" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should preserve bold and links while overriding color" name="Format-ProgressiveBulletLine.When fading with a fixed fadeColor.Should preserve bold and links while overriding color" time="0.0038" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should rewrite only the foreground of inline code and keep its background" name="Format-ProgressiveBulletLine.When fading with a fixed fadeColor.Should rewrite only the foreground of inline code and keep its background" time="0.0038" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Get-SlideNavigation.Tests.ps1" executed="True" result="Success" success="True" time="0.5643" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Get-SlideNavigation.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Get-SlideNavigation" executed="True" result="Success" success="True" time="0.1391" asserts="0" description="Get-SlideNavigation">
+            <results>
+              <test-suite type="TestFixture" name="Get-SlideNavigation.Forward Navigation Keys" executed="True" result="Success" success="True" time="0.0445" asserts="0" description="Get-SlideNavigation.Forward Navigation Keys">
+                <results>
+                  <test-case description="Returns Next for Right Arrow key" name="Get-SlideNavigation.Forward Navigation Keys.Returns Next for Right Arrow key" time="0.0105" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns Next for Down Arrow key" name="Get-SlideNavigation.Forward Navigation Keys.Returns Next for Down Arrow key" time="0.0102" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns Next for Spacebar" name="Get-SlideNavigation.Forward Navigation Keys.Returns Next for Spacebar" time="0.0061" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns Next for Enter key" name="Get-SlideNavigation.Forward Navigation Keys.Returns Next for Enter key" time="0.0038" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns Next for N key" name="Get-SlideNavigation.Forward Navigation Keys.Returns Next for N key" time="0.0042" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns Next for Page Down key" name="Get-SlideNavigation.Forward Navigation Keys.Returns Next for Page Down key" time="0.0061" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Get-SlideNavigation.Backward Navigation Keys" executed="True" result="Success" success="True" time="0.0779" asserts="0" description="Get-SlideNavigation.Backward Navigation Keys">
+                <results>
+                  <test-case description="Returns Previous for Left Arrow key" name="Get-SlideNavigation.Backward Navigation Keys.Returns Previous for Left Arrow key" time="0.0042" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns Previous for Up Arrow key" name="Get-SlideNavigation.Backward Navigation Keys.Returns Previous for Up Arrow key" time="0.0036" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns Previous for Backspace key" name="Get-SlideNavigation.Backward Navigation Keys.Returns Previous for Backspace key" time="0.0037" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns Previous for P key" name="Get-SlideNavigation.Backward Navigation Keys.Returns Previous for P key" time="0.0145" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns Previous for Page Up key" name="Get-SlideNavigation.Backward Navigation Keys.Returns Previous for Page Up key" time="0.0039" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Get-SlideNavigation.Exit Keys" executed="True" result="Success" success="True" time="0.0951" asserts="0" description="Get-SlideNavigation.Exit Keys">
+                <results>
+                  <test-case description="Returns Exit for Escape key" name="Get-SlideNavigation.Exit Keys.Returns Exit for Escape key" time="0.0045" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns Exit for Ctrl+C" name="Get-SlideNavigation.Exit Keys.Returns Exit for Ctrl+C" time="0.0073" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Get-SlideNavigation.Presenter Notes Keys" executed="True" result="Success" success="True" time="0.1235" asserts="0" description="Get-SlideNavigation.Presenter Notes Keys">
+                <results>
+                  <test-suite type="ParameterizedTest" name="Get-SlideNavigation.Presenter Notes Keys.Returns &lt;Expected&gt; for &lt;Character&gt;" executed="True" result="Success" success="True" time="0.025" asserts="0" description="Returns &lt;Expected&gt; for &lt;Character&gt;">
+                    <results>
+                      <test-case description="Returns NotesDown for j" name="Get-SlideNavigation.Presenter Notes Keys.Returns NotesDown for j" time="0.0058" asserts="0" success="True" result="Success" executed="True" />
+                      <test-case description="Returns NotesUp for k" name="Get-SlideNavigation.Presenter Notes Keys.Returns NotesUp for k" time="0.0032" asserts="0" success="True" result="Success" executed="True" />
+                      <test-case description="Returns NotesPageDown for J" name="Get-SlideNavigation.Presenter Notes Keys.Returns NotesPageDown for J" time="0.0031" asserts="0" success="True" result="Success" executed="True" />
+                      <test-case description="Returns NotesPageUp for K" name="Get-SlideNavigation.Presenter Notes Keys.Returns NotesPageUp for K" time="0.0065" asserts="0" success="True" result="Success" executed="True" />
+                      <test-case description="Returns NotesTop for g" name="Get-SlideNavigation.Presenter Notes Keys.Returns NotesTop for g" time="0.0033" asserts="0" success="True" result="Success" executed="True" />
+                      <test-case description="Returns NotesBottom for G" name="Get-SlideNavigation.Presenter Notes Keys.Returns NotesBottom for G" time="0.0031" asserts="0" success="True" result="Success" executed="True" />
+                    </results>
+                  </test-suite>
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Get-SlideNavigation.Unhandled Keys" executed="True" result="Success" success="True" time="0.1363" asserts="0" description="Get-SlideNavigation.Unhandled Keys">
+                <results>
+                  <test-case description="Returns None for unhandled key" name="Get-SlideNavigation.Unhandled Keys.Returns None for unhandled key" time="0.0037" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns None for random character" name="Get-SlideNavigation.Unhandled Keys.Returns None for random character" time="0.006" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Get-TerminalSyncSupport.Tests.ps1" executed="True" result="Success" success="True" time="0.1377" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Get-TerminalSyncSupport.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Get-TerminalSyncSupport" executed="True" result="Success" success="True" time="0.1066" asserts="0" description="Get-TerminalSyncSupport">
+            <results>
+              <test-suite type="TestFixture" name="Get-TerminalSyncSupport.Return type" executed="True" result="Success" success="True" time="0.0127" asserts="0" description="Get-TerminalSyncSupport.Return type">
+                <results>
+                  <test-case description="Should return a bool" name="Get-TerminalSyncSupport.Return type.Should return a bool" time="0.0097" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Get-TerminalSyncSupport.When running in Windows Terminal" executed="True" result="Success" success="True" time="0.0261" asserts="0" description="Get-TerminalSyncSupport.When running in Windows Terminal">
+                <results>
+                  <test-case description="Should return true when WT_SESSION is set to a non-empty value" name="Get-TerminalSyncSupport.When running in Windows Terminal.Should return true when WT_SESSION is set to a non-empty value" time="0.0046" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should return false when WT_SESSION is empty string" name="Get-TerminalSyncSupport.When running in Windows Terminal.Should return false when WT_SESSION is empty string" time="0.0056" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Get-TerminalSyncSupport.When running in iTerm2" executed="True" result="Success" success="True" time="0.0362" asserts="0" description="Get-TerminalSyncSupport.When running in iTerm2">
+                <results>
+                  <test-case description="Should return true when TERM_PROGRAM is iTerm.app" name="Get-TerminalSyncSupport.When running in iTerm2.Should return true when TERM_PROGRAM is iTerm.app" time="0.0072" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Get-TerminalSyncSupport.When running in WezTerm" executed="True" result="Success" success="True" time="0.0431" asserts="0" description="Get-TerminalSyncSupport.When running in WezTerm">
+                <results>
+                  <test-case description="Should return true when TERM_PROGRAM is WezTerm" name="Get-TerminalSyncSupport.When running in WezTerm.Should return true when TERM_PROGRAM is WezTerm" time="0.004" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Get-TerminalSyncSupport.When running in Kitty" executed="True" result="Success" success="True" time="0.0501" asserts="0" description="Get-TerminalSyncSupport.When running in Kitty">
+                <results>
+                  <test-case description="Should return true when TERM is xterm-kitty" name="Get-TerminalSyncSupport.When running in Kitty.Should return true when TERM is xterm-kitty" time="0.0041" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Get-TerminalSyncSupport.When running in Ghostty" executed="True" result="Success" success="True" time="0.0657" asserts="0" description="Get-TerminalSyncSupport.When running in Ghostty">
+                <results>
+                  <test-case description="Should return true when TERM is xterm-ghostty" name="Get-TerminalSyncSupport.When running in Ghostty.Should return true when TERM is xterm-ghostty" time="0.0042" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should return true when TERM_PROGRAM is ghostty" name="Get-TerminalSyncSupport.When running in Ghostty.Should return true when TERM_PROGRAM is ghostty" time="0.0038" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Get-TerminalSyncSupport.When running in an unsupported terminal" executed="True" result="Success" success="True" time="0.0902" asserts="0" description="Get-TerminalSyncSupport.When running in an unsupported terminal">
+                <results>
+                  <test-case description="Should return false when no known env vars are set" name="Get-TerminalSyncSupport.When running in an unsupported terminal.Should return false when no known env vars are set" time="0.004" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should return false for Terminal.app (macOS default)" name="Get-TerminalSyncSupport.When running in an unsupported terminal.Should return false for Terminal.app (macOS default)" time="0.0059" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should return false for VS Code integrated terminal" name="Get-TerminalSyncSupport.When running in an unsupported terminal.Should return false for VS Code integrated terminal" time="0.0036" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should return false for standard xterm-256color TERM" name="Get-TerminalSyncSupport.When running in an unsupported terminal.Should return false for standard xterm-256color TERM" time="0.0036" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should return false for screen TERM" name="Get-TerminalSyncSupport.When running in an unsupported terminal.Should return false for screen TERM" time="0.0039" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Get-TerminalSyncSupport.Precedence and edge cases" executed="True" result="Success" success="True" time="0.1039" asserts="0" description="Get-TerminalSyncSupport.Precedence and edge cases">
+                <results>
+                  <test-case description="Should return true when both WT_SESSION and TERM_PROGRAM are set" name="Get-TerminalSyncSupport.Precedence and edge cases.Should return true when both WT_SESSION and TERM_PROGRAM are set" time="0.0047" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should return true when WT_SESSION is set regardless of TERM value" name="Get-TerminalSyncSupport.Precedence and edge cases.Should return true when WT_SESSION is set regardless of TERM value" time="0.004" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Import-DeckDependency.Tests.ps1" executed="True" result="Success" success="True" time="0.0526" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Import-DeckDependency.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Import-DeckDependency" executed="True" result="Success" success="True" time="0.0169" asserts="0" description="Import-DeckDependency">
+            <results>
+              <test-suite type="TestFixture" name="Import-DeckDependency.When TextMate is available" executed="True" result="Success" success="True" time="0.0143" asserts="0" description="Import-DeckDependency.When TextMate is available">
+                <results>
+                  <test-case description="Should import TextMate successfully" name="Import-DeckDependency.When TextMate is available.Should import TextMate successfully" time="0.0114" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Show-SadFace" executed="True" result="Success" success="True" time="0.0303" asserts="0" description="Show-SadFace">
+            <results>
+              <test-suite type="TestFixture" name="Show-SadFace.When called" executed="True" result="Success" success="True" time="0.0103" asserts="0" description="Show-SadFace.When called">
+                <results>
+                  <test-case description="Should not throw errors" name="Show-SadFace.When called.Should not throw errors" time="0.0074" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Invoke-DeckGitHubRelease.Tests.ps1" executed="True" result="Success" success="True" time="0.9629" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Invoke-DeckGitHubRelease.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Invoke-DeckGitHubRelease" executed="True" result="Success" success="True" time="0.9296" asserts="0" description="Invoke-DeckGitHubRelease">
+            <results>
+              <test-suite type="TestFixture" name="Invoke-DeckGitHubRelease.When creating a true release" executed="True" result="Success" success="True" time="0.1948" asserts="0" description="Invoke-DeckGitHubRelease.When creating a true release">
+                <results>
+                  <test-case description="Should create a release via POST to the GitHub API" name="Invoke-DeckGitHubRelease.When creating a true release.Should create a release via POST to the GitHub API" time="0.1572" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Invoke-DeckGitHubRelease.When creating a prerelease" executed="True" result="Success" success="True" time="0.4131" asserts="0" description="Invoke-DeckGitHubRelease.When creating a prerelease">
+                <results>
+                  <test-case description="Should mark the release as prerelease" name="Invoke-DeckGitHubRelease.When creating a prerelease.Should mark the release as prerelease" time="0.0609" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should append the prerelease tag to the version" name="Invoke-DeckGitHubRelease.When creating a prerelease.Should append the prerelease tag to the version" time="0.0698" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should not issue any GET or DELETE (no cleanup on prereleases)" name="Invoke-DeckGitHubRelease.When creating a prerelease.Should not issue any GET or DELETE (no cleanup on prereleases)" time="0.0663" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Invoke-DeckGitHubRelease.When a true release deletes accumulated prereleases" executed="True" result="Success" success="True" time="0.6414" asserts="0" description="Invoke-DeckGitHubRelease.When a true release deletes accumulated prereleases">
+                <results>
+                  <test-case description="Should delete each prerelease and its git tag" name="Invoke-DeckGitHubRelease.When a true release deletes accumulated prereleases.Should delete each prerelease and its git tag" time="0.1118" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should not delete the non-prerelease" name="Invoke-DeckGitHubRelease.When a true release deletes accumulated prereleases.Should not delete the non-prerelease" time="0.0846" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Invoke-DeckGitHubRelease.When the releases list spans multiple pages" executed="True" result="Success" success="True" time="0.7549" asserts="0" description="Invoke-DeckGitHubRelease.When the releases list spans multiple pages">
+                <results>
+                  <test-case description="Should follow the Link header and delete prereleases from both pages" name="Invoke-DeckGitHubRelease.When the releases list spans multiple pages.Should follow the Link header and delete prereleases from both pages" time="0.0867" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Invoke-DeckGitHubRelease.When no token is provided" executed="True" result="Success" success="True" time="0.7853" asserts="0" description="Invoke-DeckGitHubRelease.When no token is provided">
+                <results>
+                  <test-case description="Should write an error and make no REST calls" name="Invoke-DeckGitHubRelease.When no token is provided.Should write an error and make no REST calls" time="0.012" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Invoke-DeckGitHubRelease.When no commit SHA is available" executed="True" result="Success" success="True" time="0.8184" asserts="0" description="Invoke-DeckGitHubRelease.When no commit SHA is available">
+                <results>
+                  <test-case description="Should write an error and make no REST calls" name="Invoke-DeckGitHubRelease.When no commit SHA is available.Should write an error and make no REST calls" time="0.0091" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Invoke-DeckGitHubRelease.When the GitHub API call fails" executed="True" result="Success" success="True" time="0.9268" asserts="0" description="Invoke-DeckGitHubRelease.When the GitHub API call fails">
+                <results>
+                  <test-case description="Should surface the failure as an error" name="Invoke-DeckGitHubRelease.When the GitHub API call fails.Should surface the failure as an error" time="0.0731" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/New-CodeBlockPanel.Tests.ps1" executed="True" result="Success" success="True" time="0.3696" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/New-CodeBlockPanel.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="New-CodeBlockPanel" executed="True" result="Success" success="True" time="0.2494" asserts="0" description="New-CodeBlockPanel">
+            <results>
+              <test-suite type="TestFixture" name="New-CodeBlockPanel.When language is supported by TextMate" executed="True" result="Success" success="True" time="0.1664" asserts="0" description="New-CodeBlockPanel.When language is supported by TextMate">
+                <results>
+                  <test-case description="Should return a renderable without throwing" name="New-CodeBlockPanel.When language is supported by TextMate.Should return a renderable without throwing" time="0.1343" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should return a Panel or aligned renderable" name="New-CodeBlockPanel.When language is supported by TextMate.Should return a Panel or aligned renderable" time="0.0098" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should return a centered renderable when -Centered is specified" name="New-CodeBlockPanel.When language is supported by TextMate.Should return a centered renderable when -Centered is specified" time="0.0193" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="New-CodeBlockPanel.When language is not supported by TextMate" executed="True" result="Success" success="True" time="0.1951" asserts="0" description="New-CodeBlockPanel.When language is not supported by TextMate">
+                <results>
+                  <test-case description="Should fall back to plain text without throwing" name="New-CodeBlockPanel.When language is not supported by TextMate.Should fall back to plain text without throwing" time="0.0169" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should return a Panel renderable for unsupported languages" name="New-CodeBlockPanel.When language is not supported by TextMate.Should return a Panel renderable for unsupported languages" time="0.0089" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="New-CodeBlockPanel.When no language is specified" executed="True" result="Success" success="True" time="0.2036" asserts="0" description="New-CodeBlockPanel.When no language is specified">
+                <results>
+                  <test-case description="Should return a Panel without a header" name="New-CodeBlockPanel.When no language is specified.Should return a Panel without a header" time="0.0057" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="New-CodeBlockPanel.Panel structure" executed="True" result="Success" success="True" time="0.2468" asserts="0" description="New-CodeBlockPanel.Panel structure">
+                <results>
+                  <test-case description="Should use Rounded border style" name="New-CodeBlockPanel.Panel structure.Should use Rounded border style" time="0.0069" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should set language as panel header when language is provided" name="New-CodeBlockPanel.Panel structure.Should set language as panel header when language is provided" time="0.0309" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/New-TableRenderable.Tests.ps1" executed="True" result="Success" success="True" time="0.6278" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/New-TableRenderable.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="New-TableRenderable" executed="True" result="Success" success="True" time="0.5032" asserts="0" description="New-TableRenderable">
+            <results>
+              <test-suite type="TestFixture" name="New-TableRenderable.Basic table parsing" executed="True" result="Success" success="True" time="0.1452" asserts="0" description="New-TableRenderable.Basic table parsing">
+                <results>
+                  <test-case description="Should return a renderable for a simple markdown table" name="New-TableRenderable.Basic table parsing.Should return a renderable for a simple markdown table" time="0.1303" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should not throw for a valid table" name="New-TableRenderable.Basic table parsing.Should not throw for a valid table" time="0.0119" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="New-TableRenderable.Alignment parsing" executed="True" result="Success" success="True" time="0.1862" asserts="0" description="New-TableRenderable.Alignment parsing">
+                <results>
+                  <test-case description="Should not throw for center-aligned columns" name="New-TableRenderable.Alignment parsing.Should not throw for center-aligned columns" time="0.0133" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should not throw for right-aligned columns" name="New-TableRenderable.Alignment parsing.Should not throw for right-aligned columns" time="0.0083" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should not throw for mixed alignments" name="New-TableRenderable.Alignment parsing.Should not throw for mixed alignments" time="0.0165" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="New-TableRenderable.Empty cells" executed="True" result="Success" success="True" time="0.2" asserts="0" description="New-TableRenderable.Empty cells">
+                <results>
+                  <test-case description="Should handle cells with empty values without throwing" name="New-TableRenderable.Empty cells.Should handle cells with empty values without throwing" time="0.0109" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="New-TableRenderable.Single row" executed="True" result="Success" success="True" time="0.222" asserts="0" description="New-TableRenderable.Single row">
+                <results>
+                  <test-case description="Should handle a table with only one data row" name="New-TableRenderable.Single row.Should handle a table with only one data row" time="0.0155" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="New-TableRenderable.Centering" executed="True" result="Success" success="True" time="0.2677" asserts="0" description="New-TableRenderable.Centering">
+                <results>
+                  <test-case description="Should return a renderable when -Centered is specified" name="New-TableRenderable.Centering.Should return a renderable when -Centered is specified" time="0.0257" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should return a different type when -Centered vs not" name="New-TableRenderable.Centering.Should return a different type when -Centered vs not" time="0.0171" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="New-TableRenderable.Edge cases" executed="True" result="Success" success="True" time="0.2809" asserts="0" description="New-TableRenderable.Edge cases">
+                <results>
+                  <test-case description="Should return a Text renderable for malformed input with fewer than 2 lines" name="New-TableRenderable.Edge cases.Should return a Text renderable for malformed input with fewer than 2 lines" time="0.008" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="New-TableRenderable.Cell markup conversion (issue #25)" executed="True" result="Success" success="True" time="0.3779" asserts="0" description="New-TableRenderable.Cell markup conversion (issue #25)">
+                <results>
+                  <test-case description="Renders a markdown link as an OSC 8 hyperlink" name="New-TableRenderable.Cell markup conversion (issue #25).Renders a markdown link as an OSC 8 hyperlink" time="0.0499" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Renders HTML color tag as ANSI color, not literal tag" name="New-TableRenderable.Cell markup conversion (issue #25).Renders HTML color tag as ANSI color, not literal tag" time="0.022" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Renders bold cell as ANSI bold, not literal asterisks" name="New-TableRenderable.Cell markup conversion (issue #25).Renders bold cell as ANSI bold, not literal asterisks" time="0.0086" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Converts a leading dash bullet in a cell to a bullet character" name="New-TableRenderable.Cell markup conversion (issue #25).Converts a leading dash bullet in a cell to a bullet character" time="0.0131" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="New-TableRenderable.Presenter fixed-width boundaries" executed="True" result="Success" success="True" time="0.5005" asserts="0" description="New-TableRenderable.Presenter fixed-width boundaries">
+                <results>
+                  <test-case description="Reports an undersized fixed table with a terminating ErrorRecord" name="New-TableRenderable.Presenter fixed-width boundaries.Reports an undersized fixed table with a terminating ErrorRecord" time="0.0074" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Keeps the complete hidden count when the suffix is wider than the cell" name="New-TableRenderable.Presenter fixed-width boundaries.Keeps the complete hidden count when the suffix is wider than the cell" time="0.0133" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Wraps a complete narrow-cell count instead of cutting it off" name="New-TableRenderable.Presenter fixed-width boundaries.Wraps a complete narrow-cell count instead of cutting it off" time="0.028" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Truncates formatted headers and cells by visible characters" name="New-TableRenderable.Presenter fixed-width boundaries.Truncates formatted headers and cells by visible characters" time="0.0142" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Fits twelve columns and every separator in a 36-character pane" name="New-TableRenderable.Presenter fixed-width boundaries.Fits twelve columns and every separator in a 36-character pane" time="0.0538" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-ContentSlide.Tests.ps1" executed="True" result="Success" success="True" time="0.4799" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-ContentSlide.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Show-ContentSlide" executed="True" result="Success" success="True" time="0.4282" asserts="0" description="Show-ContentSlide">
+            <results>
+              <test-suite type="TestFixture" name="Show-ContentSlide.When rendering a content slide with header" executed="True" result="Success" success="True" time="0.1425" asserts="0" description="Show-ContentSlide.When rendering a content slide with header">
+                <results>
+                  <test-case description="Should render without errors" name="Show-ContentSlide.When rendering a content slide with header.Should render without errors" time="0.1093" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should render using Out-SpectreHost" name="Show-ContentSlide.When rendering a content slide with header.Should render using Out-SpectreHost" time="0.0299" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-ContentSlide.When rendering content without header" executed="True" result="Success" success="True" time="0.1773" asserts="0" description="Show-ContentSlide.When rendering content without header">
+                <results>
+                  <test-case description="Should render without errors" name="Show-ContentSlide.When rendering content without header.Should render without errors" time="0.0167" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should render using Out-SpectreHost" name="Show-ContentSlide.When rendering content without header.Should render using Out-SpectreHost" time="0.0145" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-ContentSlide.When handling whitespace in header" executed="True" result="Success" success="True" time="0.2068" asserts="0" description="Show-ContentSlide.When handling whitespace in header">
+                <results>
+                  <test-case description="Should trim leading whitespace from header text" name="Show-ContentSlide.When handling whitespace in header.Should trim leading whitespace from header text" time="0.0129" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should trim trailing whitespace from header text" name="Show-ContentSlide.When handling whitespace in header.Should trim trailing whitespace from header text" time="0.0133" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-ContentSlide.When rendering H1 heading with body content" executed="True" result="Success" success="True" time="0.2583" asserts="0" description="Show-ContentSlide.When rendering H1 heading with body content">
+                <results>
+                  <test-case description="Should render without errors" name="Show-ContentSlide.When rendering H1 heading with body content.Should render without errors" time="0.0198" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should render using Out-SpectreHost" name="Show-ContentSlide.When rendering H1 heading with body content.Should render using Out-SpectreHost" time="0.0159" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should count progressive bullets in the body" name="Show-ContentSlide.When rendering H1 heading with body content.Should count progressive bullets in the body" time="0.0123" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-ContentSlide.When rendering H2 heading with body content" executed="True" result="Success" success="True" time="0.295" asserts="0" description="Show-ContentSlide.When rendering H2 heading with body content">
+                <results>
+                  <test-case description="Should render without errors" name="Show-ContentSlide.When rendering H2 heading with body content.Should render without errors" time="0.0181" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should render using Out-SpectreHost" name="Show-ContentSlide.When rendering H2 heading with body content.Should render using Out-SpectreHost" time="0.0151" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-ContentSlide.When rendering H1 heading mixed with a table" executed="True" result="Success" success="True" time="0.3335" asserts="0" description="Show-ContentSlide.When rendering H1 heading mixed with a table">
+                <results>
+                  <test-case description="Should render without errors" name="Show-ContentSlide.When rendering H1 heading mixed with a table.Should render without errors" time="0.0351" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-ContentSlide.When fadeBullets is enabled" executed="True" result="Success" success="True" time="0.4256" asserts="0" description="Show-ContentSlide.When fadeBullets is enabled">
+                <results>
+                  <test-case description="Should render faded colored and plain bullets without errors" name="Show-ContentSlide.When fadeBullets is enabled.Should render faded colored and plain bullets without errors" time="0.0228" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should render with dim fade (no fadeColor) without errors" name="Show-ContentSlide.When fadeBullets is enabled.Should render with dim fade (no fadeColor) without errors" time="0.0175" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should fade bullets against a slide-global reveal index across segments" name="Show-ContentSlide.When fadeBullets is enabled.Should fade bullets against a slide-global reveal index across segments" time="0.046" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-Deck.Tests.ps1" executed="True" result="Success" success="True" time="0.3108" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-Deck.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Show-Deck" executed="True" result="Success" success="True" time="0.1653" asserts="0" description="Show-Deck">
+            <results>
+              <test-suite type="TestFixture" name="Show-Deck.Parameter Types" executed="True" result="Success" success="True" time="0.0266" asserts="0" description="Show-Deck.Parameter Types">
+                <results>
+                  <test-case description="Should accept string for Path parameter" name="Show-Deck.Parameter Types.Should accept string for Path parameter" time="0.0052" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should accept switch for Strict parameter" name="Show-Deck.Parameter Types.Should accept switch for Strict parameter" time="0.0032" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should accept int for StartSlide parameter" name="Show-Deck.Parameter Types.Should accept int for StartSlide parameter" time="0.003" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should have only Path as mandatory" name="Show-Deck.Parameter Types.Should have only Path as mandatory" time="0.0123" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-Deck.File Validation" executed="True" result="Success" success="True" time="0.039" asserts="0" description="Show-Deck.File Validation">
+                <results>
+                  <test-case description="Should require Path parameter" name="Show-Deck.File Validation.Should require Path parameter" time="0.0035" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should validate file exists" name="Show-Deck.File Validation.Should validate file exists" time="0.006" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-Deck.Markdown Parsing" executed="True" result="Success" success="True" time="0.0579" asserts="0" description="Show-Deck.Markdown Parsing">
+                <results>
+                  <test-case description="Should parse single slide presentation" name="Show-Deck.Markdown Parsing.Should parse single slide presentation" time="0.0052" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should parse multi-slide presentation with delimiters" name="Show-Deck.Markdown Parsing.Should parse multi-slide presentation with delimiters" time="0.0073" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-Deck.Slide Type Detection" executed="True" result="Success" success="True" time="0.0749" asserts="0" description="Show-Deck.Slide Type Detection">
+                <results>
+                  <test-case description="Should detect title slide pattern" name="Show-Deck.Slide Type Detection.Should detect title slide pattern" time="0.0066" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should detect section slide pattern" name="Show-Deck.Slide Type Detection.Should detect section slide pattern" time="0.0041" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should detect content slide with header" name="Show-Deck.Slide Type Detection.Should detect content slide with header" time="0.0033" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-Deck.Slide Type Detection with Mixed Content" executed="True" result="Success" success="True" time="0.0983" asserts="0" description="Show-Deck.Slide Type Detection with Mixed Content">
+                <results>
+                  <test-case description="Should not treat H1 with body as a title slide" name="Show-Deck.Slide Type Detection with Mixed Content.Should not treat H1 with body as a title slide" time="0.0037" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should not treat H2 with body as a section slide" name="Show-Deck.Slide Type Detection with Mixed Content.Should not treat H2 with body as a section slide" time="0.0063" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should still treat heading-only H1 as a title slide" name="Show-Deck.Slide Type Detection with Mixed Content.Should still treat heading-only H1 as a title slide" time="0.0031" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should still treat heading-only H2 as a section slide" name="Show-Deck.Slide Type Detection with Mixed Content.Should still treat heading-only H2 as a section slide" time="0.0029" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should detect H1 heading for content slide header extraction" name="Show-Deck.Slide Type Detection with Mixed Content.Should detect H1 heading for content slide header extraction" time="0.0042" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-Deck.StartSlide Validation" executed="True" result="Success" success="True" time="0.1627" asserts="0" description="Show-Deck.StartSlide Validation">
+                <results>
+                  <test-case description="Should throw a terminating error when StartSlide exceeds the slide count" name="Show-Deck.StartSlide Validation.Should throw a terminating error when StartSlide exceeds the slide count" time="0.046" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should name the total slide count in the error message" name="Show-Deck.StartSlide Validation.Should name the total slide count in the error message" time="0.0155" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckAudienceSnapshot.Tests.ps1" executed="True" result="Success" success="True" time="0.2024" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckAudienceSnapshot.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Audience snapshot rendering" executed="True" result="Success" success="True" time="0.1863" asserts="0" description="Audience snapshot rendering">
+            <results>
+              <test-case description="Renders the absolute slide and bullet state with retained source metadata" name="Audience snapshot rendering.Renders the absolute slide and bullet state with retained source metadata" time="0.1279" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Routes title slides through the ordinary Deck renderer" name="Audience snapshot rendering.Routes title slides through the ordinary Deck renderer" time="0.0366" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Routes body slides through the ordinary content renderer" name="Audience snapshot rendering.Routes body slides through the ordinary content renderer" time="0.0188" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckPresenterParameters.Tests.ps1" executed="True" result="Success" success="True" time="0.1773" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckPresenterParameters.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Show-Deck presenter parameter sets" executed="True" result="Success" success="True" time="0.0592" asserts="0" description="Show-Deck presenter parameter sets">
+            <results>
+              <test-case description="Defines ordinary, presenter, and audience parameter sets" name="Show-Deck presenter parameter sets.Defines ordinary, presenter, and audience parameter sets" time="0.0112" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Requires Path in ordinary and presenter modes only" name="Show-Deck presenter parameter sets.Requires Path in ordinary and presenter modes only" time="0.0121" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Requires PresenterMode and permits Strict and StartSlide in presenter mode" name="Show-Deck presenter parameter sets.Requires PresenterMode and permits Strict and StartSlide in presenter mode" time="0.0103" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Requires opaque audience connection data and rejects ordinary options" name="Show-Deck presenter parameter sets.Requires opaque audience connection data and rejects ordinary options" time="0.0071" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Rejects Strict in audience mode during parameter binding" name="Show-Deck presenter parameter sets.Rejects Strict in audience mode during parameter binding" time="0.0073" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Rejects Path in audience mode during parameter binding" name="Show-Deck presenter parameter sets.Rejects Path in audience mode during parameter binding" time="0.008" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckPresenterStartup.Tests.ps1" executed="True" result="Success" success="True" time="1.7318" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckPresenterStartup.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Show-Deck presenter startup integration" executed="True" result="Success" success="True" time="1.5878" asserts="0" description="Show-Deck presenter startup integration">
+            <results>
+              <test-case description="Passes the parsed presentation and StartSlide to presenter mode" name="Show-Deck presenter startup integration.Passes the parsed presentation and StartSlide to presenter mode" time="0.1021" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Rejects an out-of-range StartSlide before presenter startup" name="Show-Deck presenter startup integration.Rejects an out-of-range StartSlide before presenter startup" time="0.0341" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Validates presenter capabilities before Strict validation and endpoint startup" name="Show-Deck presenter startup integration.Validates presenter capabilities before Strict validation and endpoint startup" time="0.0613" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Rejects StartSlide before presenter capability validation" name="Show-Deck presenter startup integration.Rejects StartSlide before presenter capability validation" time="0.0338" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Supports presenter WhatIf without starting endpoint orchestration" name="Show-Deck presenter startup integration.Supports presenter WhatIf without starting endpoint orchestration" time="0.0454" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Supports ordinary WhatIf without importing dependencies or rendering" name="Show-Deck presenter startup integration.Supports ordinary WhatIf without importing dependencies or rendering" time="0.0453" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Supports ordinary URL WhatIf without downloading or creating a temp file" name="Show-Deck presenter startup integration.Supports ordinary URL WhatIf without downloading or creating a temp file" time="0.4212" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Supports presenter URL WhatIf without downloading or creating a temp file" name="Show-Deck presenter startup integration.Supports presenter URL WhatIf without downloading or creating a temp file" time="0.4003" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Supports audience WhatIf without importing dependencies or connecting" name="Show-Deck presenter startup integration.Supports audience WhatIf without importing dependencies or connecting" time="0.0166" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Uses opaque connection data for audience mode without parsing a source" name="Show-Deck presenter startup integration.Uses opaque connection data for audience mode without parsing a source" time="0.0396" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Retains both downloaded source paths through presenter lifetime and removes them at final cleanup" name="Show-Deck presenter startup integration.Retains both downloaded source paths through presenter lifetime and removes them at final cleanup" time="0.1614" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Keeps ordinary URL cleanup silent and limited to the Markdown temp file" name="Show-Deck presenter startup integration.Keeps ordinary URL cleanup silent and limited to the Markdown temp file" time="0.0972" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Warns on temporary source cleanup failures without replacing the primary outcome" name="Show-Deck presenter startup integration.Warns on temporary source cleanup failures without replacing the primary outcome" time="0.1247" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckPresenterView.Tests.ps1" executed="True" result="Success" success="True" time="0.2998" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckPresenterView.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Presenter view lifecycle" executed="True" result="Success" success="True" time="0.2721" asserts="0" description="Presenter view lifecycle">
+            <results>
+              <test-suite type="ParameterizedTest" name="Presenter view lifecycle.Shows the below-minimum warning instead of &lt;View&gt; and recovers that view" executed="True" result="Success" success="True" time="0.2683" asserts="0" description="Shows the below-minimum warning instead of &lt;View&gt; and recovers that view">
+                <results>
+                  <test-case description="Shows the below-minimum warning instead of Help and recovers that view" name="Presenter view lifecycle.Shows the below-minimum warning instead of Help and recovers that view" time="0.1534" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Shows the below-minimum warning instead of End and recovers that view" name="Presenter view lifecycle.Shows the below-minimum warning instead of End and recovers that view" time="0.115" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckSlide.Tests.ps1" executed="True" result="Success" success="True" time="0.0327" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-DeckSlide.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Show-DeckSlide" executed="True" result="Success" success="True" time="0.0229" asserts="0" description="Show-DeckSlide">
+            <results>
+              <test-case description="Passes source metadata to relative image rendering" name="Show-DeckSlide.Passes source metadata to relative image rendering" time="0.0206" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-ImageSlide.Tests.ps1" executed="True" result="Success" success="True" time="0.1989" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-ImageSlide.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Show-ImageSlide" executed="True" result="Success" success="True" time="0.1589" asserts="0" description="Show-ImageSlide">
+            <results>
+              <test-suite type="TestFixture" name="Show-ImageSlide.When an image uses the removed width suffix" executed="True" result="Success" success="True" time="0.0844" asserts="0" description="Show-ImageSlide.When an image uses the removed width suffix">
+                <results>
+                  <test-case description="Renders the slide text and the suffix as literal text" name="Show-ImageSlide.When an image uses the removed width suffix.Renders the slide text and the suffix as literal text" time="0.0819" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-ImageSlide.When fadeBullets is enabled" executed="True" result="Success" success="True" time="0.1501" asserts="0" description="Show-ImageSlide.When fadeBullets is enabled">
+                <results>
+                  <test-case description="Should render faded colored bullets without errors" name="Show-ImageSlide.When fadeBullets is enabled.Should render faded colored bullets without errors" time="0.0205" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should fade bullets against a slide-global reveal index across segments" name="Show-ImageSlide.When fadeBullets is enabled.Should fade bullets against a slide-global reveal index across segments" time="0.0391" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-MultiColumnSlide.Tests.ps1" executed="True" result="Success" success="True" time="0.6365" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-MultiColumnSlide.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Show-MultiColumnSlide" executed="True" result="Success" success="True" time="0.5608" asserts="0" description="Show-MultiColumnSlide">
+            <results>
+              <test-suite type="TestFixture" name="Show-MultiColumnSlide.Column detection" executed="True" result="Success" success="True" time="0.0795" asserts="0" description="Show-MultiColumnSlide.Column detection">
+                <results>
+                  <test-case description="Detects ||| delimiter and splits content" name="Show-MultiColumnSlide.Column detection.Detects ||| delimiter and splits content" time="0.0443" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles content with header" name="Show-MultiColumnSlide.Column detection.Handles content with header" time="0.0184" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles missing delimiter with warning" name="Show-MultiColumnSlide.Column detection.Handles missing delimiter with warning" time="0.0143" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-MultiColumnSlide.Content formatting" executed="True" result="Success" success="True" time="0.127" asserts="0" description="Show-MultiColumnSlide.Content formatting">
+                <results>
+                  <test-case description="Applies markdown formatting to left column" name="Show-MultiColumnSlide.Content formatting.Applies markdown formatting to left column" time="0.0168" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Applies markdown formatting to right column" name="Show-MultiColumnSlide.Content formatting.Applies markdown formatting to right column" time="0.017" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Applies markdown formatting to both columns" name="Show-MultiColumnSlide.Content formatting.Applies markdown formatting to both columns" time="0.011" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-MultiColumnSlide.Multi-line content" executed="True" result="Success" success="True" time="0.1787" asserts="0" description="Show-MultiColumnSlide.Multi-line content">
+                <results>
+                  <test-case description="Handles multiple lines in left column" name="Show-MultiColumnSlide.Multi-line content.Handles multiple lines in left column" time="0.0178" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles multiple lines in right column" name="Show-MultiColumnSlide.Multi-line content.Handles multiple lines in right column" time="0.015" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles multiple lines in both columns" name="Show-MultiColumnSlide.Multi-line content.Handles multiple lines in both columns" time="0.0164" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-MultiColumnSlide.Edge cases" executed="True" result="Success" success="True" time="0.2199" asserts="0" description="Show-MultiColumnSlide.Edge cases">
+                <results>
+                  <test-case description="Handles empty left column" name="Show-MultiColumnSlide.Edge cases.Handles empty left column" time="0.0134" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles empty right column" name="Show-MultiColumnSlide.Edge cases.Handles empty right column" time="0.0139" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles both columns empty" name="Show-MultiColumnSlide.Edge cases.Handles both columns empty" time="0.009" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-MultiColumnSlide.Multiple columns" executed="True" result="Success" success="True" time="0.4663" asserts="0" description="Show-MultiColumnSlide.Multiple columns">
+                <results>
+                  <test-case description="Handles three columns" name="Show-MultiColumnSlide.Multiple columns.Handles three columns" time="0.0116" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles four columns" name="Show-MultiColumnSlide.Multiple columns.Handles four columns" time="0.0219" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles columns with formatting" name="Show-MultiColumnSlide.Multiple columns.Handles columns with formatting" time="0.2104" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-MultiColumnSlide.Progressive bullets" executed="True" result="Success" success="True" time="0.5175" asserts="0" description="Show-MultiColumnSlide.Progressive bullets">
+                <results>
+                  <test-case description="Accepts a VisibleBullets parameter" name="Show-MultiColumnSlide.Progressive bullets.Accepts a VisibleBullets parameter" time="0.0155" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Counts progressive bullets across all columns" name="Show-MultiColumnSlide.Progressive bullets.Counts progressive bullets across all columns" time="0.012" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Hides progressive bullets beyond VisibleBullets" name="Show-MultiColumnSlide.Progressive bullets.Hides progressive bullets beyond VisibleBullets" time="0.0088" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Reveals all bullets when VisibleBullets exceeds count" name="Show-MultiColumnSlide.Progressive bullets.Reveals all bullets when VisibleBullets exceeds count" time="0.0126" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-MultiColumnSlide.Progressive bullet layout stability" executed="True" result="Success" success="True" time="0.5454" asserts="0" description="Show-MultiColumnSlide.Progressive bullet layout stability">
+                <results>
+                  <test-case description="Uses the same content height regardless of VisibleBullets" name="Show-MultiColumnSlide.Progressive bullet layout stability.Uses the same content height regardless of VisibleBullets" time="0.0151" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Pads hidden progressive bullets to preserve column width" name="Show-MultiColumnSlide.Progressive bullet layout stability.Pads hidden progressive bullets to preserve column width" time="0.008" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-MultiColumnSlide.When fadeBullets is enabled" executed="True" result="Success" success="True" time="0.5585" asserts="0" description="Show-MultiColumnSlide.When fadeBullets is enabled">
+                <results>
+                  <test-case description="Should render faded colored bullets without errors" name="Show-MultiColumnSlide.When fadeBullets is enabled.Should render faded colored bullets without errors" time="0.0109" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-PresenterScreen.Tests.ps1" executed="True" result="Success" success="True" time="0.6755" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-PresenterScreen.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Show-PresenterScreen" executed="True" result="Success" success="True" time="0.5788" asserts="0" description="Show-PresenterScreen">
+            <results>
+              <test-case description="Renders the Open divider layout at exactly 77x17" name="Show-PresenterScreen.Renders the Open divider layout at exactly 77x17" time="0.1266" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Reads host dimensions through Get-TerminalDimensions" name="Show-PresenterScreen.Reads host dimensions through Get-TerminalDimensions" time="0.0179" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Strips supported color markup from the compact title" name="Show-PresenterScreen.Strips supported color markup from the compact title" time="0.0184" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Uses canonical markup cleanup for compact titles" name="Show-PresenterScreen.Uses canonical markup cleanup for compact titles" time="0.0068" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Uses a heading after a leading image as the compact title" name="Show-PresenterScreen.Uses a heading after a leading image as the compact title" time="0.0145" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Displays rendered text without mixing it into metrics output" name="Show-PresenterScreen.Displays rendered text without mixing it into metrics output" time="0.0193" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Shows an untitled title and explicit empty-pane placeholders" name="Show-PresenterScreen.Shows an untitled title and explicit empty-pane placeholders" time="0.0111" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Renders bullets code tables images and stacked columns in source order" name="Show-PresenterScreen.Renders bullets code tables images and stacked columns in source order" time="0.0465" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Routes image bullets through reveal upcoming and fade state" name="Show-PresenterScreen.Routes image bullets through reveal upcoming and fade state" time="0.0212" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Applies fixed fadeColor to formatted image-bullet text" name="Show-PresenterScreen.Applies fixed fadeColor to formatted image-bullet text" time="0.0229" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Uses canonical inline markup and TextMate highlighting" name="Show-PresenterScreen.Uses canonical inline markup and TextMate highlighting" time="0.0319" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Keeps image syntax inside inline code spans as code" name="Show-PresenterScreen.Keeps image syntax inside inline code spans as code" time="0.0166" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Uses escaped plain code when TextMate highlighting is unavailable" name="Show-PresenterScreen.Uses escaped plain code when TextMate highlighting is unavailable" time="0.0192" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Fades older revealed bullets but not the current bullet" name="Show-PresenterScreen.Fades older revealed bullets but not the current bullet" time="0.0164" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Truncates overflow with counts and preserves every table column" name="Show-PresenterScreen.Truncates overflow with counts and preserves every table column" time="0.0465" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Clips an overflowing table by rendered lines at the minimum size" name="Show-PresenterScreen.Clips an overflowing table by rendered lines at the minimum size" time="0.0417" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Keeps twelve table columns inside the minimum presenter pane" name="Show-PresenterScreen.Keeps twelve table columns inside the minimum presenter pane" time="0.0348" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Wraps notes applies rendered-line offsets and clamps after resize" name="Show-PresenterScreen.Wraps notes applies rendered-line offsets and clamps after resize" time="0.0246" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Displays only metrics for a below-minimum warning" name="Show-PresenterScreen.Displays only metrics for a below-minimum warning" time="0.0136" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Shows only a dimension warning below minimum and recovers with state intact" name="Show-PresenterScreen.Shows only a dimension warning below minimum and recovers with state intact" time="0.02" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+          <test-suite type="TestFixture" name="Update-PresenterNotesOffset" executed="True" result="Success" success="True" time="0.6374" asserts="0" description="Update-PresenterNotesOffset">
+            <results>
+              <test-suite type="ParameterizedTest" name="Update-PresenterNotesOffset.Returns &lt;Expected&gt; for &lt;Action&gt; from offset &lt;Offset&gt;" executed="True" result="Success" success="True" time="0.0293" asserts="0" description="Returns &lt;Expected&gt; for &lt;Action&gt; from offset &lt;Offset&gt;">
+                <results>
+                  <test-case description="Returns 4 for NotesDown from offset 3" name="Update-PresenterNotesOffset.Returns 4 for NotesDown from offset 3" time="0.0067" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns 2 for NotesUp from offset 3" name="Update-PresenterNotesOffset.Returns 2 for NotesUp from offset 3" time="0.0026" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns 8 for NotesPageDown from offset 3" name="Update-PresenterNotesOffset.Returns 8 for NotesPageDown from offset 3" time="0.0025" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns 0 for NotesPageUp from offset 3" name="Update-PresenterNotesOffset.Returns 0 for NotesPageUp from offset 3" time="0.0058" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns 0 for NotesTop from offset 7" name="Update-PresenterNotesOffset.Returns 0 for NotesTop from offset 7" time="0.0023" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns 10 for NotesBottom from offset 3" name="Update-PresenterNotesOffset.Returns 10 for NotesBottom from offset 3" time="0.0023" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns 10 for NotesDown from offset 10" name="Update-PresenterNotesOffset.Returns 10 for NotesDown from offset 10" time="0.0043" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Returns 3 for None from offset 3" name="Update-PresenterNotesOffset.Returns 3 for None from offset 3" time="0.0028" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="ParameterizedTest" name="Update-PresenterNotesOffset.Handles &lt;Action&gt; with slide change &lt;SlideChanged&gt; and below minimum &lt;BelowMinimum&gt;" executed="True" result="Success" success="True" time="0.0266" asserts="0" description="Handles &lt;Action&gt; with slide change &lt;SlideChanged&gt; and below minimum &lt;BelowMinimum&gt;">
+                <results>
+                  <test-case description="Handles Next with slide change $true and below minimum $false" name="Update-PresenterNotesOffset.Handles Next with slide change $true and below minimum $false" time="0.0073" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles Next with slide change $false and below minimum $false" name="Update-PresenterNotesOffset.Handles Next with slide change $false and below minimum $false" time="0.0024" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles Help with slide change $false and below minimum $false" name="Update-PresenterNotesOffset.Handles Help with slide change $false and below minimum $false" time="0.0056" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles End with slide change $false and below minimum $false" name="Update-PresenterNotesOffset.Handles End with slide change $false and below minimum $false" time="0.0023" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles NotesBottom with slide change $false and below minimum $true" name="Update-PresenterNotesOffset.Handles NotesBottom with slide change $false and below minimum $true" time="0.0021" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles NotesBottom with slide change $true and below minimum $true" name="Update-PresenterNotesOffset.Handles NotesBottom with slide change $true and below minimum $true" time="0.002" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Handles None with slide change $false and below minimum $false" name="Update-PresenterNotesOffset.Handles None with slide change $false and below minimum $false" time="0.0048" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-SectionSlide.Tests.ps1" executed="True" result="Success" success="True" time="0.1305" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-SectionSlide.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Show-SectionSlide" executed="True" result="Success" success="True" time="0.1079" asserts="0" description="Show-SectionSlide">
+            <results>
+              <test-suite type="TestFixture" name="Show-SectionSlide.When rendering a valid section slide" executed="True" result="Success" success="True" time="0.0418" asserts="0" description="Show-SectionSlide.When rendering a valid section slide">
+                <results>
+                  <test-case description="Should extract section text from ## heading and render without errors" name="Show-SectionSlide.When rendering a valid section slide.Should extract section text from ## heading and render without errors" time="0.0317" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should use foreground color from settings without errors" name="Show-SectionSlide.When rendering a valid section slide.Should use foreground color from settings without errors" time="0.0078" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-SectionSlide.When slide content is invalid" executed="True" result="Success" success="True" time="0.0605" asserts="0" description="Show-SectionSlide.When slide content is invalid">
+                <results>
+                  <test-case description="Should throw error when no ## heading found" name="Show-SectionSlide.When slide content is invalid.Should throw error when no ## heading found" time="0.0091" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should throw error when slide has # heading instead of ##" name="Show-SectionSlide.When slide content is invalid.Should throw error when slide has # heading instead of ##" time="0.0038" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should throw error when slide has ### heading instead of ##" name="Show-SectionSlide.When slide content is invalid.Should throw error when slide has ### heading instead of ##" time="0.0033" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-SectionSlide.When handling whitespace in section text" executed="True" result="Success" success="True" time="0.0895" asserts="0" description="Show-SectionSlide.When handling whitespace in section text">
+                <results>
+                  <test-case description="Should trim leading whitespace from section text" name="Show-SectionSlide.When handling whitespace in section text.Should trim leading whitespace from section text" time="0.0097" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should trim trailing whitespace from section text" name="Show-SectionSlide.When handling whitespace in section text.Should trim trailing whitespace from section text" time="0.0169" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-SectionSlide.When foreground color is not specified" executed="True" result="Success" success="True" time="0.1061" asserts="0" description="Show-SectionSlide.When foreground color is not specified">
+                <results>
+                  <test-case description="Should render without color parameter" name="Show-SectionSlide.When foreground color is not specified.Should render without color parameter" time="0.014" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-TitleSlide.Tests.ps1" executed="True" result="Success" success="True" time="0.1111" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Show-TitleSlide.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Show-TitleSlide" executed="True" result="Success" success="True" time="0.0874" asserts="0" description="Show-TitleSlide">
+            <results>
+              <test-suite type="TestFixture" name="Show-TitleSlide.When rendering a valid title slide" executed="True" result="Success" success="True" time="0.0259" asserts="0" description="Show-TitleSlide.When rendering a valid title slide">
+                <results>
+                  <test-case description="Should extract title text from # heading and render without errors" name="Show-TitleSlide.When rendering a valid title slide.Should extract title text from # heading and render without errors" time="0.0196" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should use foreground color from settings without errors" name="Show-TitleSlide.When rendering a valid title slide.Should use foreground color from settings without errors" time="0.0038" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-TitleSlide.When rendering with different color names" executed="True" result="Success" success="True" time="0.0441" asserts="0" description="Show-TitleSlide.When rendering with different color names">
+                <results>
+                  <test-case description="Should handle lowercase color names" name="Show-TitleSlide.When rendering with different color names.Should handle lowercase color names" time="0.0036" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should handle uppercase color names" name="Show-TitleSlide.When rendering with different color names.Should handle uppercase color names" time="0.0091" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should handle mixed case color names" name="Show-TitleSlide.When rendering with different color names.Should handle mixed case color names" time="0.0029" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-TitleSlide.When foreground color is not specified" executed="True" result="Success" success="True" time="0.0494" asserts="0" description="Show-TitleSlide.When foreground color is not specified">
+                <results>
+                  <test-case description="Should render without color parameter" name="Show-TitleSlide.When foreground color is not specified.Should render without color parameter" time="0.003" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-TitleSlide.When slide content is invalid" executed="True" result="Success" success="True" time="0.0628" asserts="0" description="Show-TitleSlide.When slide content is invalid">
+                <results>
+                  <test-case description="Should throw error when no # heading found" name="Show-TitleSlide.When slide content is invalid.Should throw error when no # heading found" time="0.0042" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should throw error when slide has ## heading instead of #" name="Show-TitleSlide.When slide content is invalid.Should throw error when slide has ## heading instead of #" time="0.0037" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-TitleSlide.When handling whitespace in title" executed="True" result="Success" success="True" time="0.0758" asserts="0" description="Show-TitleSlide.When handling whitespace in title">
+                <results>
+                  <test-case description="Should trim leading whitespace from title text" name="Show-TitleSlide.When handling whitespace in title.Should trim leading whitespace from title text" time="0.0075" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Should trim trailing whitespace from title text" name="Show-TitleSlide.When handling whitespace in title.Should trim trailing whitespace from title text" time="0.0032" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Show-TitleSlide.When using invalid color names" executed="True" result="Success" success="True" time="0.0833" asserts="0" description="Show-TitleSlide.When using invalid color names">
+                <results>
+                  <test-case description="Should render without color when invalid color specified" name="Show-TitleSlide.When using invalid color names.Should render without color when invalid color specified" time="0.0051" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Start-DeckAudience.Tests.ps1" executed="True" result="Success" success="True" time="0.6953" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Start-DeckAudience.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Audience CLI integration" executed="True" result="Success" success="True" time="0.6675" asserts="0" description="Audience CLI integration">
+            <results>
+              <test-case description="Rejects unsupported audience capabilities before connecting" name="Audience CLI integration.Rejects unsupported audience capabilities before connecting" time="0.0174" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Ignores navigation, help, and notes input but accepts local exit" name="Audience CLI integration.Ignores navigation, help, and notes input but accepts local exit" time="0.0284" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Renders the received sanitized presentation without reading Markdown and exits locally" name="Audience CLI integration.Renders the received sanitized presentation without reading Markdown and exits locally" time="0.104" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Retries an initial connection failure before accepting the audience" name="Audience CLI integration.Retries an initial connection failure before accepting the audience" time="0.1285" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Returns an error outcome for an audience protocol failure" name="Audience CLI integration.Returns an error outcome for an audience protocol failure" time="0.0531" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Returns an error outcome for a fatal audience render failure" name="Audience CLI integration.Returns an error outcome for a fatal audience render failure" time="0.053" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Reports a nonfatal render error and recovers on a later snapshot" name="Audience CLI integration.Reports a nonfatal render error and recovers on a later snapshot" time="0.0643" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Acknowledges a later absolute snapshot only after its render completes" name="Audience CLI integration.Acknowledges a later absolute snapshot only after its render completes" time="0.0619" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Rerenders the latest snapshot after an audience-only resize and acknowledges the same revision" name="Audience CLI integration.Rerenders the latest snapshot after an audience-only resize and acknowledges the same revision" time="0.0769" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Reports a nonfatal resize render error for the current revision without acknowledging it" name="Audience CLI integration.Reports a nonfatal resize render error for the current revision without acknowledging it" time="0.0757" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Start-DeckPresenterStartup.Tests.ps1" executed="True" result="Success" success="True" time="1.0097" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Start-DeckPresenterStartup.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Presenter startup" executed="True" result="Success" success="True" time="0.9749" asserts="0" description="Presenter startup">
+            <results>
+              <test-case description="Formats opaque audience connection data as PowerShell single-quoted literals" name="Presenter startup.Formats opaque audience connection data as PowerShell single-quoted literals" time="0.0093" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Accepts exactly the 77x17 minimum presenter terminal" name="Presenter startup.Accepts exactly the 77x17 minimum presenter terminal" time="0.0097" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Rejects a terminal below the minimum before creating an endpoint" name="Presenter startup.Rejects a terminal below the minimum before creating an endpoint" time="0.0111" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Cancels the initial audience wait without navigation or handshake and cleans the endpoint" name="Presenter startup.Cancels the initial audience wait without navigation or handshake and cleans the endpoint" time="0.1335" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Starts the initial auto-advance deadline only after the first presenter render" name="Presenter startup.Starts the initial auto-advance deadline only after the first presenter render" time="0.1275" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Preserves the full initial delay when Help is the first action" name="Presenter startup.Preserves the full initial delay when Help is the first action" time="0.1026" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Keeps the presenter available after an initial handshake rejection" name="Presenter startup.Keeps the presenter available after an initial handshake rejection" time="0.0974" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Continues navigation while reconnect handshake IO is pending" name="Presenter startup.Continues navigation while reconnect handshake IO is pending" time="0.153" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Preserves unexpected initial handshake failures" name="Presenter startup.Preserves unexpected initial handshake failures" time="0.0583" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Disposes a secondary listener when starting its wait fails" name="Presenter startup.Disposes a secondary listener when starting its wait fails" time="0.092" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Redraws on resize without a snapshot and keeps navigation alive below minimum" name="Presenter startup.Redraws on resize without a snapshot and keeps navigation alive below minimum" time="0.155" asserts="0" success="True" result="Success" executed="True" />
+              <test-case description="Supports WhatIf without creating a presenter endpoint" name="Presenter startup.Supports WhatIf without creating a presenter endpoint" time="0.0232" asserts="0" success="True" result="Success" executed="True" />
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Test-DeckPeerIdentity.Tests.ps1" executed="True" result="Success" success="True" time="0.0435" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Test-DeckPeerIdentity.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Test-DeckPeerIdentity" executed="True" result="Success" success="True" time="0.0294" asserts="0" description="Test-DeckPeerIdentity">
+            <results>
+              <test-suite type="TestFixture" name="Test-DeckPeerIdentity.Allows matching non-elevated Windows peers" executed="True" result="Success" success="True" time="0.004" asserts="0" description="Allows matching non-elevated Windows peers">
+                <results>
+                  <test-case description="Allows matching non-elevated Windows peers" name="Test-DeckPeerIdentity.Allows matching non-elevated Windows peers" time="0.004" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Test-DeckPeerIdentity.Rejects mixed-elevation Windows peers" executed="True" result="Success" success="True" time="0.0023" asserts="0" description="Rejects mixed-elevation Windows peers">
+                <results>
+                  <test-case description="Rejects mixed-elevation Windows peers" name="Test-DeckPeerIdentity.Rejects mixed-elevation Windows peers" time="0.0023" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Test-DeckPeerIdentity.Uses only the user identity for Unix peers" executed="True" result="Success" success="True" time="0.0065" asserts="0" description="Uses only the user identity for Unix peers">
+                <results>
+                  <test-case description="Uses only the user identity for Unix peers" name="Test-DeckPeerIdentity.Uses only the user identity for Unix peers" time="0.0065" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Test-DeckPeerIdentity.Rejects different users" executed="True" result="Success" success="True" time="0.0022" asserts="0" description="Rejects different users">
+                <results>
+                  <test-case description="Rejects different users" name="Test-DeckPeerIdentity.Rejects different users" time="0.0022" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Test-DeckPeerIdentity.Rejects a non-Boolean presenter elevation value on Windows" executed="True" result="Success" success="True" time="0.0019" asserts="0" description="Rejects a non-Boolean presenter elevation value on Windows">
+                <results>
+                  <test-case description="Rejects a non-Boolean presenter elevation value on Windows" name="Test-DeckPeerIdentity.Rejects a non-Boolean presenter elevation value on Windows" time="0.0019" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="ParameterizedTest" name="Test-DeckPeerIdentity.Rejects a Windows audience elevation value that is &lt;Name&gt;" executed="True" result="Success" success="True" time="0.0105" asserts="0" description="Rejects a Windows audience elevation value that is &lt;Name&gt;">
+                <results>
+                  <test-case description="Rejects a Windows audience elevation value that is missing" name="Test-DeckPeerIdentity.Rejects a Windows audience elevation value that is missing" time="0.003" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Rejects a Windows audience elevation value that is null" name="Test-DeckPeerIdentity.Rejects a Windows audience elevation value that is null" time="0.0017" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Rejects a Windows audience elevation value that is a string" name="Test-DeckPeerIdentity.Rejects a Windows audience elevation value that is a string" time="0.0016" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Rejects a Windows audience elevation value that is an integer" name="Test-DeckPeerIdentity.Rejects a Windows audience elevation value that is an integer" time="0.0041" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Test-DeckTerminalCapability.Tests.ps1" executed="True" result="Success" success="True" time="0.1325" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Test-DeckTerminalCapability.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Presenter terminal capabilities" executed="True" result="Success" success="True" time="0.1102" asserts="0" description="Presenter terminal capabilities">
+            <results>
+              <test-suite type="TestFixture" name="Presenter terminal capabilities.Validates ANSI cursor control clearing UTF-8 box drawing and Spectre rendering" executed="True" result="Success" success="True" time="0.0438" asserts="0" description="Validates ANSI cursor control clearing UTF-8 box drawing and Spectre rendering">
+                <results>
+                  <test-case description="Validates ANSI cursor control clearing UTF-8 box drawing and Spectre rendering" name="Presenter terminal capabilities.Validates ANSI cursor control clearing UTF-8 box drawing and Spectre rendering" time="0.0438" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Presenter terminal capabilities.Does not require a terminal brand synchronized output or true color" executed="True" result="Success" success="True" time="0.0089" asserts="0" description="Does not require a terminal brand synchronized output or true color">
+                <results>
+                  <test-case description="Does not require a terminal brand synchronized output or true color" name="Presenter terminal capabilities.Does not require a terminal brand synchronized output or true color" time="0.0089" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Presenter terminal capabilities.Wraps rendering capability failures as presenter startup failures" executed="True" result="Success" success="True" time="0.0133" asserts="0" description="Wraps rendering capability failures as presenter startup failures">
+                <results>
+                  <test-case description="Wraps rendering capability failures as presenter startup failures" name="Presenter terminal capabilities.Wraps rendering capability failures as presenter startup failures" time="0.0133" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="ParameterizedTest" name="Presenter terminal capabilities.Rejects unsupported detected &lt;Property&gt; even though the forced content probe can emit ANSI and box drawing" executed="True" result="Success" success="True" time="0.0416" asserts="0" description="Rejects unsupported detected &lt;Property&gt; even though the forced content probe can emit ANSI and box drawing">
+                <results>
+                  <test-case description="Rejects unsupported detected Ansi even though the forced content probe can emit ANSI and box drawing" name="Presenter terminal capabilities.Rejects unsupported detected Ansi even though the forced content probe can emit ANSI and box drawing" time="0.0075" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Rejects unsupported detected IsTerminal even though the forced content probe can emit ANSI and box drawing" name="Presenter terminal capabilities.Rejects unsupported detected IsTerminal even though the forced content probe can emit ANSI and box drawing" time="0.0047" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Rejects unsupported detected Unicode even though the forced content probe can emit ANSI and box drawing" name="Presenter terminal capabilities.Rejects unsupported detected Unicode even though the forced content probe can emit ANSI and box drawing" time="0.0079" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Rejects unsupported detected HostSupportsVirtualTerminal even though the forced content probe can emit ANSI and box drawing" name="Presenter terminal capabilities.Rejects unsupported detected HostSupportsVirtualTerminal even though the forced content probe can emit ANSI and box drawing" time="0.0052" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Rejects unsupported detected OutputRedirected even though the forced content probe can emit ANSI and box drawing" name="Presenter terminal capabilities.Rejects unsupported detected OutputRedirected even though the forced content probe can emit ANSI and box drawing" time="0.005" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Rejects unsupported detected OutputEncoding even though the forced content probe can emit ANSI and box drawing" name="Presenter terminal capabilities.Rejects unsupported detected OutputEncoding even though the forced content probe can emit ANSI and box drawing" time="0.0112" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+      <test-suite type="TestFixture" name="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Update-PresenterNavigationState.Tests.ps1" executed="True" result="Success" success="True" time="0.1959" asserts="0" description="/tmp/deck-presenter-worker-1.ab2a9c56/Tests/Update-PresenterNavigationState.Tests.ps1">
+        <results>
+          <test-suite type="TestFixture" name="Presenter navigation state" executed="True" result="Success" success="True" time="0.1659" asserts="0" description="Presenter navigation state">
+            <results>
+              <test-suite type="TestFixture" name="Presenter navigation state.Starts at the requested slide with absolute zero bullet counts and notes at the top" executed="True" result="Success" success="True" time="0.0117" asserts="0" description="Starts at the requested slide with absolute zero bullet counts and notes at the top">
+                <results>
+                  <test-case description="Starts at the requested slide with absolute zero bullet counts and notes at the top" name="Presenter navigation state.Starts at the requested slide with absolute zero bullet counts and notes at the top" time="0.0117" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Presenter navigation state.Reveals one progressive bullet and increments the revision without scrolling notes" executed="True" result="Success" success="True" time="0.0182" asserts="0" description="Reveals one progressive bullet and increments the revision without scrolling notes">
+                <results>
+                  <test-case description="Reveals one progressive bullet and increments the revision without scrolling notes" name="Presenter navigation state.Reveals one progressive bullet and increments the revision without scrolling notes" time="0.0182" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Presenter navigation state.Advances to an absolute slide with zero bullets and notes at the top" executed="True" result="Success" success="True" time="0.0059" asserts="0" description="Advances to an absolute slide with zero bullets and notes at the top">
+                <results>
+                  <test-case description="Advances to an absolute slide with zero bullets and notes at the top" name="Presenter navigation state.Advances to an absolute slide with zero bullets and notes at the top" time="0.0059" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Presenter navigation state.Hides one revealed bullet before moving to the previous slide" executed="True" result="Success" success="True" time="0.0076" asserts="0" description="Hides one revealed bullet before moving to the previous slide">
+                <results>
+                  <test-case description="Hides one revealed bullet before moving to the previous slide" name="Presenter navigation state.Hides one revealed bullet before moving to the previous slide" time="0.0076" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Presenter navigation state.Enters the previous slide with all bullets revealed and notes at the top" executed="True" result="Success" success="True" time="0.0043" asserts="0" description="Enters the previous slide with all bullets revealed and notes at the top">
+                <results>
+                  <test-case description="Enters the previous slide with all bullets revealed and notes at the top" name="Presenter navigation state.Enters the previous slide with all bullets revealed and notes at the top" time="0.0043" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Presenter navigation state.Pauses auto-advance for presenter-only help and returns on any key without a revision" executed="True" result="Success" success="True" time="0.0195" asserts="0" description="Pauses auto-advance for presenter-only help and returns on any key without a revision">
+                <results>
+                  <test-case description="Pauses auto-advance for presenter-only help and returns on any key without a revision" name="Presenter navigation state.Pauses auto-advance for presenter-only help and returns on any key without a revision" time="0.0195" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Presenter navigation state.Shows presenter-only End of Deck without changing the final absolute slide or revision" executed="True" result="Success" success="True" time="0.0111" asserts="0" description="Shows presenter-only End of Deck without changing the final absolute slide or revision">
+                <results>
+                  <test-case description="Shows presenter-only End of Deck without changing the final absolute slide or revision" name="Presenter navigation state.Shows presenter-only End of Deck without changing the final absolute slide or revision" time="0.0111" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Presenter navigation state.Uses the same Next reduction when the controllable auto-advance deadline expires" executed="True" result="Success" success="True" time="0.0101" asserts="0" description="Uses the same Next reduction when the controllable auto-advance deadline expires">
+                <results>
+                  <test-case description="Uses the same Next reduction when the controllable auto-advance deadline expires" name="Presenter navigation state.Uses the same Next reduction when the controllable auto-advance deadline expires" time="0.0101" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Presenter navigation state.Marks local exit without an absolute navigation revision" executed="True" result="Success" success="True" time="0.0067" asserts="0" description="Marks local exit without an absolute navigation revision">
+                <results>
+                  <test-case description="Marks local exit without an absolute navigation revision" name="Presenter navigation state.Marks local exit without an absolute navigation revision" time="0.0067" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Presenter navigation state.Keeps End of Deck displayed for input other than Previous or Exit" executed="True" result="Success" success="True" time="0.0035" asserts="0" description="Keeps End of Deck displayed for input other than Previous or Exit">
+                <results>
+                  <test-case description="Keeps End of Deck displayed for input other than Previous or Exit" name="Presenter navigation state.Keeps End of Deck displayed for input other than Previous or Exit" time="0.0035" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Presenter navigation state.Does not increment the revision when Previous cannot change the initial state" executed="True" result="Success" success="True" time="0.0064" asserts="0" description="Does not increment the revision when Previous cannot change the initial state">
+                <results>
+                  <test-case description="Does not increment the revision when Previous cannot change the initial state" name="Presenter navigation state.Does not increment the revision when Previous cannot change the initial state" time="0.0064" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="TestFixture" name="Presenter navigation state.Returns from Help for an unhandled presenter key without navigating" executed="True" result="Success" success="True" time="0.0074" asserts="0" description="Returns from Help for an unhandled presenter key without navigating">
+                <results>
+                  <test-case description="Returns from Help for an unhandled presenter key without navigating" name="Presenter navigation state.Returns from Help for an unhandled presenter key without navigating" time="0.0074" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="ParameterizedTest" name="Presenter navigation state.Emits no navigation revision for &lt;Action&gt;" executed="True" result="Success" success="True" time="0.0149" asserts="0" description="Emits no navigation revision for &lt;Action&gt;">
+                <results>
+                  <test-case description="Emits no navigation revision for NotesScroll" name="Presenter navigation state.Emits no navigation revision for NotesScroll" time="0.0051" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Emits no navigation revision for Resize" name="Presenter navigation state.Emits no navigation revision for Resize" time="0.0065" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Emits no navigation revision for ConnectionStatus" name="Presenter navigation state.Emits no navigation revision for ConnectionStatus" time="0.0033" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="ParameterizedTest" name="Presenter navigation state.Restores an immediately due timer after Help with &lt;Description&gt;" executed="True" result="Success" success="True" time="0.0154" asserts="0" description="Restores an immediately due timer after Help with &lt;Description&gt;">
+                <results>
+                  <test-case description="Restores an immediately due timer after Help with zero remaining" name="Presenter navigation state.Restores an immediately due timer after Help with zero remaining" time="0.0069" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Restores an immediately due timer after Help with an overdue timer" name="Presenter navigation state.Restores an immediately due timer after Help with an overdue timer" time="0.0086" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+              <test-suite type="ParameterizedTest" name="Presenter navigation state.Preserves Help and paused auto-advance for &lt;Action&gt;" executed="True" result="Success" success="True" time="0.0206" asserts="0" description="Preserves Help and paused auto-advance for &lt;Action&gt;">
+                <results>
+                  <test-case description="Preserves Help and paused auto-advance for None" name="Presenter navigation state.Preserves Help and paused auto-advance for None" time="0.0062" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Preserves Help and paused auto-advance for Resize" name="Presenter navigation state.Preserves Help and paused auto-advance for Resize" time="0.0072" asserts="0" success="True" result="Success" executed="True" />
+                  <test-case description="Preserves Help and paused auto-advance for ConnectionStatus" name="Presenter navigation state.Preserves Help and paused auto-advance for ConnectionStatus" time="0.0072" asserts="0" success="True" result="Success" executed="True" />
+                </results>
+              </test-suite>
+            </results>
+          </test-suite>
+        </results>
+      </test-suite>
+    </results>
+  </test-suite>
+</test-results>

@@ -1,0 +1,17 @@
+[?1h=[c[c[cVERBOSE: Starting presentation from: /tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md at slide 1 with strict mode: False
+VERBOSE: Performing the operation "Import Deck dependencies" on target "Deck runtime dependencies".
+VERBOSE: Checking for TextMate module
+VERBOSE: TextMate is already loaded in the session
+VERBOSE: Dependency check complete
+VERBOSE: Starting markdown parsing for: /tmp/deck-92-uat.Vz9LmA/fixtures/space dir/navigation.md
+VERBOSE: Found YAML frontmatter, parsing settings
+VERBOSE:   Setting: background = black
+VERBOSE:   Setting: foreground = white
+VERBOSE: Splitting markdown into slides
+VERBOSE:   Slide 1 : ### Slide One...
+VERBOSE:   Slide 2 : ### Slide Two...
+VERBOSE:   Slide 3 : ### Slide Three...
+VERBOSE: Found 3 slides
+VERBOSE: Markdown parsing complete
+VERBOSE: Loaded 3 slides
+Show-Deck: Presenter mode requires a 77x17 terminal. Current dimensions are 76x17.

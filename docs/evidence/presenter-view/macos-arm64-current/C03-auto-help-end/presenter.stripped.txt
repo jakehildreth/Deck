@@ -1,0 +1,803 @@
+=VERBOSE: Starting presentation from: /tmp/deck-92-uat.Vz9LmA/fixtures/auto.md at slide 1 with strict mode: False
+VERBOSE: Performing the operation "Import Deck dependencies" on target "Deck runtime dependencies".
+VERBOSE: Checking for TextMate module
+VERBOSE: TextMate is already loaded in the session
+VERBOSE: Dependency check complete
+VERBOSE: Starting markdown parsing for: /tmp/deck-92-uat.Vz9LmA/fixtures/auto.md
+VERBOSE: Found YAML frontmatter, parsing settings
+VERBOSE:   Setting: autoAdvance = 300
+VERBOSE: Splitting markdown into slides
+VERBOSE:   Slide 1 : ### Auto Slide One...
+VERBOSE:   Slide 2 : ### Auto Slide Two...
+VERBOSE: Found 2 slides
+VERBOSE: Markdown parsing complete
+VERBOSE: Loaded 2 slides
+VERBOSE: Performing the operation "Create Deck presenter session and wait for an audience" on target "/tmp/deck-92-uat.Vz9LmA/fixtures/auto.md".
+Start the audience in a second terminal with this exact command:
+Show-Deck -AudienceMode -SessionId '5c98e0e2911e4d2ba03992c838b83a60' -Endpoint '/tmp/deck-2b96fa9ef44e48bda078b22ca469fb58/p.sock'
+Use the same OS user. On Windows, presenter and audience elevation must match.
+Waiting for the first audience. Press Escape, q, or Ctrl+C to cancel.
+If the audience disconnects, rerun the same command to reconnect while this presenter remains active.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Auto Slide One                                                                                   │
+│ Slide 1/2 | Audience rendering                                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES
+ Auto slide one body.                            │ Auto slide one notes.
+ o Upcoming: Auto slide one bullet one.          │
+ o Upcoming: Auto slide one bullet two.          │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Auto Slide One                                                                                   │
+│ Slide 1/2 | Audience synced                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES
+ Auto slide one body.                            │ Auto slide one notes.
+ o Upcoming: Auto slide one bullet one.          │
+ o Upcoming: Auto slide one bullet two.          │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Presenter help
+
+Forward: Right, Down, Space, Enter, n, Page Down
+Backward: Left, Up, Backspace, p, Page Up
+Notes: j/k line, J/K page, g/G top/bottom
+Exit: Escape, q, Ctrl+C
+
+Press any key to return to the presenter. The audience and auto-advance remain paused here.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Auto Slide One                                                                                   │
+│ Slide 1/2 | Audience synced                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES
+ Auto slide one body.                            │ Auto slide one notes.
+ o Upcoming: Auto slide one bullet one.          │
+ o Upcoming: Auto slide one bullet two.          │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+VERBOSE: Presenter revision 1: slide 0, bullets 1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Auto Slide One                                                                                   │
+│ Slide 1/2 | Audience rendering                                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES
+ Auto slide one body.                            │ Auto slide one notes.
+ * Auto slide one bullet one.                    │
+ o Upcoming: Auto slide one bullet two.          │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Auto Slide One                                                                                   │
+│ Slide 1/2 | Audience synced                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES
+ Auto slide one body.                            │ Auto slide one notes.
+ * Auto slide one bullet one.                    │
+ o Upcoming: Auto slide one bullet two.          │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+VERBOSE: Presenter revision 2: slide 0, bullets 2
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Auto Slide One                                                                                   │
+│ Slide 1/2 | Audience rendering                                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES
+ Auto slide one body.                            │ Auto slide one notes.
+ * Auto slide one bullet one.                    │
+ * Auto slide one bullet two.                    │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Auto Slide One                                                                                   │
+│ Slide 1/2 | Audience synced                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES
+ Auto slide one body.                            │ Auto slide one notes.
+ * Auto slide one bullet one.                    │
+ * Auto slide one bullet two.                    │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+VERBOSE: Presenter revision 3: slide 1, bullets 0
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Auto Slide Two                                                                                   │
+│ Slide 2/2 | Audience rendering                                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES
+ Auto slide two final body.                      │ Auto slide two notes.
+ o Upcoming: Auto slide two bullet.              │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Auto Slide Two                                                                                   │
+│ Slide 2/2 | Audience synced                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES
+ Auto slide two final body.                      │ Auto slide two notes.
+ o Upcoming: Auto slide two bullet.              │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+VERBOSE: Presenter revision 4: slide 1, bullets 1
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Auto Slide Two                                                                                   │
+│ Slide 2/2 | Audience rendering                                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES
+ Auto slide two final body.                      │ Auto slide two notes.
+ * Auto slide two bullet.                        │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Auto Slide Two                                                                                   │
+│ Slide 2/2 | Audience synced                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES
+ Auto slide two final body.                      │ Auto slide two notes.
+ * Auto slide two bullet.                        │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+End of Deck
+The audience remains on the final slide.
+Press a backward key to return or Escape/q to exit.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+╭──────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Auto Slide Two                                                                                   │
+│ Slide 2/2 | Audience synced                                                                      │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────╯
+ SLIDE CONTENT                                   │ SPEAKER NOTES
+ Auto slide two final body.                      │ Auto slide two notes.
+ * Auto slide two bullet.                        │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+                                                 │
+VERBOSE: Show-Deck complete
