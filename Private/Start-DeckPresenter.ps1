@@ -85,7 +85,20 @@ function Start-DeckPresenter {
             }
             $null = $wait.GetAwaiter().GetResult()
             try {
-                Receive-DeckAudience -Session $session -Presentation $sanitized -Snapshot $snapshot -Revision $state.Revision
+                $handshake = Start-DeckPresenterHandshake -Session $session -Presentation $sanitized -Snapshot $snapshot -Revision $state.Revision
+                while ($true) {
+                    $handshakeResult = Complete-DeckPresenterHandshake -Handshake $handshake
+                    if ($null -ne $handshakeResult) {
+                        if ($handshakeResult.Status -eq 'Ready') {
+                            break
+                        }
+                        throw [System.IO.IOException]::new($handshakeResult.Reason)
+                    }
+                    if ((Get-DeckPresenterAction) -eq 'Exit') {
+                        return
+                    }
+                    Start-Sleep -Milliseconds 10
+                }
                 break
             } catch {
                 $handshakeError = $_
