@@ -73,6 +73,46 @@ Describe 'Audience CLI integration' {
         Should -Invoke Start-DeckProtocolRead -Times 3 -Exactly
     }
 
+    It 'Reads the presenter handshake while the audience hello write is pending' {
+        $stream = [System.IO.MemoryStream]::new()
+        $helloWrite = [System.Threading.Tasks.TaskCompletionSource]::new()
+        $pending = [pscustomobject]@{
+            Stage = 'Hello'
+            Client = $stream
+            SessionId = 'session'
+            Endpoint = 'endpoint'
+            WriteTask = $helloWrite.Task
+        }
+        $script:testDeck = [pscustomobject]@{ Slides = @([pscustomobject]@{ Content = '# Sanitized' }); SourcePath = '/tmp/deck.md' }
+        $script:testSnapshot = [pscustomobject]@{ slideIndex = 0; visibleBulletCounts = @(0) }
+        $script:messages = @(
+            [pscustomobject]@{ messageType = 'connectionAccepted'; revision = 0; payload = @{} },
+            [pscustomobject]@{ messageType = 'presentation'; revision = 0; payload = $script:testDeck },
+            [pscustomobject]@{ messageType = 'navigationSnapshot'; revision = 0; payload = $script:testSnapshot }
+        )
+        $script:renderCount = 0
+        $script:ackSent = $false
+        $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+
+        Mock Start-DeckAudienceConnection { $pending }
+        Mock Start-DeckProtocolRead { [pscustomobject]@{} }
+        Mock Complete-DeckProtocolRead {
+            if ($script:messages.Count -eq 0) { return $null }
+            $script:messages[0]
+            $script:messages = @($script:messages | Select-Object -Skip 1)
+        }
+        Mock Show-DeckAudienceSnapshot { $script:renderCount++ }
+        Mock Get-DeckAudienceAction {
+            if ($script:ackSent -or $stopwatch.ElapsedMilliseconds -ge 2000) { 'Exit' } else { 'None' }
+        }
+        Mock Write-DeckProtocolMessageAsync { $script:ackSent = $true; [System.Threading.Tasks.Task]::CompletedTask }
+        Mock Write-Host { }
+
+        Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint'
+
+        $script:renderCount | Should -Be 1
+    }
+
     It 'Retries an initial connection failure before accepting the audience' {
         $stream = [System.IO.MemoryStream]::new()
         $script:testConnection = [pscustomobject]@{ Stream = $stream; SessionId = 'session'; Endpoint = 'endpoint' }

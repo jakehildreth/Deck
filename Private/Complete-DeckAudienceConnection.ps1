@@ -52,23 +52,10 @@ function Complete-DeckAudienceConnection {
         $PendingConnection.Stage = 'Hello'
     }
 
-    if (-not $PendingConnection.WriteTask.IsCompleted) {
-        return $null
-    }
-    try {
-        $null = $PendingConnection.WriteTask.GetAwaiter().GetResult()
-    } catch {
-        $exception = if ($null -ne $_.Exception.InnerException) { $_.Exception.InnerException } else { $_.Exception }
-        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            $exception, 'DeckAudienceConnectionFailed',
-            [System.Management.Automation.ErrorCategory]::ConnectionError, $PendingConnection.Endpoint
-        )
-        $PSCmdlet.ThrowTerminatingError($errorRecord)
-    }
-
     return [pscustomobject]@{
         Stream = $PendingConnection.Client
         SessionId = $PendingConnection.SessionId
         Endpoint = $PendingConnection.Endpoint
+        HelloWriteTask = $PendingConnection.WriteTask
     }
 }

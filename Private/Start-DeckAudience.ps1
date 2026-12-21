@@ -86,6 +86,10 @@ function Start-DeckAudience {
                 return
             }
             try {
+                if ($null -ne $connection.HelloWriteTask -and $connection.HelloWriteTask.IsCompleted) {
+                    $connection.HelloWriteTask.GetAwaiter().GetResult()
+                    $connection.HelloWriteTask = $null
+                }
                 $message = Complete-DeckProtocolRead -Read $read
             } catch {
                 if ($_.FullyQualifiedErrorId -match '^DeckProtocol' -or $_.Exception -is [System.IO.InvalidDataException]) {
