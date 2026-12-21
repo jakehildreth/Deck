@@ -115,6 +115,56 @@ Describe 'Presenter startup' {
         $state.AutoAdvanceDueAt | Should -Be ([DateTimeOffset]::Parse('2026-01-01T00:00:01Z'))
     }
 
+    It 'Preserves the full initial delay when Help is the first action' {
+        $listener = [System.IO.MemoryStream]::new()
+        $listener | Add-Member -MemberType ScriptMethod -Name WaitForConnectionAsync -Value {
+            [System.Threading.Tasks.Task]::CompletedTask
+        }
+        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; Endpoint = '/tmp/deck-endpoint'; Listener = $listener }
+        $state = [pscustomobject]@{
+            SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0
+            View = 'Slide'; Exiting = $false; AutoAdvanceDueAt = $null
+        }
+        $presentation = [pscustomobject]@{
+            Settings = @{ autoAdvance = 1000 }
+            Slides = @([pscustomobject]@{ Content = '# Slide'; Notes = ''; Overrides = @{} })
+            SourcePath = '/tmp/deck.md'
+        }
+        $script:actions = @('Help', 'Key', 'Exit')
+        $script:renderedViews = @()
+        $script:dueAtHelp = 'unset'
+        $clock = { [DateTimeOffset]::Parse('2026-01-01T00:00:00Z') }
+
+        Mock New-DeckPresenterSession { $script:testSession }
+        Mock Close-DeckPresenterSession { }
+        Mock ConvertTo-DeckSanitizedPresentation { [pscustomobject]@{ Slides = @() } }
+        Mock New-PresenterNavigationState { $state }
+        Mock Get-DeckPresenterAction { $script:actions[0]; $script:actions = @($script:actions | Select-Object -Skip 1) }
+        Mock Receive-DeckAudience { }
+        Mock Start-DeckProtocolRead { [pscustomobject]@{} }
+        Mock Complete-DeckProtocolRead { $null }
+        Mock Update-DeckPresenterWrite { }
+        Mock Get-TerminalDimensions { [pscustomobject]@{ Width = 100; Height = 29 } }
+        Mock Show-DeckPresenterView {
+            $script:renderedViews += $State.View
+            if ($State.View -eq 'Help') { $script:dueAtHelp = $State.AutoAdvanceDueAt }
+            $null
+        }
+        Mock Update-PresenterNavigationState {
+            if ($Action -eq 'Help') { $State.View = 'Help' }
+            if ($Action -eq 'Key') { $State.View = 'Slide' }
+            if ($Action -eq 'Exit') { $State.Exiting = $true }
+            $State
+        }
+        Mock Write-Host { }
+
+        Start-DeckPresenter -Presentation $presentation -StartSlide 1 -Clock $clock
+
+        $script:renderedViews | Should -Be @('Help', 'Slide')
+        $script:dueAtHelp | Should -BeNullOrEmpty
+        $state.AutoAdvanceDueAt | Should -Be ([DateTimeOffset]::Parse('2026-01-01T00:00:01Z'))
+    }
+
     It 'Supports WhatIf without creating a presenter endpoint' {
         $presentation = [pscustomobject]@{
             Settings = @{ autoAdvance = 0 }

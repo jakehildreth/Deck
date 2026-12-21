@@ -247,14 +247,18 @@ function Show-Deck {
 
     begin {
         Write-Verbose "Starting presentation from: $Path at slide $StartSlide with strict mode: $Strict"
-        
-        Import-DeckDependency
+
+        if ($PSCmdlet.ShouldProcess('Deck runtime dependencies', 'Import Deck dependencies')) {
+            Import-DeckDependency
+        }
     }
 
     process {
         try {
             if ($AudienceMode) {
-                Start-DeckAudience -SessionId $SessionId -Endpoint $Endpoint
+                if ($PSCmdlet.ShouldProcess($Endpoint, 'Connect to the Deck presenter as a read-only audience')) {
+                    Start-DeckAudience -SessionId $SessionId -Endpoint $Endpoint
+                }
                 return
             }
 
@@ -505,6 +509,10 @@ function Show-Deck {
                 return
             }
 
+            if (-not $PSCmdlet.ShouldProcess($presentation.SourcePath, 'Present Deck in the current terminal')) {
+                return
+            }
+
             Write-Host "`e[?25l" -NoNewline
 
             $currentSlide   = if ($StartSlide -gt 0 -and $StartSlide -le $presentation.Slides.Count) { $StartSlide - 1 } else { 0 }
@@ -538,7 +546,7 @@ function Show-Deck {
                     }
                 }
 
-                Show-DeckSlide -Slide $slide -Settings $slideSettings -VisibleBullets $visibleBullets[$currentSlide] -CurrentSlide ($currentSlide + 1) -TotalSlides $totalSlides -IsFirstSlide:($currentSlide -eq 0)
+                Show-DeckSlide -Slide $slide -Settings $slideSettings -VisibleBullets $visibleBullets[$currentSlide] -CurrentSlide ($currentSlide + 1) -TotalSlides $totalSlides -IsFirstSlide:($currentSlide -eq 0) -SourceFile $presentation.SourcePath
 
                 if ($useSyncOutput) { Write-Host "`e[?2026l" -NoNewline }
 

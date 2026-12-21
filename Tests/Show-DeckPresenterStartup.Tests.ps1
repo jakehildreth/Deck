@@ -23,6 +23,7 @@ Describe 'Show-Deck presenter startup integration' {
             Show-Deck -Path $file -PresenterMode -StartSlide 1
 
             Should -Invoke Start-DeckPresenter -Times 1 -Exactly -ParameterFilter { $Presentation -eq $presentation -and $StartSlide -eq 1 }
+            Should -Invoke Import-DeckDependency -Times 1 -Exactly
             Should -Invoke Start-DeckAudience -Times 0 -Exactly
         }
     }
@@ -113,7 +114,41 @@ Describe 'Show-Deck presenter startup integration' {
             Show-Deck -Path $file -PresenterMode -WhatIf
 
             Should -Invoke Test-DeckPresenterCapability -Times 1 -Exactly
+            Should -Invoke Import-DeckDependency -Times 0 -Exactly
             Should -Invoke Start-DeckPresenter -Times 0 -Exactly
+        }
+    }
+
+    It 'Supports ordinary WhatIf without importing dependencies or rendering' {
+        InModuleScope Deck {
+            $file = Join-Path $TestDrive 'ordinary-whatif.md'
+            Set-Content -Path $file -Value '# Slide'
+            $presentation = [pscustomobject]@{
+                Settings = @{ autoAdvance = 0 }
+                Slides = @([pscustomobject]@{ Content = '# Slide'; Notes = ''; Overrides = @{} })
+                SourcePath = $file
+            }
+            Mock Import-DeckDependency { }
+            Mock ConvertFrom-DeckMarkdown { $presentation }
+            Mock Show-DeckSlide { }
+            Mock Write-Host { }
+
+            { Show-Deck -Path $file -WhatIf } | Should -Not -Throw
+
+            Should -Invoke Import-DeckDependency -Times 0 -Exactly
+            Should -Invoke Show-DeckSlide -Times 0 -Exactly
+        }
+    }
+
+    It 'Supports audience WhatIf without importing dependencies or connecting' {
+        InModuleScope Deck {
+            Mock Import-DeckDependency { }
+            Mock Start-DeckAudience { }
+
+            { Show-Deck -AudienceMode -SessionId 'opaque-session' -Endpoint 'opaque-endpoint' -WhatIf } | Should -Not -Throw
+
+            Should -Invoke Import-DeckDependency -Times 0 -Exactly
+            Should -Invoke Start-DeckAudience -Times 0 -Exactly
         }
     }
 

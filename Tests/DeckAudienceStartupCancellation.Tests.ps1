@@ -16,7 +16,11 @@ BeforeAll {
 
 Describe 'Audience startup cancellation' {
     It 'Cancels a pending connection attempt locally' {
-        $endpoint = "/tmp/deck-audience-cancel-$([guid]::NewGuid().ToString('N')).sock"
+        $endpoint = if ($IsWindows) {
+            "deck-audience-cancel-$([guid]::NewGuid().ToString('N'))"
+        } else {
+            Join-Path $TestDrive 'audience-cancel.sock'
+        }
         Mock Get-DeckAudienceAction { 'Exit' }
         Mock Write-Host { }
         $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -28,12 +32,14 @@ Describe 'Audience startup cancellation' {
     }
 
     It 'Cancels a pending initial handshake read and closes the connection' {
-        $directory = "/tmp/deck-audience-handshake-$([guid]::NewGuid().ToString('N'))"
-        $endpoint = "$directory/p.sock"
+        $endpoint = if ($IsWindows) {
+            "deck-audience-handshake-$([guid]::NewGuid().ToString('N'))"
+        } else {
+            Join-Path $TestDrive 'audience-handshake.sock'
+        }
         $server = $null
         $serverWait = $null
         try {
-            $null = [System.IO.Directory]::CreateDirectory($directory)
             $options = [System.IO.Pipes.PipeOptions]::CurrentUserOnly -bor [System.IO.Pipes.PipeOptions]::Asynchronous
             $server = [System.IO.Pipes.NamedPipeServerStream]::new(
                 $endpoint, [System.IO.Pipes.PipeDirection]::InOut, 1,
@@ -51,9 +57,6 @@ Describe 'Audience startup cancellation' {
             $serverWait.Wait(1000) | Should -BeTrue
         } finally {
             if ($null -ne $server) { $server.Dispose() }
-            if ([System.IO.Directory]::Exists($directory)) {
-                try { [System.IO.Directory]::Delete($directory, $true) } catch { }
-            }
         }
     }
 }

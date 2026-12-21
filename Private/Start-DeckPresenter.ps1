@@ -199,7 +199,7 @@ function Start-DeckPresenter {
                     }
                 }
                 $needsRender = $false
-                if ($initialRenderPending) {
+                if ($initialRenderPending -and $state.View -eq 'Slide') {
                     $initialDelay = $delays[$state.SlideIndex]
                     $state.AutoAdvanceDueAt = if ($initialDelay -gt 0) { (& $Clock).AddMilliseconds($initialDelay) } else { $null }
                     $initialRenderPending = $false

@@ -16,6 +16,8 @@ function Show-DeckSlide {
         Total slide count.
     .PARAMETER IsFirstSlide
         Shows the first-slide help hint where supported.
+    .PARAMETER SourceFile
+        Absolute Markdown source path used to resolve relative local images.
     .EXAMPLE
         Show-DeckSlide -Slide $slide -Settings $settings
         Renders a slide with no revealed progressive bullets.
@@ -37,8 +39,13 @@ function Show-DeckSlide {
         [ValidateRange(0, [int]::MaxValue)][int]$VisibleBullets = 0,
         [ValidateRange(1, [int]::MaxValue)][int]$CurrentSlide = 1,
         [ValidateRange(1, [int]::MaxValue)][int]$TotalSlides = 1,
-        [switch]$IsFirstSlide
+        [switch]$IsFirstSlide,
+        [string]$SourceFile
     )
+
+    if ($SourceFile -and -not $Slide.PSObject.Properties['SourceFile']) {
+        Add-Member -InputObject $Slide -NotePropertyName 'SourceFile' -NotePropertyValue $SourceFile -Force
+    }
 
     if ($Slide.Content -match '^\s*#\s+.+$' -and $Slide.Content -notmatch '\n[^#]') {
         Write-Verbose "Rendering title slide $CurrentSlide/$TotalSlides"
