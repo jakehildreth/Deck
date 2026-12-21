@@ -71,6 +71,41 @@ Describe 'Deck presenter transport' {
         $acknowledgement.revision | Should -Be 7
     }
 
+    It 'Reports an initial render error without acknowledging or closing the connection' {
+        $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
+        $script:sessions += $session
+        $connection = Connect-DeckAudience -SessionId $session.SessionId -Endpoint $session.Endpoint
+        $script:connections += $connection
+        $presentation = [ordered]@{ slides = @([ordered]@{ content = 'Bad slide' }) }
+        $snapshot = [ordered]@{ slideIndex = 0; visibleBulletCounts = @(0) }
+        Receive-DeckAudience -Session $session -Presentation $presentation -Snapshot $snapshot -Revision 7
+
+        $result = Receive-DeckPresentation -Connection $connection -Render { throw 'Injected render failure' }
+        $errorMessage = Read-DeckProtocolMessage -Stream $session.Listener -SessionId $session.SessionId -ExpectedMessageType 'renderError'
+
+        $result.RenderError.Exception.Message | Should -Match 'Injected render failure'
+        $result.Revision | Should -Be 7
+        $errorMessage.revision | Should -Be 7
+        $errorMessage.payload.reason | Should -Match 'Injected render failure'
+        $connection.Stream.IsConnected | Should -BeTrue
+    }
+
+    It 'Accepts a listener whose asynchronous wait already completed' {
+        $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
+        $script:sessions += $session
+        $wait = $session.Listener.WaitForConnectionAsync()
+        $connection = Connect-DeckAudience -SessionId $session.SessionId -Endpoint $session.Endpoint
+        $script:connections += $connection
+        $null = $wait.GetAwaiter().GetResult()
+        $presentation = [ordered]@{ slides = @([ordered]@{ content = 'Sanitized deck' }) }
+        $snapshot = [ordered]@{ slideIndex = 0; visibleBulletCounts = @(0) }
+
+        { Receive-DeckAudience -Session $session -Presentation $presentation -Snapshot $snapshot -Revision 0 } | Should -Not -Throw
+        $result = Receive-DeckPresentation -Connection $connection -Render { param($deck, $state) }
+
+        $result.Presentation.slides[0].content | Should -Be 'Sanitized deck'
+    }
+
     It 'Resends the same presentation and current snapshot idempotently on reconnect' {
         $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
         $script:sessions += $session

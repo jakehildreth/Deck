@@ -52,7 +52,32 @@ function Show-Deck {
         Slide number to start the presentation from. Valid range is 1 to the total
         number of slides in the presentation. Defaults to 1 (the first slide).
 
-        Values of 0 or greater than the total slide count silently reset to slide 1.
+        Values of 0 reset to slide 1. Values greater than the total slide count produce
+        a terminating validation error before presenter endpoint creation.
+
+    .PARAMETER PresenterMode
+        Starts presenter view with speaker notes and prints the exact audience command.
+        Requires Path and accepts Strict and StartSlide.
+
+    .PARAMETER AudienceMode
+        Connects a read-only audience to an existing presenter. Requires SessionId and
+        Endpoint and rejects Path, Strict, and StartSlide.
+
+    .PARAMETER SessionId
+        Opaque presenter session identifier used only with AudienceMode.
+
+    .PARAMETER Endpoint
+        Opaque presenter named-pipe endpoint used only with AudienceMode.
+    .EXAMPLE
+        Show-Deck -Path ./presentation.md -PresenterMode
+
+        Starts presenter view and prints the command for a second audience terminal.
+
+    .EXAMPLE
+        Show-Deck -AudienceMode -SessionId 'abc123' -Endpoint '/tmp/deck-abc/p.sock'
+
+        Connects a read-only audience using the exact values printed by the presenter.
+
     .EXAMPLE
         Show-Deck -Path ./presentation.md
 
@@ -181,9 +206,10 @@ function Show-Deck {
     .LINK
         https://github.com/ShaunLawrie/PwshSpectreConsole
     #>
-    [CmdletBinding()]
+    [CmdletBinding(DefaultParameterSetName = 'Ordinary')]
     param(
-        [Parameter(Mandatory = $true, Position = 0,HelpMessage="Local path or web URL to the Markdown file for the presentation")]
+        [Parameter(Mandatory = $true, Position = 0, ParameterSetName = 'Ordinary', HelpMessage="Local path or web URL to the Markdown file for the presentation")]
+        [Parameter(Mandatory = $true, Position = 0, ParameterSetName = 'Presenter')]
         [ValidateScript({ 
             if ($_ -match '^https?://') {
                 # Web URL - just validate format
@@ -195,10 +221,26 @@ function Show-Deck {
         })]
         [string]$Path,
 
-        [Parameter(HelpMessage="Enable strict validation mode to check slide content fits viewport and all images exist before starting")]
+        [Parameter(Mandatory = $true, ParameterSetName = 'Presenter', HelpMessage="Start a presenter session and print the audience connection command")]
+        [switch]$PresenterMode,
+
+        [Parameter(Mandatory = $true, ParameterSetName = 'Audience', HelpMessage="Connect to a presenter as a read-only audience")]
+        [switch]$AudienceMode,
+
+        [Parameter(Mandatory = $true, ParameterSetName = 'Audience', HelpMessage="Opaque presenter session identifier")]
+        [ValidateNotNullOrEmpty()]
+        [string]$SessionId,
+
+        [Parameter(Mandatory = $true, ParameterSetName = 'Audience', HelpMessage="Opaque presenter named-pipe endpoint")]
+        [ValidateNotNullOrEmpty()]
+        [string]$Endpoint,
+
+        [Parameter(ParameterSetName = 'Ordinary', HelpMessage="Enable strict validation mode to check slide content fits viewport and all images exist before starting")]
+        [Parameter(ParameterSetName = 'Presenter')]
         [switch]$Strict,
 
-        [Parameter(HelpMessage="Specify a slide number to jump to that slide on startup")]
+        [Parameter(ParameterSetName = 'Ordinary', HelpMessage="Specify a slide number to jump to that slide on startup")]
+        [Parameter(ParameterSetName = 'Presenter')]
         [ValidateScript({ $_ -ge 0 })]
         [int]$StartSlide = 1
     )
@@ -211,6 +253,11 @@ function Show-Deck {
 
     process {
         try {
+            if ($AudienceMode) {
+                Start-DeckAudience -SessionId $SessionId -Endpoint $Endpoint
+                return
+            }
+
             # Handle web URLs by downloading to temp file
             $pathToLoad = $Path
             $tempFile = $null
@@ -445,6 +492,11 @@ function Show-Deck {
                     )
                     $PSCmdlet.ThrowTerminatingError($errorRecord)
                 }
+            }
+
+            if ($PresenterMode) {
+                Start-DeckPresenter -Presentation $presentation -StartSlide $StartSlide
+                return
             }
 
             Write-Host "`e[?25l" -NoNewline

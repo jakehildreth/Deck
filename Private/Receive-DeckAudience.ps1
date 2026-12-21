@@ -50,7 +50,9 @@ function Receive-DeckAudience {
     $listener = $Session.Listener
     $operationError = $null
     try {
-        $listener.WaitForConnection()
+        if (-not $listener.IsConnected) {
+            $listener.WaitForConnection()
+        }
         $hello = Read-DeckProtocolMessage -Stream $listener -ExpectedMessageType 'audienceHello'
         if ($hello.sessionId -cne $Session.SessionId) {
             Write-DeckProtocolMessage -Stream $listener -MessageType 'connectionRejected' -SessionId $hello.sessionId -Revision 0 -Payload @{ reason = 'The session identifier was rejected.' }

@@ -44,7 +44,7 @@ function Update-PresenterNavigationState {
         [PSCustomObject]$State,
 
         [Parameter(Mandatory)]
-        [ValidateSet('Next', 'Previous', 'Help', 'None', 'NotesScroll', 'Resize', 'ConnectionStatus', 'Exit')]
+        [ValidateSet('Next', 'Previous', 'Help', 'None', 'Key', 'NotesScroll', 'Resize', 'ConnectionStatus', 'Exit')]
         [string]$Action,
 
         [Parameter(Mandatory)]
