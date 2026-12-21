@@ -8,6 +8,8 @@ function Start-DeckPresenter {
         Parsed presentation returned by ConvertFrom-DeckMarkdown.
     .PARAMETER StartSlide
         One-based initial slide. Zero selects the first slide.
+    .PARAMETER Clock
+        Controllable UTC clock used for navigation deadlines.
     .EXAMPLE
         Start-DeckPresenter -Presentation $presentation
         Starts at the first slide with no revealed bullets.
@@ -22,16 +24,16 @@ function Start-DeckPresenter {
     .NOTES
         The caller owns source acquisition, strict validation, and temporary-source cleanup. Audience acknowledgement never blocks navigation or auto-advance.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     param(
         [Parameter(Mandatory)]
         [psobject]$Presentation,
 
         [ValidateRange(0, [int]::MaxValue)]
-        [int]$StartSlide = 1
-    )
+        [int]$StartSlide = 1,
 
-    Test-DeckPresenterCapability
+        [scriptblock]$Clock = { [DateTimeOffset]::UtcNow }
+    )
     $sanitized = ConvertTo-DeckSanitizedPresentation -Presentation $Presentation
     $bulletCounts = [int[]]@(
         foreach ($slide in $Presentation.Slides) {
@@ -51,10 +53,16 @@ function Start-DeckPresenter {
             [double]$Presentation.Settings.autoAdvance
         }
     })
-    $state = New-PresenterNavigationState -ProgressiveBulletCounts $bulletCounts -AutoAdvanceMilliseconds $delays -StartSlide $StartSlide -Now ([DateTimeOffset]::UtcNow)
+    $state = New-PresenterNavigationState -ProgressiveBulletCounts $bulletCounts -AutoAdvanceMilliseconds $delays -StartSlide $StartSlide -Now (& $Clock)
+    $state.AutoAdvanceDueAt = $null
     $session = $null
+    $previousTreatControlCAsInput = [System.Console]::TreatControlCAsInput
     try {
-        $session = New-DeckPresenterSession -Confirm:$false
+        [System.Console]::TreatControlCAsInput = $true
+        if (-not $PSCmdlet.ShouldProcess($Presentation.SourcePath, 'Create Deck presenter session and wait for an audience')) {
+            return
+        }
+        $session = New-DeckPresenterSession
         $audienceCommand = Get-DeckAudienceCommand -SessionId $session.SessionId -Endpoint $session.Endpoint
         Write-Host 'Start the audience in a second terminal with this exact command:'
         Write-Host $audienceCommand
@@ -87,6 +95,7 @@ function Start-DeckPresenter {
         $lastWidth = 0
         $lastHeight = 0
         $notesActions = @('NotesDown', 'NotesUp', 'NotesPageDown', 'NotesPageUp', 'NotesTop', 'NotesBottom')
+        $initialRenderPending = $true
 
         while (-not $state.Exiting) {
             $previousRevision = $state.Revision
@@ -99,7 +108,7 @@ function Start-DeckPresenter {
                 }
             } else {
                 $reducerAction = if ($action -in $notesActions) { 'NotesScroll' } else { $action }
-                $state = Update-PresenterNavigationState -State $state -Action $reducerAction -ProgressiveBulletCounts $bulletCounts -AutoAdvanceMilliseconds $delays -Now ([DateTimeOffset]::UtcNow)
+                $state = Update-PresenterNavigationState -State $state -Action $reducerAction -ProgressiveBulletCounts $bulletCounts -AutoAdvanceMilliseconds $delays -Now (& $Clock)
             }
             if ($state.Exiting) {
                 break
@@ -190,13 +199,19 @@ function Start-DeckPresenter {
                     }
                 }
                 $needsRender = $false
+                if ($initialRenderPending) {
+                    $initialDelay = $delays[$state.SlideIndex]
+                    $state.AutoAdvanceDueAt = if ($initialDelay -gt 0) { (& $Clock).AddMilliseconds($initialDelay) } else { $null }
+                    $initialRenderPending = $false
+                }
             }
             Start-Sleep -Milliseconds 10
         }
     } finally {
         if ($null -ne $session) {
-            Close-DeckPresenterSession -Session $session -Confirm:$false
+            Close-DeckPresenterSession -Session $session
         }
+        [System.Console]::TreatControlCAsInput = $previousTreatControlCAsInput
         Write-Host "`e[?25h" -NoNewline
     }
 }

@@ -49,39 +49,18 @@ function Write-DeckProtocolMessage {
         [object]$Payload
     )
 
-    $definition = Get-DeckProtocolDefinition
-    if ($MessageType -notin $definition.MessageTypes) {
+    try {
+        $frame = ConvertTo-DeckProtocolFrame -MessageType $MessageType -SessionId $SessionId -Revision $Revision -Payload $Payload
+    } catch {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.IO.InvalidDataException]::new("Unknown protocol message type $MessageType."),
-            'DeckProtocolUnknownMessageType',
-            [System.Management.Automation.ErrorCategory]::InvalidData,
-            $MessageType
+            $_.Exception,
+            $_.FullyQualifiedErrorId.Split(',')[0],
+            $_.CategoryInfo.Category,
+            $_.TargetObject
         )
         $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
 
-    $envelope = [ordered]@{
-        protocolVersion = $definition.ProtocolVersion
-        messageType = $MessageType
-        sessionId = $SessionId
-        revision = $Revision
-        payload = $Payload
-    }
-    $json = ConvertTo-Json -InputObject $envelope -Depth 32 -Compress
-    $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes($json)
-    $maximumLength = $definition.FrameLimits[$MessageType]
-    if ($bytes.Length -gt $maximumLength) {
-        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.IO.InvalidDataException]::new("The $MessageType frame exceeds its $maximumLength-byte limit."),
-            'DeckProtocolFrameTooLarge',
-            [System.Management.Automation.ErrorCategory]::InvalidData,
-            $MessageType
-        )
-        $PSCmdlet.ThrowTerminatingError($errorRecord)
-    }
-
-    $header = [System.BitConverter]::GetBytes($bytes.Length)
-    $Stream.Write($header, 0, $header.Length)
-    $Stream.Write($bytes, 0, $bytes.Length)
+    $Stream.Write($frame, 0, $frame.Length)
     $Stream.Flush()
 }

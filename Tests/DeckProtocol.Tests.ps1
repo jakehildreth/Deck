@@ -1,5 +1,7 @@
 BeforeAll {
     . "$PSScriptRoot/../Private/Get-DeckProtocolDefinition.ps1"
+    . "$PSScriptRoot/../Private/ConvertTo-DeckProtocolFrame.ps1"
+    . "$PSScriptRoot/../Private/ConvertFrom-DeckProtocolMessage.ps1"
     . "$PSScriptRoot/../Private/Write-DeckProtocolMessage.ps1"
     . "$PSScriptRoot/../Private/Read-DeckProtocolMessage.ps1"
 }

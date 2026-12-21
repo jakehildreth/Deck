@@ -9,6 +9,11 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Get-DeckPresenterAction.ps1"
     . "$PSScriptRoot/../Private/Receive-DeckAudience.ps1"
     . "$PSScriptRoot/../Private/Update-PresenterNavigationState.ps1"
+    . "$PSScriptRoot/../Private/Start-DeckProtocolRead.ps1"
+    . "$PSScriptRoot/../Private/Complete-DeckProtocolRead.ps1"
+    . "$PSScriptRoot/../Private/Update-DeckPresenterWrite.ps1"
+    . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
+    . "$PSScriptRoot/../Private/Show-DeckPresenterView.ps1"
     . "$PSScriptRoot/../Private/Start-DeckPresenter.ps1"
 }
 
@@ -29,19 +34,6 @@ Describe 'Presenter startup' {
             Should -Throw -ErrorId 'PresenterTerminalTooSmall,Test-DeckPresenterCapability'
     }
 
-    It 'Validates capabilities before creating a presenter session' {
-        Mock Test-DeckPresenterCapability { throw 'Unsupported terminal' }
-        Mock New-DeckPresenterSession { }
-        $presentation = [pscustomobject]@{
-            Settings = @{ autoAdvance = 0 }
-            Slides = @([pscustomobject]@{ Content = '# Slide'; Notes = ''; Overrides = @{}; TotalProgressiveBullets = 0 })
-            SourcePath = '/tmp/deck.md'
-        }
-
-        { Start-DeckPresenter -Presentation $presentation -StartSlide 1 } | Should -Throw '*Unsupported terminal*'
-        Should -Invoke New-DeckPresenterSession -Times 0 -Exactly
-    }
-
     It 'Cancels the initial audience wait without navigation or handshake and cleans the endpoint' {
         $listener = [pscustomobject]@{}
         $listener | Add-Member -MemberType ScriptMethod -Name WaitForConnectionAsync -Value {
@@ -52,7 +44,7 @@ Describe 'Presenter startup' {
             Endpoint = '/tmp/deck-endpoint'
             Listener = $listener
         }
-        $state = [pscustomobject]@{ SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0 }
+        $state = [pscustomobject]@{ SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0; AutoAdvanceDueAt = $null }
         $presentation = [pscustomobject]@{
             Settings = @{ autoAdvance = 0 }
             Slides = @([pscustomobject]@{ Content = ("# Slide`n* one`n* two`n" + '```text' + "`n* not a bullet`n" + '```'); Notes = 'Notes'; Overrides = @{} })
@@ -76,5 +68,67 @@ Describe 'Presenter startup' {
         Should -Invoke New-PresenterNavigationState -Times 1 -Exactly -ParameterFilter { $ProgressiveBulletCounts.Count -eq 1 -and $ProgressiveBulletCounts[0] -eq 2 }
         Should -Invoke Close-DeckPresenterSession -Times 1 -Exactly -ParameterFilter { $Session -eq $script:testSession }
         Should -Invoke Write-Host -ParameterFilter { $Object -eq "Show-Deck -AudienceMode -SessionId 'session-id' -Endpoint '/tmp/deck-endpoint'" }
+    }
+
+    It 'Starts the initial auto-advance deadline only after the first presenter render' {
+        $listener = [System.IO.MemoryStream]::new()
+        $listener | Add-Member -MemberType ScriptMethod -Name WaitForConnectionAsync -Value {
+            [System.Threading.Tasks.Task]::CompletedTask
+        }
+        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; Endpoint = '/tmp/deck-endpoint'; Listener = $listener }
+        $state = [pscustomobject]@{
+            SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0
+            View = 'Slide'; Exiting = $false; AutoAdvanceDueAt = [DateTimeOffset]::Parse('2025-01-01T00:00:00Z')
+        }
+        $presentation = [pscustomobject]@{
+            Settings = @{ autoAdvance = 1000 }
+            Slides = @([pscustomobject]@{ Content = '# Slide'; Notes = ''; Overrides = @{} })
+            SourcePath = '/tmp/deck.md'
+        }
+        $script:actions = @('None', 'Exit')
+        $script:dueAtHandshake = 'unset'
+        $script:dueAtFirstRender = 'unset'
+        $clock = { [DateTimeOffset]::Parse('2026-01-01T00:00:00Z') }
+
+        Mock Test-DeckPresenterCapability { }
+        Mock New-DeckPresenterSession { $script:testSession }
+        Mock Close-DeckPresenterSession { }
+        Mock ConvertTo-DeckSanitizedPresentation { [pscustomobject]@{ Slides = @() } }
+        Mock New-PresenterNavigationState { $state }
+        Mock Get-DeckPresenterAction { $script:actions[0]; $script:actions = @($script:actions | Select-Object -Skip 1) }
+        Mock Receive-DeckAudience { $script:dueAtHandshake = $state.AutoAdvanceDueAt }
+        Mock Start-DeckProtocolRead { [pscustomobject]@{} }
+        Mock Complete-DeckProtocolRead { $null }
+        Mock Update-DeckPresenterWrite { }
+        Mock Get-TerminalDimensions { [pscustomobject]@{ Width = 100; Height = 29 } }
+        Mock Show-DeckPresenterView { $script:dueAtFirstRender = $state.AutoAdvanceDueAt; $null }
+        Mock Update-PresenterNavigationState {
+            if ($Action -eq 'Exit') { $State.Exiting = $true }
+            $State
+        }
+        Mock Write-Host { }
+
+        Start-DeckPresenter -Presentation $presentation -StartSlide 1 -Clock $clock
+
+        $script:dueAtHandshake | Should -BeNullOrEmpty
+        $script:dueAtFirstRender | Should -BeNullOrEmpty
+        $state.AutoAdvanceDueAt | Should -Be ([DateTimeOffset]::Parse('2026-01-01T00:00:01Z'))
+    }
+
+    It 'Supports WhatIf without creating a presenter endpoint' {
+        $presentation = [pscustomobject]@{
+            Settings = @{ autoAdvance = 0 }
+            Slides = @([pscustomobject]@{ Content = '# Slide'; Notes = ''; Overrides = @{} })
+            SourcePath = '/tmp/deck.md'
+        }
+        Mock Test-DeckPresenterCapability { }
+        Mock New-DeckPresenterSession { }
+        Mock ConvertTo-DeckSanitizedPresentation { [pscustomobject]@{ Slides = @() } }
+        Mock New-PresenterNavigationState { [pscustomobject]@{ SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; AutoAdvanceDueAt = $null } }
+        Mock Write-Host { }
+
+        Start-DeckPresenter -Presentation $presentation -WhatIf
+
+        Should -Invoke New-DeckPresenterSession -Times 0 -Exactly
     }
 }

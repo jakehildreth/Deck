@@ -1,8 +1,8 @@
 BeforeAll {
     . "$PSScriptRoot/../Private/Get-DeckPresenterAction.ps1"
     . "$PSScriptRoot/../Private/Get-DeckAudienceAction.ps1"
-    . "$PSScriptRoot/../Private/Connect-DeckAudience.ps1"
-    . "$PSScriptRoot/../Private/Receive-DeckPresentation.ps1"
+    . "$PSScriptRoot/../Private/Start-DeckAudienceConnection.ps1"
+    . "$PSScriptRoot/../Private/Complete-DeckAudienceConnection.ps1"
     . "$PSScriptRoot/../Private/Show-DeckAudienceSnapshot.ps1"
     . "$PSScriptRoot/../Private/ConvertFrom-DeckMarkdown.ps1"
     . "$PSScriptRoot/../Private/Start-DeckProtocolRead.ps1"
@@ -28,23 +28,28 @@ Describe 'Audience CLI integration' {
         $script:testConnection = [pscustomobject]@{ Stream = $stream; SessionId = 'session'; Endpoint = 'endpoint' }
         $script:testDeck = [pscustomobject]@{ Slides = @([pscustomobject]@{ Content = '# Sanitized' }); SourcePath = '/tmp/deck.md' }
         $script:testSnapshot = [pscustomobject]@{ slideIndex = 0; visibleBulletCounts = @(0) }
+        $script:messages = @(
+            [pscustomobject]@{ messageType = 'connectionAccepted'; revision = 0; payload = @{} },
+            [pscustomobject]@{ messageType = 'presentation'; revision = 0; payload = $script:testDeck },
+            [pscustomobject]@{ messageType = 'navigationSnapshot'; revision = 0; payload = $script:testSnapshot }
+        )
 
-        Mock Connect-DeckAudience { $script:testConnection }
-        Mock Receive-DeckPresentation {
-            & $Render $script:testDeck $script:testSnapshot
-            [pscustomobject]@{ Presentation = $script:testDeck; Snapshot = $script:testSnapshot; Revision = 0 }
-        }
+        Mock Start-DeckAudienceConnection { [pscustomobject]@{} }
+        Mock Complete-DeckAudienceConnection { $script:testConnection }
+        Mock Start-DeckProtocolRead { [pscustomobject]@{} }
+        Mock Complete-DeckProtocolRead { $script:messages[0]; $script:messages = @($script:messages | Select-Object -Skip 1) }
+        $script:ackSent = $false
         Mock Show-DeckAudienceSnapshot { }
-        Mock Get-DeckAudienceAction { 'Exit' }
+        Mock Get-DeckAudienceAction { if ($script:ackSent) { 'Exit' } else { 'None' } }
         Mock ConvertFrom-DeckMarkdown { }
-        Mock Start-DeckProtocolRead { }
+        Mock Write-DeckProtocolMessageAsync { $script:ackSent = $true; [System.Threading.Tasks.Task]::CompletedTask }
         Mock Write-Host { }
 
         Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint'
 
         Should -Invoke Show-DeckAudienceSnapshot -Times 1 -Exactly -ParameterFilter { $Presentation -eq $script:testDeck -and $Snapshot -eq $script:testSnapshot }
         Should -Invoke ConvertFrom-DeckMarkdown -Times 0 -Exactly
-        Should -Invoke Start-DeckProtocolRead -Times 0 -Exactly
+        Should -Invoke Start-DeckProtocolRead -Times 3 -Exactly
     }
 
     It 'Acknowledges a later absolute snapshot only after its render completes' {
@@ -53,22 +58,26 @@ Describe 'Audience CLI integration' {
         $script:testDeck = [pscustomobject]@{ Slides = @([pscustomobject]@{ Content = '# Sanitized' }); SourcePath = '/tmp/deck.md' }
         $script:initial = [pscustomobject]@{ slideIndex = 0; visibleBulletCounts = @(0) }
         $script:later = [pscustomobject]@{ slideIndex = 0; visibleBulletCounts = @(1) }
-        $script:actions = @('None', 'None', 'Exit')
-        $script:renderedRevision = $null
-
-        Mock Connect-DeckAudience { $script:testConnection }
-        Mock Receive-DeckPresentation {
-            & $Render $script:testDeck $script:initial
-            [pscustomobject]@{ Presentation = $script:testDeck; Snapshot = $script:initial; Revision = 0 }
-        }
-        Mock Show-DeckAudienceSnapshot { $script:renderedRevision = 4 }
-        Mock Get-DeckAudienceAction { $script:actions[0]; $script:actions = @($script:actions | Select-Object -Skip 1) }
-        Mock Start-DeckProtocolRead { [pscustomobject]@{ Stage = 'Header' } }
-        Mock Complete-DeckProtocolRead {
+        $script:messages = @(
+            [pscustomobject]@{ messageType = 'connectionAccepted'; revision = 0; payload = @{} },
+            [pscustomobject]@{ messageType = 'presentation'; revision = 0; payload = $script:testDeck },
+            [pscustomobject]@{ messageType = 'navigationSnapshot'; revision = 0; payload = $script:initial },
             [pscustomobject]@{ messageType = 'navigationSnapshot'; revision = 4; payload = $script:later }
-        }
+        )
+        $script:renderedRevision = $null
+        $script:ackSent = $false
+
+        Mock Start-DeckAudienceConnection { [pscustomobject]@{} }
+        Mock Complete-DeckAudienceConnection { $script:testConnection }
+        Mock Start-DeckProtocolRead { [pscustomobject]@{} }
+        Mock Complete-DeckProtocolRead { $script:messages[0]; $script:messages = @($script:messages | Select-Object -Skip 1) }
+        Mock Show-DeckAudienceSnapshot { $script:renderedRevision = if ($Snapshot -eq $script:later) { 4 } else { 0 } }
+        Mock Get-DeckAudienceAction { if ($script:ackSent) { 'Exit' } else { 'None' } }
         Mock Write-DeckProtocolMessageAsync {
-            $script:renderedRevision | Should -Be 4
+            if ($Revision -eq 4) {
+                $script:renderedRevision | Should -Be 4
+                $script:ackSent = $true
+            }
             [System.Threading.Tasks.Task]::CompletedTask
         }
         Mock Write-Host { }

@@ -94,8 +94,9 @@ function ConvertFrom-DeckProtocolMessage {
         $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
     if ($Bytes.Length -gt $definition.FrameLimits[$envelope.messageType]) {
+        $messageLimit = $definition.FrameLimits[$envelope.messageType]
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.IO.InvalidDataException]::new("The $($envelope.messageType) frame exceeds its limit."),
+            [System.IO.InvalidDataException]::new("The $($envelope.messageType) frame exceeds its $messageLimit-byte limit."),
             'DeckProtocolFrameTooLarge', [System.Management.Automation.ErrorCategory]::InvalidData, $envelope.messageType
         )
         $PSCmdlet.ThrowTerminatingError($errorRecord)

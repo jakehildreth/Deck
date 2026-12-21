@@ -206,7 +206,7 @@ function Show-Deck {
     .LINK
         https://github.com/ShaunLawrie/PwshSpectreConsole
     #>
-    [CmdletBinding(DefaultParameterSetName = 'Ordinary')]
+    [CmdletBinding(DefaultParameterSetName = 'Ordinary', SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     param(
         [Parameter(Mandatory = $true, Position = 0, ParameterSetName = 'Ordinary', HelpMessage="Local path or web URL to the Markdown file for the presentation")]
         [Parameter(Mandatory = $true, Position = 0, ParameterSetName = 'Presenter')]
@@ -299,6 +299,10 @@ function Show-Deck {
                     $Path
                 )
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
+            }
+
+            if ($PresenterMode) {
+                Test-DeckPresenterCapability
             }
 
             # Pre-validate image slide content heights (only in Strict mode)
@@ -495,7 +499,9 @@ function Show-Deck {
             }
 
             if ($PresenterMode) {
-                Start-DeckPresenter -Presentation $presentation -StartSlide $StartSlide
+                if ($PSCmdlet.ShouldProcess($presentation.SourcePath, 'Create Deck presenter session and wait for an audience')) {
+                    Start-DeckPresenter -Presentation $presentation -StartSlide $StartSlide
+                }
                 return
             }
 
@@ -523,16 +529,6 @@ function Show-Deck {
 
                 $slide = $presentation.Slides[$currentSlide]
                 
-                # Add source file path to slide for image resolution
-                if (-not $slide.PSObject.Properties['SourceFile']) {
-                    Add-Member -InputObject $slide -NotePropertyName 'SourceFile' -NotePropertyValue $presentation.SourcePath -Force
-                }
-                
-                # Initialize visible bullets for this slide if not set
-                if (-not $visibleBullets.ContainsKey($currentSlide)) {
-                    $visibleBullets[$currentSlide] = 0
-                }
-                
                 # Merge slide-specific overrides with presentation settings
                 $slideSettings = $presentation.Settings.Clone()
                 if ($slide.PSObject.Properties['Overrides'] -and $slide.Overrides) {
@@ -541,48 +537,8 @@ function Show-Deck {
                         Write-Verbose "  Applied override: $key = $($slide.Overrides[$key])"
                     }
                 }
-                
-                # Detect slide type based on content
-                if ($slide.Content -match '^\s*#\s+.+$' -and $slide.Content -notmatch '\n[^#]') {
-                    # Title slide: Only has # heading, no other content
-                    Write-Verbose "Rendering title slide $($currentSlide + 1)/$totalSlides"
-                    Show-TitleSlide -Slide $slide -Settings $slideSettings -IsFirstSlide:($currentSlide -eq 0) -VisibleBullets $visibleBullets[$currentSlide] -CurrentSlide ($currentSlide + 1) -TotalSlides $totalSlides
-                } elseif ($slide.Content -match '^\s*##\s+.+$' -and $slide.Content -notmatch '\n[^#]') {
-                    # Section slide: Only has ## heading, no other content
-                    Write-Verbose "Rendering section slide $($currentSlide + 1)/$totalSlides"
-                    Show-SectionSlide -Slide $slide -Settings $slideSettings -VisibleBullets $visibleBullets[$currentSlide] -CurrentSlide ($currentSlide + 1) -TotalSlides $totalSlides
-                } elseif ($slide.Content -match '\|\|\|') {
-                    # Multi-column slide: Contains ||| delimiter
-                    Write-Verbose "Rendering multi-column slide $($currentSlide + 1)/$totalSlides"
-                    Show-MultiColumnSlide -Slide $slide -Settings $slideSettings -VisibleBullets $visibleBullets[$currentSlide] -CurrentSlide ($currentSlide + 1) -TotalSlides $totalSlides
-                } elseif ($slide.Content -match '!\[[^\]]*\]\([^)]+\)' -and ($slide.Content -replace '!\[[^\]]*\]\([^)]+\)', '').Trim().Length -gt 0) {
-                    # Image slide: Contains an image AND has text content besides the image
-                    # But first check if the image is inside a code block (skip if it's example code)
-                    $imagePattern = '!\[([^\]]*)\]\(([^)]+)\)'
-                    $imageMatch = [regex]::Match($slide.Content, $imagePattern)
-                    $codeBlockPattern = '(?s)```(\w+)?\r?\n(.*?)\r?\n```'
-                    $isInCodeBlock = $false
-                    foreach ($codeMatch in [regex]::Matches($slide.Content, $codeBlockPattern)) {
-                        if ($imageMatch.Index -ge $codeMatch.Index -and $imageMatch.Index -lt ($codeMatch.Index + $codeMatch.Length)) {
-                            $isInCodeBlock = $true
-                            break
-                        }
-                    }
-                    
-                    if ($isInCodeBlock) {
-                        # Treat as content slide since image is just example code
-                        Write-Verbose "Rendering content slide $($currentSlide + 1)/$totalSlides with $($visibleBullets[$currentSlide]) bullets"
-                        Show-ContentSlide -Slide $slide -Settings $slideSettings -VisibleBullets $visibleBullets[$currentSlide] -CurrentSlide ($currentSlide + 1) -TotalSlides $totalSlides
-                    } else {
-                        # Real image slide
-                        Write-Verbose "Rendering image slide $($currentSlide + 1)/$totalSlides with $($visibleBullets[$currentSlide]) bullets"
-                        Show-ImageSlide -Slide $slide -Settings $slideSettings -VisibleBullets $visibleBullets[$currentSlide] -CurrentSlide ($currentSlide + 1) -TotalSlides $totalSlides
-                    }
-                } else {
-                    # Content slide: May have ### heading or just content
-                    Write-Verbose "Rendering content slide $($currentSlide + 1)/$totalSlides with $($visibleBullets[$currentSlide]) bullets"
-                    Show-ContentSlide -Slide $slide -Settings $slideSettings -VisibleBullets $visibleBullets[$currentSlide] -CurrentSlide ($currentSlide + 1) -TotalSlides $totalSlides
-                }
+
+                Show-DeckSlide -Slide $slide -Settings $slideSettings -VisibleBullets $visibleBullets[$currentSlide] -CurrentSlide ($currentSlide + 1) -TotalSlides $totalSlides -IsFirstSlide:($currentSlide -eq 0)
 
                 if ($useSyncOutput) { Write-Host "`e[?2026l" -NoNewline }
 

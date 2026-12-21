@@ -15,6 +15,7 @@ Describe 'Show-Deck presenter startup integration' {
             }
             Mock Import-DeckDependency { }
             Mock ConvertFrom-DeckMarkdown { $presentation }
+            Mock Test-DeckPresenterCapability { }
             Mock Start-DeckPresenter { }
             Mock Start-DeckAudience { }
             Mock Write-Host { }
@@ -42,6 +43,76 @@ Describe 'Show-Deck presenter startup integration' {
 
             { Show-Deck -Path $file -PresenterMode -StartSlide 2 } |
                 Should -Throw -ErrorId 'StartSlideOutOfRange,Show-Deck'
+            Should -Invoke Start-DeckPresenter -Times 0 -Exactly
+        }
+    }
+
+    It 'Validates presenter capabilities before Strict validation and endpoint startup' {
+        InModuleScope Deck {
+            $file = Join-Path $TestDrive 'ordered.md'
+            Set-Content -Path $file -Value '# Slide'
+            $presentation = [pscustomobject]@{
+                Settings = @{ autoAdvance = 0 }
+                Slides = @([pscustomobject]@{ Content = '# Slide'; Notes = ''; Overrides = @{} })
+                SourcePath = $file
+            }
+            $script:startupOrder = @()
+            Mock Import-DeckDependency { }
+            Mock ConvertFrom-DeckMarkdown { $script:startupOrder += 'parse'; $presentation }
+            Mock Test-DeckPresenterCapability { $script:startupOrder += 'capability' }
+            Mock Get-SpectreRenderableSize {
+                $script:startupOrder += 'strict'
+                [pscustomobject]@{ Height = 10000; Width = 10 }
+            }
+            Mock Start-DeckPresenter { $script:startupOrder += 'endpoint' }
+            Mock Write-Host { }
+
+            { Show-Deck -Path $file -PresenterMode -Strict } | Should -Throw -ErrorId 'StrictModeValidationFailed,Show-Deck'
+
+            $script:startupOrder | Should -Be @('parse', 'capability', 'strict')
+            Should -Invoke Start-DeckPresenter -Times 0 -Exactly
+        }
+    }
+
+    It 'Rejects StartSlide before presenter capability validation' {
+        InModuleScope Deck {
+            $file = Join-Path $TestDrive 'range-first.md'
+            Set-Content -Path $file -Value '# Slide'
+            $presentation = [pscustomobject]@{
+                Settings = @{ autoAdvance = 0 }
+                Slides = @([pscustomobject]@{ Content = '# Slide'; Notes = ''; Overrides = @{} })
+                SourcePath = $file
+            }
+            Mock Import-DeckDependency { }
+            Mock ConvertFrom-DeckMarkdown { $presentation }
+            Mock Test-DeckPresenterCapability { }
+            Mock Start-DeckPresenter { }
+
+            { Show-Deck -Path $file -PresenterMode -StartSlide 2 } | Should -Throw -ErrorId 'StartSlideOutOfRange,Show-Deck'
+
+            Should -Invoke Test-DeckPresenterCapability -Times 0 -Exactly
+            Should -Invoke Start-DeckPresenter -Times 0 -Exactly
+        }
+    }
+
+    It 'Supports presenter WhatIf without starting endpoint orchestration' {
+        InModuleScope Deck {
+            $file = Join-Path $TestDrive 'whatif.md'
+            Set-Content -Path $file -Value '# Slide'
+            $presentation = [pscustomobject]@{
+                Settings = @{ autoAdvance = 0 }
+                Slides = @([pscustomobject]@{ Content = '# Slide'; Notes = ''; Overrides = @{} })
+                SourcePath = $file
+            }
+            Mock Import-DeckDependency { }
+            Mock ConvertFrom-DeckMarkdown { $presentation }
+            Mock Test-DeckPresenterCapability { }
+            Mock Start-DeckPresenter { }
+            Mock Write-Host { }
+
+            Show-Deck -Path $file -PresenterMode -WhatIf
+
+            Should -Invoke Test-DeckPresenterCapability -Times 1 -Exactly
             Should -Invoke Start-DeckPresenter -Times 0 -Exactly
         }
     }
