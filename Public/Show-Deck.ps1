@@ -267,6 +267,16 @@ function Show-Deck {
             $tempFile = $null
             
             if ($Path -match '^https?://') {
+                if ($WhatIfPreference) {
+                    $operation = if ($PresenterMode) {
+                        'Create Deck presenter session and wait for an audience'
+                    } else {
+                        'Present Deck in the current terminal'
+                    }
+                    $null = $PSCmdlet.ShouldProcess($Path, $operation)
+                    return
+                }
+
                 Write-Verbose "Downloading markdown from web URL: $Path"
                 try {
                     $tempFile = [System.IO.Path]::GetTempFileName()
