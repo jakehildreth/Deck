@@ -73,6 +73,7 @@ function Start-DeckAudience {
         }
         $pendingConnection = $null
         Write-Verbose 'Audience connection established'
+        Write-Verbose "Audience hello write status: $($connection.HelloWriteTask.Status)"
         Write-Host "`e[?25l" -NoNewline
 
         $stage = 'Accepted'
@@ -89,6 +90,7 @@ function Start-DeckAudience {
                 if ($null -ne $connection.HelloWriteTask -and $connection.HelloWriteTask.IsCompleted) {
                     $connection.HelloWriteTask.GetAwaiter().GetResult()
                     $connection.HelloWriteTask = $null
+                    Write-Verbose 'Audience hello write completed'
                 }
                 $message = Complete-DeckProtocolRead -Read $read
             } catch {
@@ -114,6 +116,7 @@ function Start-DeckAudience {
                         )
                         $PSCmdlet.ThrowTerminatingError($errorRecord)
                     }
+                    Write-Verbose 'Audience handshake received connectionAccepted'
                     $stage = 'Presentation'
                     $read = Start-DeckProtocolRead -Stream $connection.Stream -SessionId $SessionId -ExpectedMessageType 'presentation'
                 }
@@ -128,6 +131,7 @@ function Start-DeckAudience {
                         )
                         $PSCmdlet.ThrowTerminatingError($errorRecord)
                     }
+                    Write-Verbose "Audience handshake received presentation ($($presentation.slides.Count) slides)"
                     $stage = 'Snapshot'
                     $read = Start-DeckProtocolRead -Stream $connection.Stream -SessionId $SessionId -ExpectedMessageType 'navigationSnapshot'
                 }
@@ -145,7 +149,9 @@ function Start-DeckAudience {
                         )
                         $PSCmdlet.ThrowTerminatingError($errorRecord)
                     }
+                    Write-Verbose "Audience handshake received navigationSnapshot (revision $revision)"
                     $stage = 'Ready'
+                    Write-Verbose 'Audience handshake complete'
                 }
             }
         }
