@@ -79,95 +79,14 @@ function Read-DeckProtocolMessage {
     $bytes = [byte[]]::new($length)
     $Stream.ReadExactly($bytes, 0, $length)
     try {
-        $json = [System.Text.UTF8Encoding]::new($false, $true).GetString($bytes)
-        $envelope = ConvertFrom-Json -InputObject $json -Depth 32 -ErrorAction Stop
+        return ConvertFrom-DeckProtocolMessage -Bytes $bytes -SessionId $SessionId -ExpectedMessageType $ExpectedMessageType
     } catch {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
             $_.Exception,
-            'DeckProtocolMalformedJson',
-            [System.Management.Automation.ErrorCategory]::InvalidData,
-            $Stream
+            $_.FullyQualifiedErrorId.Split(',')[0],
+            $_.CategoryInfo.Category,
+            $_.TargetObject
         )
         $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
-
-    $requiredProperties = @('protocolVersion', 'messageType', 'sessionId', 'revision', 'payload')
-    foreach ($propertyName in $requiredProperties) {
-        if ($envelope.PSObject.Properties.Name -notcontains $propertyName) {
-            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                [System.IO.InvalidDataException]::new("The protocol envelope is missing $propertyName."),
-                'DeckProtocolInvalidEnvelope',
-                [System.Management.Automation.ErrorCategory]::InvalidData,
-                $propertyName
-            )
-            $PSCmdlet.ThrowTerminatingError($errorRecord)
-        }
-    }
-    if ($envelope.protocolVersion -ne $definition.ProtocolVersion) {
-        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.IO.InvalidDataException]::new("Unsupported protocol version $($envelope.protocolVersion)."),
-            'DeckProtocolIncompatibleVersion',
-            [System.Management.Automation.ErrorCategory]::InvalidData,
-            $envelope.protocolVersion
-        )
-        $PSCmdlet.ThrowTerminatingError($errorRecord)
-    }
-    if ($envelope.messageType -notin $definition.MessageTypes) {
-        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.IO.InvalidDataException]::new("Unknown protocol message type $($envelope.messageType)."),
-            'DeckProtocolUnknownMessageType',
-            [System.Management.Automation.ErrorCategory]::InvalidData,
-            $envelope.messageType
-        )
-        $PSCmdlet.ThrowTerminatingError($errorRecord)
-    }
-    if ([string]::IsNullOrWhiteSpace([string]$envelope.sessionId)) {
-        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.IO.InvalidDataException]::new('The protocol session identifier is empty.'),
-            'DeckProtocolInvalidSession',
-            [System.Management.Automation.ErrorCategory]::InvalidData,
-            $envelope.sessionId
-        )
-        $PSCmdlet.ThrowTerminatingError($errorRecord)
-    }
-    $revision = 0L
-    if (-not [long]::TryParse([string]$envelope.revision, [ref]$revision) -or $revision -lt 0) {
-        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.IO.InvalidDataException]::new('The protocol revision is invalid.'),
-            'DeckProtocolInvalidRevision',
-            [System.Management.Automation.ErrorCategory]::InvalidData,
-            $envelope.revision
-        )
-        $PSCmdlet.ThrowTerminatingError($errorRecord)
-    }
-    if ($SessionId -and $envelope.sessionId -cne $SessionId) {
-        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.IO.InvalidDataException]::new('The protocol session identifier does not match.'),
-            'DeckProtocolWrongSession',
-            [System.Management.Automation.ErrorCategory]::InvalidData,
-            $envelope.sessionId
-        )
-        $PSCmdlet.ThrowTerminatingError($errorRecord)
-    }
-    if ($ExpectedMessageType.Count -gt 0 -and $envelope.messageType -notin $ExpectedMessageType) {
-        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.IO.InvalidDataException]::new("Unexpected protocol message type $($envelope.messageType)."),
-            'DeckProtocolUnexpectedMessage',
-            [System.Management.Automation.ErrorCategory]::InvalidData,
-            $envelope.messageType
-        )
-        $PSCmdlet.ThrowTerminatingError($errorRecord)
-    }
-    $messageLimit = $definition.FrameLimits[$envelope.messageType]
-    if ($length -gt $messageLimit) {
-        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.IO.InvalidDataException]::new("The $($envelope.messageType) frame exceeds its $messageLimit-byte limit."),
-            'DeckProtocolFrameTooLarge',
-            [System.Management.Automation.ErrorCategory]::InvalidData,
-            $envelope.messageType
-        )
-        $PSCmdlet.ThrowTerminatingError($errorRecord)
-    }
-
-    return $envelope
 }

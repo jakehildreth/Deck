@@ -3,7 +3,7 @@ function Receive-DeckPresentation {
     .SYNOPSIS
         Receives presentation state and acknowledges a completed audience render.
     .DESCRIPTION
-        Validates the presenter handshake, presentation, and absolute snapshot, invokes the audience renderer, then sends renderComplete.
+        Validates the presenter handshake, presentation, and absolute snapshot, invokes the audience renderer, then sends renderComplete or renderError.
     .PARAMETER Connection
         The connected audience.
     .PARAMETER Render
@@ -30,9 +30,9 @@ function Receive-DeckPresentation {
         Handles handshake or protocol failure without acknowledging a render.
     .OUTPUTS
         System.Management.Automation.PSCustomObject
-        The received presentation, snapshot, and revision.
+        The received presentation, snapshot, revision, and any render error.
     .NOTES
-        No acknowledgement is sent when validation or rendering fails.
+        No acknowledgement is sent when validation or rendering fails. A render failure sends renderError and leaves the connection available for later snapshots.
     #>
     [CmdletBinding()]
     param(
@@ -79,12 +79,21 @@ function Receive-DeckPresentation {
         $PSCmdlet.ThrowTerminatingError($operationError)
     }
 
-    & $Render $presentationMessage.payload $snapshotMessage.payload | Out-Null
-    Write-DeckProtocolMessage -Stream $Connection.Stream -MessageType 'renderComplete' -SessionId $Connection.SessionId -Revision $snapshotMessage.revision -Payload @{}
+    $renderError = $null
+    try {
+        & $Render $presentationMessage.payload $snapshotMessage.payload | Out-Null
+    } catch {
+        $renderError = $_
+        Write-DeckProtocolMessage -Stream $Connection.Stream -MessageType 'renderError' -SessionId $Connection.SessionId -Revision $snapshotMessage.revision -Payload @{ reason = $renderError.Exception.Message }
+    }
+    if ($null -eq $renderError) {
+        Write-DeckProtocolMessage -Stream $Connection.Stream -MessageType 'renderComplete' -SessionId $Connection.SessionId -Revision $snapshotMessage.revision -Payload @{}
+    }
 
     return [pscustomobject]@{
         Presentation = $presentationMessage.payload
         Snapshot = $snapshotMessage.payload
         Revision = $snapshotMessage.revision
+        RenderError = $renderError
     }
 }

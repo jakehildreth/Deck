@@ -206,6 +206,21 @@ Describe 'Presenter navigation state' {
         $advanced.Revision | Should -Be 1
     }
 
+    It 'Returns from Help for an unhandled presenter key without navigating' {
+        $state = New-PresenterNavigationState -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now
+        $state.NotesOffset = 4
+        $help = Update-PresenterNavigationState -State $state -Action Help -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now.AddMilliseconds(200)
+
+        $result = Update-PresenterNavigationState -State $help -Action Key -ProgressiveBulletCounts @(1) -AutoAdvanceMilliseconds @(1000) -Now $now.AddMilliseconds(500)
+
+        $result.View | Should -Be 'Slide'
+        $result.SlideIndex | Should -Be 0
+        $result.VisibleBullets | Should -Be @(0)
+        $result.NotesOffset | Should -Be 4
+        $result.Revision | Should -Be 0
+        $result.AutoAdvanceDueAt | Should -Be $now.AddMilliseconds(1300)
+    }
+
     It 'Preserves Help and paused auto-advance for <Action>' -ForEach @(
         @{ Action = 'None' }
         @{ Action = 'Resize' }
