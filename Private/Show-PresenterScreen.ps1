@@ -4,8 +4,8 @@ function Show-PresenterScreen {
         Renders the presenter slide and speaker notes in the Open divider layout.
 
     .DESCRIPTION
-        Displays a fixed two-line rounded header above equal-width slide-content and
-        speaker-notes panes. The presenter layout has no audience chrome or pagination.
+        Displays equal-width slide-content and speaker-notes panes above a fixed
+        single-line rounded status panel. The presenter layout has no audience chrome or pagination.
 
     .PARAMETER Slide
         The parsed slide. Content contains Markdown and Notes contains speaker notes.
@@ -27,6 +27,9 @@ function Show-PresenterScreen {
 
     .PARAMETER PairingCode
         Four-digit local connection code displayed for the presenter session.
+
+    .PARAMETER DeckName
+        Current deck filename shown in the bottom information panel.
 
     .PARAMETER NotesOffset
         Zero-based rendered-line offset for speaker notes.
@@ -86,6 +89,9 @@ function Show-PresenterScreen {
         [Parameter()]
         [ValidatePattern('^[0-9]{4}$')]
         [string]$PairingCode,
+
+        [Parameter()]
+        [string]$DeckName,
 
         [Parameter()]
         [ValidateRange(0, [int]::MaxValue)]
@@ -169,18 +175,20 @@ function Show-PresenterScreen {
     }
 
     $headerWidth = $Width - 4
-    $statusLine = "Slide $CurrentSlide/$TotalSlides | Audience $($AudienceStatus.ToLowerInvariant())"
+    $statusSuffix = " | Slide $CurrentSlide/$TotalSlides | Audience $($AudienceStatus.ToLowerInvariant())"
     if ($PairingCode) {
-        $statusLine += " | Code $PairingCode"
+        $statusSuffix += " | Session Code $PairingCode"
     }
-    $headerRows = [Spectre.Console.Rows]::new([object[]]@(
-        (& $newText -Text (ConvertTo-TruncatedText -Text $title -Width $headerWidth) -Style 'bold'),
-        (& $newText -Text (ConvertTo-TruncatedText -Text $statusLine -Width $headerWidth) -Style 'dim')
-    ))
-    $header = [Spectre.Console.Panel]::new($headerRows)
-    $header.Border = [Spectre.Console.BoxBorder]::Rounded
-    $header.Expand = $true
-    $header.Padding = [Spectre.Console.Padding]::new(1, 0, 1, 0)
+    $deckNameText = if ($DeckName) { $DeckName } else { 'Deck' }
+    $deckNameWidth = [Math]::Max(1, $headerWidth - $statusSuffix.Length)
+    $displayDeckName = ConvertTo-TruncatedText -Text $deckNameText -Width $deckNameWidth
+    $statusLine = "$displayDeckName$statusSuffix"
+    $infoText = & $newText -Text (ConvertTo-TruncatedText -Text $statusLine -Width $headerWidth) -Style 'dim'
+    $centeredInfoText = Format-SpectreAligned -Data $infoText -HorizontalAlignment Center
+    $infoPanel = [Spectre.Console.Panel]::new($centeredInfoText)
+    $infoPanel.Border = [Spectre.Console.BoxBorder]::Rounded
+    $infoPanel.Expand = $true
+    $infoPanel.Padding = [Spectre.Console.Padding]::new(1, 0, 1, 0)
 
     if ($Slide.IsBlank -or $bodyContent -match '^\s*<!--\s*intentionally\s+blank\s*-->\s*$') {
         $bodyContent = ''
@@ -428,7 +436,8 @@ function Show-PresenterScreen {
             $parsedLines.ToArray()
         }
     }
-    $contentLines = @([PSCustomObject]@{ Text = ' SLIDE CONTENT'; Style = 'bold' }) + $contentLines
+    $contentTitle = ' ' + (ConvertTo-TruncatedText -Text $title -Width ($contentWidth - 1))
+    $contentLines = @([PSCustomObject]@{ Text = $contentTitle; Style = 'bold' }) + $contentLines
 
     $wrapNotes = {
         param([string[]]$Paragraphs, [int]$Width)
@@ -462,7 +471,7 @@ function Show-PresenterScreen {
             Style = if ($hasNotes) { $null } else { 'dim' }
         }
     })
-    $noteLines = @([PSCustomObject]@{ Text = ' SPEAKER NOTES'; Style = 'bold' }) + $noteLines
+    $noteLines = @([PSCustomObject]@{ Text = ' NOTES'; Style = 'bold' }) + $noteLines
 
     $left = New-SpectreLayout -Name left -Ratio 1 -Data (& $newRows -Lines $contentLines)
     $dividerText = ((1..$bodyHeight | ForEach-Object { '│' }) -join "`n")
@@ -470,9 +479,10 @@ function Show-PresenterScreen {
     $divider.Size = 1
     $right = New-SpectreLayout -Name right -Ratio 1 -Data (& $newRows -Lines $noteLines)
     $body = New-SpectreLayout -Name body -Columns @($left, $divider, $right)
-    $headerLayout = New-SpectreLayout -Name header -Data $header
-    $headerLayout.Size = 4
-    $root = New-SpectreLayout -Name root -Rows @($headerLayout, $body)
+    $body.Size = $bodyHeight
+    $infoLayout = New-SpectreLayout -Name info -Data $infoPanel
+    $infoLayout.Size = 3
+    $root = New-SpectreLayout -Name root -Rows @($body, $infoLayout)
 
     $renderedOutput = Out-SpectreHost $root
     Write-Host $renderedOutput

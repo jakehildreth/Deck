@@ -54,18 +54,24 @@ Describe 'Show-PresenterScreen' {
             IsBlank = $false
         }
 
-        $metrics = Show-PresenterScreen -Slide $slide -Settings $settings -CurrentSlide 1 -TotalSlides 3 -AudienceStatus Synced -PairingCode '0042' -Width 77 -Height 17
+        $metrics = Show-PresenterScreen -Slide $slide -Settings $settings -CurrentSlide 1 -TotalSlides 3 -AudienceStatus Synced -PairingCode '0042' -DeckName 'UAT-MustFix.md' -Width 77 -Height 17
         $output = & $script:render $script:rendered 77 17
+        $lines = $output.TrimEnd() -split '\r?\n'
 
-        ($output.TrimEnd() -split '\r?\n').Count | Should -Be 17
+        $lines.Count | Should -Be 16
+        $lines[0] | Should -Match 'Release checklist'
+        $lines[0] | Should -Match 'NOTES'
         $output | Should -Match '╭'
         $output | Should -Match 'Release checklist'
-        $output | Should -Match 'Slide 1/3 \| Audience synced \| Code 0042'
-        $output | Should -Match 'SLIDE CONTENT'
-        $output | Should -Match 'SPEAKER NOTES'
+        $output | Should -Match 'UAT-MustFix\.md \| Slide 1/3 \| Audience synced \| Session Code 0042'
+        $output | Should -Not -Match 'SLIDE CONTENT|SPEAKER NOTES'
+        $output | Should -Match ' NOTES'
         $output | Should -Match 'Ship it\.'
         $output | Should -Match 'Remember this\.'
         $output | Should -Match '│'
+        $output | Should -Match '│\s{2,}UAT-MustFix\.md \| Slide 1/3 \| Audience synced \| Session Code 0042'
+        ([Array]::FindIndex($lines, [Predicate[string]]{ param($line) $line -match 'Slide 1/3' })) |
+            Should -BeGreaterThan ([Array]::FindIndex($lines, [Predicate[string]]{ param($line) $line -match 'Ship it\.' }))
         $metrics.ContentWidth | Should -Be 36
         $metrics.ContentHeight | Should -Be 12
         $metrics.IsBelowMinimum | Should -BeFalse
@@ -79,10 +85,10 @@ Describe 'Show-PresenterScreen' {
             IsBlank = $false
         }
 
-        $null = Show-PresenterScreen -Slide $slide -Settings $settings -AudienceStatus Disconnected -PairingCode '0042' -Width 77 -Height 17
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -AudienceStatus Disconnected -PairingCode '0042' -DeckName 'UAT-MustFix.md' -Width 77 -Height 17
         $output = & $script:render $script:rendered 77 17
 
-        $output | Should -Match 'Slide 1/1 \| Audience disconnected \| Code 0042'
+        $output | Should -Match 'UAT-MustFix\.md \| Slide 1/1 \| Audience disconnected \| Session Code 0042'
     }
 
     It 'Reads host dimensions through Get-TerminalDimensions' {
@@ -572,13 +578,13 @@ Get-Process
         $plainBelowOutput | Should -Match 'Current: 76x16'
         $plainBelowOutput | Should -Match 'Required: 77x17'
         $plainBelowOutput | Should -Match 'Resize to\s+restore the presenter display'
-        $plainBelowOutput | Should -Not -Match 'SLIDE CONTENT'
+        $plainBelowOutput | Should -Not -Match 'NOTES'
         $plainBelowOutput | Should -Not -Match '\| Size\s'
         $belowMetrics.IsBelowMinimum | Should -BeTrue
         $belowMetrics.EffectiveNotesOffset | Should -Be 5
         $recoveredMetrics.IsBelowMinimum | Should -BeFalse
         $recoveredMetrics.EffectiveNotesOffset | Should -Be 5
-        $plainRecoveredOutput | Should -Match 'SLIDE CONTENT'
+        $plainRecoveredOutput | Should -Match 'NOTES'
     }
 }
 

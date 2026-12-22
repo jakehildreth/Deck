@@ -10,6 +10,7 @@ Describe 'Presenter view lifecycle' {
         @{ View = 'End'; ExpectedText = 'End of Deck' }
     ) {
         $presentation = [pscustomobject]@{
+            SourcePath = '/tmp/UAT-MustFix.md'
             Settings = @{ autoAdvance = 0 }
             Slides = @([pscustomobject]@{
                 Content = '# Slide'
@@ -42,7 +43,7 @@ Describe 'Presenter view lifecycle' {
         $metrics.EffectiveNotesOffset | Should -Be 4
         $script:hostText | Should -Not -Match $ExpectedText
         Should -Invoke Show-PresenterScreen -Times 1 -Exactly -ParameterFilter {
-            $Width -eq 76 -and $Height -eq 16 -and $NotesOffset -eq 4 -and $PairingCode -eq '0042'
+            $Width -eq 76 -and $Height -eq 16 -and $NotesOffset -eq 4 -and $PairingCode -eq '0042' -and $DeckName -eq 'UAT-MustFix.md'
         }
 
         $script:hostText = ''

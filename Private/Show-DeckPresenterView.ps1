@@ -52,6 +52,11 @@ function Show-DeckPresenterView {
     Write-Host "`e[H" -NoNewline
 
     $slide = $Presentation.Slides[$State.SlideIndex]
+    $deckName = if ($Presentation.PSObject.Properties['SourcePath']) {
+        [System.IO.Path]::GetFileName([string]$Presentation.SourcePath)
+    } else {
+        ''
+    }
     $settings = $Presentation.Settings.Clone()
     if ($slide.PSObject.Properties['Overrides'] -and $slide.Overrides) {
         foreach ($key in $slide.Overrides.Keys) {
@@ -60,7 +65,7 @@ function Show-DeckPresenterView {
     }
 
     if ($Width -lt 77 -or $Height -lt 17) {
-        $Metrics = Show-PresenterScreen -Slide $slide -Settings $settings -VisibleBullets $State.VisibleBullets[$State.SlideIndex] -CurrentSlide ($State.SlideIndex + 1) -TotalSlides $Presentation.Slides.Count -AudienceStatus $AudienceStatus -PairingCode $PairingCode -NotesOffset $State.NotesOffset -Width $Width -Height $Height
+        $Metrics = Show-PresenterScreen -Slide $slide -Settings $settings -VisibleBullets $State.VisibleBullets[$State.SlideIndex] -CurrentSlide ($State.SlideIndex + 1) -TotalSlides $Presentation.Slides.Count -AudienceStatus $AudienceStatus -PairingCode $PairingCode -DeckName $deckName -NotesOffset $State.NotesOffset -Width $Width -Height $Height
     } elseif ($State.View -eq 'Help') {
         Write-Host 'Presenter help' -ForegroundColor White
         Write-Host "Code $PairingCode" -ForegroundColor Cyan
@@ -78,7 +83,7 @@ function Show-DeckPresenterView {
         Write-Host 'The audience remains on the final slide.'
         Write-Host 'Press a backward key to return or Escape/q to exit.'
     } else {
-        $Metrics = Show-PresenterScreen -Slide $slide -Settings $settings -VisibleBullets $State.VisibleBullets[$State.SlideIndex] -CurrentSlide ($State.SlideIndex + 1) -TotalSlides $Presentation.Slides.Count -AudienceStatus $AudienceStatus -PairingCode $PairingCode -NotesOffset $State.NotesOffset -Width $Width -Height $Height
+        $Metrics = Show-PresenterScreen -Slide $slide -Settings $settings -VisibleBullets $State.VisibleBullets[$State.SlideIndex] -CurrentSlide ($State.SlideIndex + 1) -TotalSlides $Presentation.Slides.Count -AudienceStatus $AudienceStatus -PairingCode $PairingCode -DeckName $deckName -NotesOffset $State.NotesOffset -Width $Width -Height $Height
     }
     if ($useSyncOutput) { Write-Host "`e[?2026l" -NoNewline }
     return $Metrics
