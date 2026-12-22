@@ -141,7 +141,7 @@ Markdown tables render as rounded Spectre.Console tables:
 
 Tables work on content slides, image slides, and multi-column slides.
 
-Inline markup renders inside table cells: `**bold**`, `_italic_`, `` `code` ``, `~~strikethrough~~`, colors, and [links](#links). A leading `- ` or `* ` (marker + space) in a cell renders as a `•` bullet; data like `-5%` (no space) stays literal. See [Examples/Features/TableCellMarkupTest.md](Examples/Features/TableCellMarkupTest.md).
+Inline markup renders inside table cells: `**bold**`, `_italic_`, `` `code` ``, `~~strikethrough~~`, colors, and [links](docs/formatting.md#links). A leading `- ` or `* ` (marker + space) in a cell renders as a `•` bullet; data like `-5%` (no space) stays literal. See [Examples/Features/TableCellMarkupTest.md](Examples/Features/TableCellMarkupTest.md).
 
 #### Syntax Highlighting
 
@@ -161,35 +161,6 @@ Renders in a rounded panel with language header and full color tokenization. Sup
 * Static bullets using `-` — all visible immediately on slide entry
 
 Both styles work in content, image, and multi-column slides; each column in a multi-column slide reveals its own bullets.
-
-### Inline Formatting
-
-* `**bold**` or `__bold__`  
-* `*italic*` or `_italic_`  
-* `` `code` ``  
-* `~~strikethrough~~`
-* `[link text](https://url)` — clickable hyperlink
-* `<colorname>text</colorname>` or `<span style="color:colorname">text</span>` for colors
-
-#### Links
-
-Markdown links become clickable hyperlinks in terminals that support OSC 8 (Windows Terminal, iTerm2, Ghostty, WezTerm). Elsewhere they degrade to plain display text. Links work in body text and in table cells.
-
-#### Strikethrough Support
-
-Spectre.Console exposes no strikethrough capability flag, so Deck detects support heuristically from `WT_SESSION` / `TERM_PROGRAM` / `TERM` and warns once per session when `~~text~~` is used in a terminal not known to support it. Override detection with the `DECK_STRIKETHROUGH` environment variable (`true` or `false`).
-
-#### Color Examples
-
-```markdown
-This text has <red>red</red>, <blue>blue</blue>, and <green>green</green> colors.
-
-You can use standard HTML: <span style="color:yellow">yellow text</span>
-
-Mix with formatting: **<red>bold red text</red>** or *<blue>italic blue</blue>*
-```
-
-Supports all [Spectre.Console color names](https://spectreconsole.net/appendix/colors).
 
 ### Navigation
 
@@ -402,19 +373,21 @@ Show-Deck -Path ./Examples/ExampleDeck.md
 For speaker notes and two-terminal presenting, see [Examples/PresenterView.md](Examples/PresenterView.md).
 
 Additional examples in `Examples/Features/`:
-- [ColorTest.md](Examples/Features/ColorTest.md) - Inline color text examples
-- [HeadingColorsTest.md](Examples/Features/HeadingColorsTest.md) - Heading color examples
 - [ImageTest.md](Examples/Features/ImageTest.md) - Image slide layouts
 - [MultiColumnTest.md](Examples/Features/MultiColumnTest.md) - Multi-column layouts
 - [BulletTest.md](Examples/Features/BulletTest.md) - Bullet reveal behavior
 - [TitleTest.md](Examples/Features/TitleTest.md) - Title and section slides
 - [TableTest.md](Examples/Features/TableTest.md) - Markdown table rendering
-- [TableCellMarkupTest.md](Examples/Features/TableCellMarkupTest.md) - Inline markup inside table cells
-- [LinkTest.md](Examples/Features/LinkTest.md) - Clickable links and strikethrough warning
 - [HeadingMixingTest.md](Examples/Features/HeadingMixingTest.md) - H1/H2 headings with body content
 - [MultiColumnBulletsTest.md](Examples/Features/MultiColumnBulletsTest.md) - Progressive bullets in multi-column slides
 - [SyntaxHighlightTest.md](Examples/Features/SyntaxHighlightTest.md) - Code block syntax highlighting
 - [AutoAdvanceTest.md](Examples/Features/AutoAdvanceTest.md) - Auto-advance timer with per-slide overrides
+
+## Digging Deeper
+
+### Slide authoring and formatting
+
+- [Format text, links, colors, headings, and table cells](docs/formatting.md)
 
 ## Requirements
 
