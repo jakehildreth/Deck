@@ -115,6 +115,10 @@ Describe 'Build-Module clean child process invocation' {
 }
 
 Describe 'Build-Module gallery dependencies' {
+    AfterEach {
+        Remove-Variable -Name DeckTestExternalModules, DeckTestSkippedModules -Scope Global -ErrorAction SilentlyContinue
+    }
+
     It 'Should not publish the built-in Management module as a dependency' {
         $manifest = Import-PowerShellDataFile (Join-Path $PSScriptRoot '..' 'Deck.psd1')
         $requiredModules = @($manifest.RequiredModules | ForEach-Object {
@@ -123,7 +127,8 @@ Describe 'Build-Module gallery dependencies' {
         $requiredModules | Should -Not -Contain 'Microsoft.PowerShell.Management'
         $manifest.PrivateData.PSData.ExternalModuleDependencies | Should -Not -Contain 'Microsoft.PowerShell.Management'
 
-        $script:externalModules = @()
+        $global:DeckTestExternalModules = @()
+        $global:DeckTestSkippedModules = @()
         function Build-Module { }
         function New-ConfigurationManifest { }
         function New-ConfigurationModule { }
@@ -141,9 +146,12 @@ Describe 'Build-Module gallery dependencies' {
         Mock New-ConfigurationManifest { }
         Mock New-ConfigurationModule {
             param($Type, $Name)
-            if ($Type -eq 'ExternalModule') { $script:externalModules += @($Name) }
+            if ($Type -eq 'ExternalModule') { $global:DeckTestExternalModules += @($Name) }
         }
-        Mock New-ConfigurationModuleSkip { }
+        Mock New-ConfigurationModuleSkip {
+            param($IgnoreModuleName)
+            $global:DeckTestSkippedModules += @($IgnoreModuleName)
+        }
         Mock New-ConfigurationFormat { }
         Mock New-ConfigurationDocumentation { }
         Mock New-ConfigurationImportModule { }
@@ -152,6 +160,7 @@ Describe 'Build-Module gallery dependencies' {
 
         & $script:buildScript
 
-        $script:externalModules | Should -Not -Contain 'Microsoft.PowerShell.Management'
+        $global:DeckTestExternalModules | Should -Not -Contain 'Microsoft.PowerShell.Management'
+        $global:DeckTestSkippedModules | Should -Contain 'Microsoft.PowerShell.Management'
     }
 }
