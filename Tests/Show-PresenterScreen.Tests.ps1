@@ -298,6 +298,40 @@ Get-Process
         Should -Invoke Test-TextMate -Times 1 -Exactly -ParameterFilter { $Language -eq 'powershell' }
     }
 
+    It 'Converts TextMate documents through ToSpectre before rendering' {
+        Mock Test-TextMate { $true }
+        $script:fakeRenderable = [Spectre.Console.Text]::new('Get-Process')
+        $script:convertedToSpectre = $false
+        $document = [PSCustomObject]@{ Text = 'Get-Process' }
+        $document | Add-Member -MemberType ScriptMethod -Name ToSpectre -Value {
+            $script:convertedToSpectre = $true
+            $script:fakeRenderable
+        }
+        function Format-TextMate {
+            param(
+                [Parameter(ValueFromPipeline = $true)][object]$InputObject,
+                [string]$Language
+            )
+            process { $document }
+        }
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = "# TextMate API`n`n``````powershell`nGet-Process`n``````"
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        try {
+            $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 100 -Height 20
+        } finally {
+            Remove-Item Function:Format-TextMate -ErrorAction SilentlyContinue
+        }
+        $output = & $script:render $script:rendered 100 20
+
+        $script:convertedToSpectre | Should -BeTrue
+        $output | Should -Match 'Get-Process'
+    }
+
     It 'Keeps image syntax inside inline code spans as code' {
         $slide = [PSCustomObject]@{
             Number  = 1

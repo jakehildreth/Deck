@@ -256,6 +256,10 @@ function Show-PresenterScreen {
                         $formatParams = @{ Language = $segment.Language }
                         if ($segment.Language -eq 'markdown') { $formatParams['Alternate'] = $true }
                         $codeRenderable = $codeText | Format-TextMate @formatParams
+                        # TextMate 0.4+ returns a document; older versions return the renderable directly.
+                        if ($codeRenderable.PSObject.Methods['ToSpectre']) {
+                            $codeRenderable = $codeRenderable.ToSpectre()
+                        }
                     } else {
                         # Documented fallback shared with New-CodeBlockPanel: escaped plain markup.
                         $codeRenderable = [Spectre.Console.Markup]::new([Spectre.Console.Markup]::Escape($codeText))
