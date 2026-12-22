@@ -33,6 +33,9 @@ function Show-MultiColumnSlide {
         - h3: Font for optional ### heading
         - h3Color: Optional color override for heading
 
+    .PARAMETER IsFirstSlide
+        Shows the first-slide help hint.
+
     .PARAMETER CurrentSlide
         The current slide number for pagination display.
 
@@ -136,6 +139,9 @@ Get-Process | Where-Object CPU -gt 100
 
         [Parameter(Mandatory = $true)]
         [hashtable]$Settings,
+
+        [Parameter()]
+        [switch]$IsFirstSlide,
 
         [Parameter(Mandatory = $false)]
         [int]$VisibleBullets = [int]::MaxValue,
@@ -437,8 +443,10 @@ Get-Process | Where-Object CPU -gt 100
                 $panel.BorderStyle = [Spectre.Console.Style]::new($borderInfo.Color)
             }
             
-            # Add pagination header if enabled
-            if ($Settings.pagination -eq $true) {
+            # Add help text header for first slide, otherwise pagination
+            if ($IsFirstSlide) {
+                $panel.Header = [Spectre.Console.PanelHeader]::new("[grey39]press ? for help[/]")
+            } elseif ($Settings.pagination -eq $true) {
                 $paginationParams = @{
                     CurrentSlide = $CurrentSlide
                     TotalSlides = $TotalSlides

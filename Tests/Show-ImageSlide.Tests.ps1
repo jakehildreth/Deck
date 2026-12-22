@@ -83,6 +83,33 @@ Describe 'Show-ImageSlide' {
         }
     }
 
+    Context 'First-slide help' {
+        BeforeEach {
+            $slide = [PSCustomObject]@{
+                Number = 1
+                SourceFile = Join-Path $TestDrive 'deck.md'
+                Content = "Body`n`n![alt](image.png)"
+            }
+            $settings = @{ foreground = 'white'; h3 = 'default'; pagination = $false }
+        }
+
+        It 'Shows the help hint in an outer panel on the first slide' {
+            Show-ImageSlide -Slide $slide -Settings $settings -IsFirstSlide
+
+            $script:rendered.Header.Text | Should -Be '[grey39]press ? for help[/]'
+        }
+
+        It 'Keeps pagination instead of help on later slides' {
+            $settings.pagination = $true
+            $settings.paginationStyle = 'minimal'
+
+            Show-ImageSlide -Slide $slide -Settings $settings -CurrentSlide 2 -TotalSlides 2
+
+            $script:rendered.Header.Text | Should -Not -BeNullOrEmpty
+            $script:rendered.Header.Text | Should -Not -Match 'press \? for help'
+        }
+    }
+
     Context 'When fadeBullets is enabled' {
         # Fade markup correctness is covered in Format-ProgressiveBulletLine.Tests.ps1.
         # Smoke test: rendering faded colored bullets must not throw. h3 = 'default' keeps

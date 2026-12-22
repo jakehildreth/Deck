@@ -35,6 +35,9 @@ function Show-ImageSlide {
         - h3: Font for ### headings in left panel
         - h3Color: Optional color for ### headings
 
+    .PARAMETER IsFirstSlide
+        Shows the first-slide help hint.
+
     .PARAMETER VisibleBullets
         The number of progressive bullets (*) to reveal in the left panel content.
         Default is [int]::MaxValue (all bullets shown).
@@ -123,6 +126,9 @@ Key benefits of our solution.
 
         [Parameter(Mandatory = $true)]
         [hashtable]$Settings,
+
+        [Parameter()]
+        [switch]$IsFirstSlide,
 
         [Parameter(Mandatory = $false)]
         [int]$VisibleBullets = [int]::MaxValue,
@@ -485,24 +491,28 @@ Key benefits of our solution.
             
             $grid.AddRow($leftPanel, $rightPanel) | Out-Null
 
-            # Wrap grid in a panel if pagination is enabled, otherwise render directly
-            if ($Settings.pagination -eq $true) {
+            # Wrap grid in a panel if help or pagination is enabled, otherwise render directly
+            if ($IsFirstSlide -or $Settings.pagination -eq $true) {
                 $outerPanel = [Spectre.Console.Panel]::new($grid)
                 $outerPanel.Expand = $true
                 $outerPanel.Padding = [Spectre.Console.Padding]::new(0, 0, 0, 0)
                 $outerPanel.Border = [Spectre.Console.BoxBorder]::None
                 
-                $paginationParams = @{
-                    CurrentSlide = $CurrentSlide
-                    TotalSlides = $TotalSlides
-                    Style = $Settings.paginationStyle
+                if ($IsFirstSlide) {
+                    $outerPanel.Header = [Spectre.Console.PanelHeader]::new("[grey39]press ? for help[/]")
+                } elseif ($Settings.pagination -eq $true) {
+                    $paginationParams = @{
+                        CurrentSlide = $CurrentSlide
+                        TotalSlides = $TotalSlides
+                        Style = $Settings.paginationStyle
+                    }
+                    if ($borderInfo.Color) {
+                        $paginationParams['Color'] = $borderInfo.Color
+                    }
+                    $paginationText = Get-PaginationText @paginationParams
+                    $outerPanel.Header = [Spectre.Console.PanelHeader]::new($paginationText)
+                    $outerPanel.Header.Justification = [Spectre.Console.Justify]::Right
                 }
-                if ($borderInfo.Color) {
-                    $paginationParams['Color'] = $borderInfo.Color
-                }
-                $paginationText = Get-PaginationText @paginationParams
-                $outerPanel.Header = [Spectre.Console.PanelHeader]::new($paginationText)
-                $outerPanel.Header.Justification = [Spectre.Console.Justify]::Right
                 
                 Out-SpectreHost $outerPanel
             } else {

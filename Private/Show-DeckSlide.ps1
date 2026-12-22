@@ -52,23 +52,23 @@ function Show-DeckSlide {
         Show-TitleSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
     } elseif ($Slide.Content -match '^\s*##\s+.+$' -and $Slide.Content -notmatch '\n[^#]') {
         Write-Verbose "Rendering section slide $CurrentSlide/$TotalSlides"
-        Show-SectionSlide -Slide $Slide -Settings $Settings -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+        Show-SectionSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
     } elseif (@(Split-DeckColumnContent -Content $Slide.Content).Count -gt 1) {
         Write-Verbose "Rendering multi-column slide $CurrentSlide/$TotalSlides"
-        Show-MultiColumnSlide -Slide $Slide -Settings $Settings -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+        Show-MultiColumnSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
     } elseif ($Slide.Content -match '!\[[^\]]*\]\([^)]+\)' -and ($Slide.Content -replace '!\[[^\]]*\]\([^)]+\)', '').Trim().Length -gt 0) {
         $imageSegment = ConvertTo-CodeBlockSegments -Content $Slide.Content -IncludeImages |
             Where-Object Type -eq 'Image' |
             Select-Object -First 1
         if ($imageSegment) {
             Write-Verbose "Rendering image slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-            Show-ImageSlide -Slide $Slide -Settings $Settings -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+            Show-ImageSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
         } else {
             Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-            Show-ContentSlide -Slide $Slide -Settings $Settings -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+            Show-ContentSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
         }
     } else {
         Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-        Show-ContentSlide -Slide $Slide -Settings $Settings -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+        Show-ContentSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
     }
 }

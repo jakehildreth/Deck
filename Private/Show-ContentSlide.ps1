@@ -30,6 +30,9 @@ function Show-ContentSlide {
         - h1, h2, h3: Font names for #, ##, ### headings
         - h1Color, h2Color, h3Color: Optional color overrides per heading level
 
+    .PARAMETER IsFirstSlide
+        Shows the first-slide help hint.
+
     .PARAMETER VisibleBullets
         The number of progressive bullets (*) to reveal. Use this to implement step-by-step
         bullet reveal during presentation navigation. Default is [int]::MaxValue (all bullets shown).
@@ -103,6 +106,9 @@ Get-Process | Select-Object Name
 
         [Parameter(Mandatory = $true)]
         [hashtable]$Settings,
+
+        [Parameter()]
+        [switch]$IsFirstSlide,
 
         [Parameter(Mandatory = $false)]
         [int]$VisibleBullets = [int]::MaxValue,
@@ -422,8 +428,10 @@ Get-Process | Select-Object Name
                 $panel.BorderStyle = [Spectre.Console.Style]::new($borderInfo.Color)
             }
             
-            # Add pagination header if enabled
-            if ($Settings.pagination -eq $true) {
+            # Add help text header for first slide, otherwise pagination
+            if ($IsFirstSlide) {
+                $panel.Header = [Spectre.Console.PanelHeader]::new("[grey39]press ? for help[/]")
+            } elseif ($Settings.pagination -eq $true) {
                 $paginationParams = @{
                     CurrentSlide = $CurrentSlide
                     TotalSlides = $TotalSlides

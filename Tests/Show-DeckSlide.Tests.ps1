@@ -2,6 +2,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegments.ps1"
     . "$PSScriptRoot/../Private/Show-ImageSlide.ps1"
     . "$PSScriptRoot/../Private/Show-DeckSlide.ps1"
+    function Show-SectionSlide { }
     function Show-MultiColumnSlide { }
     function Show-ContentSlide { }
 }
@@ -66,5 +67,23 @@ Describe 'Show-DeckSlide' {
 
         Should -Invoke Show-ImageSlide -Times 1 -Exactly
         Should -Invoke Show-ContentSlide -Times 0 -Exactly
+    }
+
+    It 'Passes first-slide state to the <Name> renderer' -ForEach @(
+        @{ Name = 'section'; Content = '## Section'; Renderer = 'Show-SectionSlide' }
+        @{ Name = 'content'; Content = 'Body'; Renderer = 'Show-ContentSlide' }
+        @{ Name = 'multi-column'; Content = 'Left|||Right'; Renderer = 'Show-MultiColumnSlide' }
+        @{ Name = 'image'; Content = "Body`n`n![alt](image.png)"; Renderer = 'Show-ImageSlide' }
+    ) {
+        $slide = [pscustomobject]@{ Content = $Content; Overrides = @{} }
+        $script:rendererIsFirstSlide = $null
+        Mock $Renderer {
+            param([switch]$IsFirstSlide)
+            $script:rendererIsFirstSlide = $IsFirstSlide
+        }
+
+        Show-DeckSlide -Slide $slide -Settings @{} -IsFirstSlide
+
+        $script:rendererIsFirstSlide | Should -BeTrue
     }
 }

@@ -288,6 +288,30 @@ Line 2 right
         }
     }
 
+    Context 'First-slide help' {
+        BeforeEach {
+            $script:renderedPanel = $null
+            Mock Out-SpectreHost { param($Data) $script:renderedPanel = $Data }
+            $slide = [PSCustomObject]@{ Number = 1; Content = 'Left|||Right' }
+            $settings = $mockSettings.Clone()
+            $settings.pagination = $true
+            $settings.paginationStyle = 'minimal'
+        }
+
+        It 'Shows the help hint on the first slide' {
+            Show-MultiColumnSlide -Slide $slide -Settings $settings -IsFirstSlide
+
+            $script:renderedPanel.Header.Text | Should -Be '[grey39]press ? for help[/]'
+        }
+
+        It 'Keeps pagination instead of help on later slides' {
+            Show-MultiColumnSlide -Slide $slide -Settings $settings -CurrentSlide 2 -TotalSlides 2
+
+            $script:renderedPanel.Header.Text | Should -Not -BeNullOrEmpty
+            $script:renderedPanel.Header.Text | Should -Not -Match 'press \? for help'
+        }
+    }
+
     Context 'When fadeBullets is enabled' {
         # Fade markup correctness is covered in Format-ProgressiveBulletLine.Tests.ps1.
         # Smoke test: rendering faded colored bullets across columns must not throw.
