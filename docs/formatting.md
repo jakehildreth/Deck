@@ -1,6 +1,6 @@
-# Inline formatting
-
 [Back to README Digging Deeper](../README.MD#digging-deeper)
+
+# Inline formatting
 
 Use Markdown and HTML-style color markup to format text in slide bodies, headings, and table cells.
 

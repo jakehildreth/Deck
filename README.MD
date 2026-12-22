@@ -58,21 +58,6 @@ Or load directly from a web URL:
 Show-Deck -Path https://exampledeck.jakehildreth.com
 ```
 
-## Digging Deeper
-
-### Slide authoring and formatting
-
-- [Slide authoring](docs/slide-authoring.md) — Build slide layouts, bullets, images, tables, code blocks, and blank slides; validate content with Strict mode.
-- [Format text, links, colors, headings, and table cells](docs/formatting.md)
-
-### Customization
-
-- [Customize colors, fonts, borders, pagination, timing, and bullets](docs/customization.md)
-### Navigation and presenter view
-
-- [Presentation navigation](docs/navigation.md) — Operate an ordinary presentation, reveal progressive bullets, and start at a selected slide.
-- [Presenter view](docs/presenter-view.md) — Use speaker notes, presenter-only controls, and a second audience terminal.
-
 ## Examples
 
 See [Examples/ExampleDeck.md](Examples/ExampleDeck.md) for a comprehensive demo:
@@ -83,15 +68,27 @@ Show-Deck -Path ./Examples/ExampleDeck.md
 
 For speaker notes and two-terminal presenting, see [Examples/PresenterView.md](Examples/PresenterView.md).
 
+## Digging Deeper
+
+### Slide authoring and formatting
+
+- [Slide authoring](docs/slide-authoring.md) — Build slide layouts, bullets, images, tables, code blocks, and blank slides; validate content with Strict mode.
+- [Format text, links, colors, headings, and table cells](docs/formatting.md)
+
+### Customization
+
+- [Customize colors, fonts, borders, pagination, timing, and bullets](docs/customization.md)
+
+### Navigation and presenter view
+
+- [Presentation navigation](docs/navigation.md) — Operate an ordinary presentation, reveal progressive bullets, and start at a selected slide.
+- [Presenter view](docs/presenter-view.md) — Use speaker notes, presenter-only controls, and a second audience terminal.
+
 ## Requirements
 
 - PowerShell 7.4 or later
 - [TextMate](https://github.com/trackd/TextMate) (auto-installed if missing; transitively loads PwshSpectreConsole)
 - Windows, Linux, or macOS (Apple Silicon only — x64 Intel macOS is not supported)
-
-## License
-
-MIT License w/Commons Clause - see [LICENSE](LICENSE) file for details.
 
 ## Built With
 
@@ -99,6 +96,12 @@ MIT License w/Commons Clause - see [LICENSE](LICENSE) file for details.
 - [TextMate](https://github.com/trackd/TextMate)
 - [PwshSpectreConsole](https://github.com/ShaunLawrie/PwshSpectreConsole)
 - [Spectre.Console](https://spectreconsole.net)
+
+## License
+
+MIT License w/Commons Clause - see [LICENSE](LICENSE) file for details.
+
+---
 
 Made with 💜 by [Jake Hildreth](https://jakehildreth.com)
 
