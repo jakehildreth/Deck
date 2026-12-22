@@ -160,6 +160,20 @@ Describe 'Show-Deck' {
         }
     }
 
+    Context 'Ordinary Navigation' {
+        It 'Auto-advances without blocking for a key' {
+            InModuleScope Deck {
+                Mock Test-DeckConsoleKeyAvailable { $false }
+                Mock Start-Sleep { }
+
+                $result = Wait-DeckSlideAction -AutoAdvanceMilliseconds 1
+
+                $result.Action | Should -Be 'Next'
+                $result.Key | Should -BeNullOrEmpty
+            }
+        }
+    }
+
     Context 'StartSlide Validation' {
         It 'Should throw a terminating error when StartSlide exceeds the slide count' {
             # multiSlideFile has 3 slides; 4 is out of range

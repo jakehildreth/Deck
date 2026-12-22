@@ -1,3 +1,47 @@
+function Test-DeckConsoleKeyAvailable {
+    <#
+    .SYNOPSIS
+        Tests whether a console key is available without blocking.
+    .OUTPUTS
+        Boolean indicating whether a key can be read.
+    #>
+    [OutputType([bool])]
+    param()
+
+    return [Console]::KeyAvailable
+}
+
+function Wait-DeckSlideAction {
+    <#
+    .SYNOPSIS
+        Waits for slide navigation or the auto-advance deadline.
+    .PARAMETER AutoAdvanceMilliseconds
+        Delay before returning the Next action. Zero disables auto-advance.
+    .OUTPUTS
+        An object containing the pressed key and its navigation action.
+    #>
+    [OutputType([pscustomobject])]
+    param(
+        [Parameter(Mandatory = $true)]
+        [int]$AutoAdvanceMilliseconds
+    )
+
+    $navTimer = [System.Diagnostics.Stopwatch]::StartNew()
+    while ($true) {
+        if (Test-DeckConsoleKeyAvailable) {
+            $key = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
+            return [pscustomobject]@{
+                Key = $key
+                Action = Get-SlideNavigation -KeyInfo $key
+            }
+        }
+        if ($AutoAdvanceMilliseconds -gt 0 -and $navTimer.Elapsed.TotalMilliseconds -ge $AutoAdvanceMilliseconds) {
+            return [pscustomobject]@{ Key = $null; Action = 'Next' }
+        }
+        Start-Sleep -Milliseconds 10
+    }
+}
+
 function Show-Deck {
     <#
     .SYNOPSIS
@@ -588,21 +632,9 @@ function Show-Deck {
 
                 # Get user input — poll so auto-advance timer can fire
                 $autoAdvanceMs = [int]$slideSettings.autoAdvance
-                $key = $null
-                $action = 'None'
-                $navTimer = [System.Diagnostics.Stopwatch]::StartNew()
-                while ($true) {
-                    if ($Host.UI.RawUI.KeyAvailable) {
-                        $key = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
-                        $action = Get-SlideNavigation -KeyInfo $key
-                        break
-                    }
-                    if ($autoAdvanceMs -gt 0 -and $navTimer.Elapsed.TotalMilliseconds -ge $autoAdvanceMs) {
-                        $action = 'Next'
-                        break
-                    }
-                    Start-Sleep -Milliseconds 10
-                }
+                $slideInput = Wait-DeckSlideAction -AutoAdvanceMilliseconds $autoAdvanceMs
+                $key = $slideInput.Key
+                $action = $slideInput.Action
 
                 # Handle help key
                 if ($null -ne $key -and $key.Character -eq '?') {
