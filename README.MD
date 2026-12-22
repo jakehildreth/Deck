@@ -58,109 +58,19 @@ Or load directly from a web URL:
 Show-Deck -Path https://exampledeck.jakehildreth.com
 ```
 
-Validate content before presenting:
-
-```powershell
-Show-Deck -Path ./presentation.md -Strict
-```
-
-The `-Strict` parameter validates:
-- Content height doesn't exceed viewport
-- Local image files exist (web image URLs are **not** validated)
-- Reports all errors before starting
-
 Start from a specific slide:
 
 ```powershell
 Show-Deck -Path ./presentation.md -StartSlide 5
 ```
 
+## Digging Deeper
+
+### Slide authoring and formatting
+
+- [Slide authoring](docs/slide-authoring.md) — Build slide layouts, bullets, images, tables, code blocks, and blank slides; validate content with Strict mode.
+
 ## Features
-
-### Slide Types
-
-* Title Slides - Single `#` heading with no body, large centered figlet text
-* Section Slides - Single `##` heading with no body, medium centered figlet text
-* Content Slides - `#`, `##`, or `###` heading with body content (H1/H2 headings render as figlet above the body), or body with no heading
-* Image Slides - Two-panel layout with content left (60%), image right (40%)
-* Multi-Column Slides - Split content with `|||` delimiter (delimiter must be on its own line), with progressive bullet support per column
-* Syntax Highlighting - Fenced code blocks with language-aware highlighting via TextMate
-
-Tables, code blocks, and images can appear within any content, image, or multi-column slide.
-
-#### Heading Mixing
-
-An H1 or H2 heading followed by body content renders the heading as figlet text above the body:
-
-```markdown
-## H2 With Progressive Bullets
-
-* First point revealed on entry
-* Second point revealed on next keypress
-```
-
-A `#` or `##` heading alone (no body) is still a title or section slide.
-
-#### Image Slides
-
-Create side-by-side layouts with text and images:
-
-```markdown
-### Slide Title
-
-Text content on the left.
-
-* Progressive bullets supported
-* Auto-sized images
-
-![Alt Text](image.png)
-```
-
-Images are auto-detected and auto-size to fit. Use relative or absolute paths.
-
-Web images are supported:
-
-```markdown
-![Logo](https://example.com/logo.png)
-### About Our Brand
-Content appears here
-```
-
-#### Tables
-
-Markdown tables render as rounded Spectre.Console tables:
-
-```markdown
-### Slide Title
-
-| Name   | Role       | Status |
-|-------|----------|-------|
-| Alice  | Engineer   | Active |
-| Bob    | Designer   | Active |
-```
-
-Tables work on content slides, image slides, and multi-column slides.
-
-Inline markup renders inside table cells: `**bold**`, `_italic_`, `` `code` ``, `~~strikethrough~~`, colors, and [links](#links). A leading `- ` or `* ` (marker + space) in a cell renders as a `•` bullet; data like `-5%` (no space) stays literal. See [Examples/Features/TableCellMarkupTest.md](Examples/Features/TableCellMarkupTest.md).
-
-#### Syntax Highlighting
-
-Fenced code blocks with a language identifier get automatic syntax highlighting powered by [TextMate](https://github.com/trackd/TextMate):
-
-````markdown
-```powershell
-Get-Process | Where-Object CPU -gt 100
-```
-````
-
-Renders in a rounded panel with language header and full color tokenization. Supports 60+ languages including PowerShell, Python, C#, JavaScript, Rust, Go, SQL, YAML, and more. Falls back to plain monochrome when a language grammar isn't available.
-
-### Bullet Points
-
-* Progressive bullets using `*` — revealed one at a time with each forward keypress; navigating backward un-reveals one at a time
-* Static bullets using `-` — all visible immediately on slide entry
-
-Both styles work in content, image, and multi-column slides; each column in a multi-column slide reveals its own bullets.
 
 ### Inline Formatting
 
@@ -379,18 +289,6 @@ Per-slide overrides work like everything else:
 
 Not sure which tone you like? Run [Examples/Features/FadeTest.md](Examples/Features/FadeTest.md) and look at them side by side.
 
-#### Intentionally Blank Slides
-
-A slide containing only `<!-- intentionally blank -->` renders with no heading, content, or pagination:
-
-```markdown
----
-
-<!-- intentionally blank -->
-
----
-```
-
 ## Examples
 
 See [Examples/ExampleDeck.md](Examples/ExampleDeck.md) for a comprehensive demo:
@@ -404,16 +302,8 @@ For speaker notes and two-terminal presenting, see [Examples/PresenterView.md](E
 Additional examples in `Examples/Features/`:
 - [ColorTest.md](Examples/Features/ColorTest.md) - Inline color text examples
 - [HeadingColorsTest.md](Examples/Features/HeadingColorsTest.md) - Heading color examples
-- [ImageTest.md](Examples/Features/ImageTest.md) - Image slide layouts
-- [MultiColumnTest.md](Examples/Features/MultiColumnTest.md) - Multi-column layouts
-- [BulletTest.md](Examples/Features/BulletTest.md) - Bullet reveal behavior
-- [TitleTest.md](Examples/Features/TitleTest.md) - Title and section slides
-- [TableTest.md](Examples/Features/TableTest.md) - Markdown table rendering
 - [TableCellMarkupTest.md](Examples/Features/TableCellMarkupTest.md) - Inline markup inside table cells
 - [LinkTest.md](Examples/Features/LinkTest.md) - Clickable links and strikethrough warning
-- [HeadingMixingTest.md](Examples/Features/HeadingMixingTest.md) - H1/H2 headings with body content
-- [MultiColumnBulletsTest.md](Examples/Features/MultiColumnBulletsTest.md) - Progressive bullets in multi-column slides
-- [SyntaxHighlightTest.md](Examples/Features/SyntaxHighlightTest.md) - Code block syntax highlighting
 - [AutoAdvanceTest.md](Examples/Features/AutoAdvanceTest.md) - Auto-advance timer with per-slide overrides
 
 ## Requirements
