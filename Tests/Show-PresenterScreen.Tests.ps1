@@ -55,7 +55,7 @@ Describe 'Show-PresenterScreen' {
         }
 
         $metrics = Show-PresenterScreen -Slide $slide -Settings $settings -CurrentSlide 1 -TotalSlides 3 -AudienceStatus Synced -PairingCode '0042' -DeckName 'UAT-MustFix.md' -Width 77 -Height 17
-        $output = & $script:render $script:rendered 77 17
+        $output = (& $script:render $script:rendered 77 17) -replace "$([char]27)\[[0-9;]*m", ''
         $lines = $output.TrimEnd() -split '\r?\n'
 
         $lines.Count | Should -Be 16
@@ -265,7 +265,7 @@ Get-Process
         }
 
         $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 100 -Height 20
-        $output = & $script:render $script:rendered 100 20
+        $output = (& $script:render $script:rendered 100 20) -replace "$([char]27)\[[0-9;]*m", ''
 
         $output | Should -Match 'Use \|\|\| literally'
     }
