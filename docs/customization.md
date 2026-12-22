@@ -31,27 +31,7 @@ This slide uses dots, a cyan border, and no timer.
 
 Override comments outside fenced or inline code are removed from audience content. Comments inside code remain content. Unknown frontmatter keys produce a warning.
 
-| Key | Aliases | Accepted values | Default | Per-slide override |
-|-----|---------|-----------------|---------|--------------------|
-| `background` | None | Spectre.Console color name | `black` | No |
-| `foreground` | None | Spectre.Console color name | `white` | No |
-| `border` | None | Spectre.Console color name | `magenta` | Yes |
-| `borderStyle` | None | `rounded`, `square`, `double`, `heavy`, `none` | `rounded` | Yes |
-| `pagination` | None | `true`, `false` | `false` | Yes |
-| `paginationStyle` | None | `minimal`, `fraction`, `text`, `progress`, `dots` | `minimal` | Yes |
-| `h1` | `titleFont`, `h1Font` | `default` or a bundled font | `default` | Yes |
-| `h2` | `sectionFont`, `h2Font` | `default` or a bundled font | `default` | Yes |
-| `h3` | `headerFont`, `h3Font` | `default` or a bundled font | `default` | Yes |
-| `h1Color` | `titleColor`, `h1FontColor` | Spectre.Console color name or `null` | `null` | Yes |
-| `h2Color` | `sectionColor`, `h2FontColor` | Spectre.Console color name or `null` | `null` | Yes |
-| `h3Color` | `headerColor`, `h3FontColor` | Spectre.Console color name or `null` | `null` | Yes |
-| `autoAdvance` | None | Non-negative integer milliseconds; `0` disables | `0` | Yes |
-| `fadeBullets` | None | `true`, `false` | `false` | Yes |
-| `fadeColor` | None | Spectre.Console color name or `null` | `null` (uses `dim`) | Yes |
-| `header` | None | Text; accepted but not currently rendered | `null` | No |
-| `footer` | None | Text; accepted but not currently rendered | `null` | No |
-
-Run the [per-slide override example](../Examples/Features/OverrideTest.md) to compare global and local settings.
+Run the [per-slide override example](../Examples/Features/OverrideTest.md) and [pagination override debug example](../Examples/Features/OverrideDebugTest.md) to compare global and local settings.
 
 ## Choose presentation colors
 
@@ -171,7 +151,7 @@ h3: mini
 | `Micro5-Regular` | `mini` | `negative-quinpix` | `PressStart2P` | `Silkscreen` |
 | `Sixtyfour-Regular-VariableFont_BLED,SCAN` | `small` | `super-mario-brothers-3-all-stars` | `Tiny5` | `TinyUnicode` |
 
-Run the [font showcase](../Examples/Features/FontShowcase.md) for visual previews and the [font alias example](../Examples/Features/FontAliasTest.md) for aliases.
+Run the [font showcase](../Examples/Features/FontShowcase.md) for visual previews, the [new font example](../Examples/Features/NewFontsTest.md) for bundled pixel fonts, and the [font alias example](../Examples/Features/FontAliasTest.md) and [heading font alias example](../Examples/Features/H1FontTest.md) for aliases.
 
 ## Heading colors
 

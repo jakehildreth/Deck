@@ -46,9 +46,9 @@ Deck displays a four-digit local connection code. In a second terminal, run:
 Show-Deck -AudienceMode
 ```
 
-When prompted, enter the four digits shown by the presenter, including any leading zeros. The code is a local connection code, not authentication. A presenter restart creates a new session and code.
+When prompted, enter the four digits shown by the presenter, including any leading zeros. The code is a local connection code, not authentication.
 
-The presenter header shows `Code <dddd>` throughout the session, including while the audience is disconnected. Presenter help and End of Deck also show the code. Explicit `-SessionId` and `-Endpoint` parameters remain supported for compatibility.
+The presenter header shows `Code <dddd>` throughout the session, including while the audience is disconnected. Presenter help and End of Deck also show the code. Explicit `-SessionId` and `-Endpoint` parameters remain supported for compatibility. Session IDs and endpoints are opaque. A presenter restart creates a new session ID, endpoint, and connection code.
 
 Both processes must run as the same OS user. On Windows, their elevation must also match. Matching non-elevated processes do not require elevation. Mixed-elevation and different-user connections are rejected before deck content is sent.
 
@@ -72,7 +72,7 @@ Show-Deck -Path https://raw.githubusercontent.com/jakehildreth/Deck/main/Example
 | Presenter-only help | `?` | Ignored |
 | Local exit | Escape, `q`, Ctrl+C | Escape, `q`, Ctrl+C |
 
-Forward navigation reveals one progressive bullet before advancing. Backward navigation hides one revealed bullet before entering the previous slide with all bullets shown. A forward-entered slide starts with no progressive bullets revealed.
+See [Navigate progressive bullets](navigation.md#navigate-progressive-bullets) for progressive-bullet behavior.
 
 Only speaker notes scroll. Notes return to the top after a slide change. Bullet-only changes, help, and End of Deck preserve the notes offset.
 
