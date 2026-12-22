@@ -42,6 +42,16 @@ function Close-DeckPresenterSession {
         Write-Warning -Message "Failed to dispose the Deck presenter listener: $_" -WarningAction Continue
     }
 
+    if ($Session.OwnsDiscovery -and $Session.DiscoveryPath) {
+        try {
+            if ([System.IO.File]::Exists([string]$Session.DiscoveryPath)) {
+                [System.IO.File]::Delete([string]$Session.DiscoveryPath)
+            }
+        } catch {
+            Write-Warning -Message "Failed to delete the Deck-owned discovery $($Session.DiscoveryPath): $_" -WarningAction Continue
+        }
+    }
+
     if (-not $IsWindows -and $Session.Directory) {
         if ($Session.OwnsEndpoint -and $Session.Endpoint) {
             try {

@@ -3,7 +3,7 @@ function Start-DeckPresenter {
     .SYNOPSIS
         Runs a presenter session for a parsed Deck presentation.
     .DESCRIPTION
-        Validates the terminal, creates an independent endpoint, prints the audience command, and synchronizes absolute navigation with one read-only audience.
+        Validates the terminal, creates an independent endpoint, prints the audience connection code, and synchronizes absolute navigation with one read-only audience.
     .PARAMETER Presentation
         Parsed presentation returned by ConvertFrom-DeckMarkdown.
     .PARAMETER StartSlide
@@ -63,12 +63,7 @@ function Start-DeckPresenter {
             return
         }
         $session = New-DeckPresenterSession
-        $audienceCommand = Get-DeckAudienceCommand -SessionId $session.SessionId -Endpoint $session.Endpoint
-        Write-Host 'Start the audience in a second terminal with this exact command:'
-        Write-Host $audienceCommand
-        Write-Host 'Use the same OS user. On Windows, presenter and audience elevation must match.'
-        Write-Host 'Waiting for the first audience. Press Escape, q, or Ctrl+C to cancel.'
-        Write-Host 'If the audience disconnects, rerun the same command to reconnect while this presenter remains active.'
+        Show-DeckAudienceInstructions -PairingCode $session.PairingCode
         Write-Host "`e[?25l" -NoNewline
 
         $snapshot = [pscustomobject]@{
@@ -109,7 +104,7 @@ function Start-DeckPresenter {
                     $PSCmdlet.ThrowTerminatingError($handshakeError)
                 }
                 Write-Host 'Audience handshake rejected. The presenter remains available.'
-                Write-Host $audienceCommand
+                Write-Host "Run Show-Deck -AudienceMode and enter code $($session.PairingCode) to connect."
                 try { $session.Listener.Dispose() } catch { Write-Verbose "Rejected audience listener disposal failed: $_" }
                 $session.Listener = New-DeckPresenterListener -Session $session
             }
@@ -176,7 +171,7 @@ function Start-DeckPresenter {
             }
 
             $disconnect = $false
-            $disconnectReason = 'Audience disconnected. Navigation continues locally. Reconnect with:'
+            $disconnectReason = 'Audience disconnected. Navigation continues locally.'
             if ($active) {
                 try {
                     Update-DeckPresenterWrite -Connection $connection -Session $session
@@ -195,7 +190,7 @@ function Start-DeckPresenter {
                 } catch {
                     $disconnect = $true
                     if ($_.FullyQualifiedErrorId -match '^DeckProtocol') {
-                        $disconnectReason = 'Audience protocol failure. The connection was closed. Reconnect with:'
+                        $disconnectReason = 'Audience protocol failure. The connection was closed.'
                     }
                 }
             }
@@ -218,7 +213,7 @@ function Start-DeckPresenter {
                 $connection.QueuedWrite = $null
                 $needsRender = $true
                 Write-Host $disconnectReason
-                Write-Host $audienceCommand
+                Write-Host "Run Show-Deck -AudienceMode and enter code $($session.PairingCode) to reconnect."
             }
 
             if (-not $active) {
@@ -329,7 +324,7 @@ function Start-DeckPresenter {
                 $needsRender = $true
             }
             if ($needsRender) {
-                $newMetrics = Show-DeckPresenterView -Presentation $Presentation -State $state -AudienceStatus $audienceStatus -Width $width -Height $height -Metrics $metrics
+                $newMetrics = Show-DeckPresenterView -Presentation $Presentation -State $state -AudienceStatus $audienceStatus -PairingCode $session.PairingCode -Width $width -Height $height -Metrics $metrics
                 if ($null -ne $newMetrics) {
                     $metrics = $newMetrics
                     if ($metrics.PSObject.Properties['EffectiveNotesOffset']) {

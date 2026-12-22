@@ -172,6 +172,41 @@ Describe 'Show-Deck' {
                 $result.Key | Should -BeNullOrEmpty
             }
         }
+
+        It 'Advances from a zero-bullet first slide after one Next action' {
+            InModuleScope Deck {
+                $file = Join-Path $TestDrive 'zero-bullet-first-slide.md'
+                Set-Content -Path $file -Value '# First'
+                $presentation = [pscustomobject]@{
+                    Settings = @{ autoAdvance = 0 }
+                    Slides = @(
+                        [pscustomobject]@{ Content = '# First'; Overrides = @{} }
+                        [pscustomobject]@{ Content = '## Second'; Overrides = @{} }
+                    )
+                    SourcePath = $file
+                }
+                $actions = [System.Collections.Generic.Queue[object]]::new()
+                $actions.Enqueue([pscustomobject]@{ Key = $null; Action = 'Next' })
+                $actions.Enqueue([pscustomobject]@{ Key = $null; Action = 'Exit' })
+                $script:renderedSlides = @()
+
+                Mock Import-DeckDependency { }
+                Mock ConvertFrom-DeckMarkdown { $presentation }
+                Mock Get-TerminalSyncSupport { $false }
+                Mock Wait-DeckSlideAction { $actions.Dequeue() }
+                Mock Show-DeckSlide {
+                    $script:renderedSlides += $CurrentSlide
+                    Add-Member -InputObject $Slide -NotePropertyName TotalProgressiveBullets -NotePropertyValue 0 -Force
+                }
+                Mock Write-Host { }
+                Mock Clear-Host { }
+                Mock Start-Sleep { }
+
+                Show-Deck -Path $file -Confirm:$false
+
+                $script:renderedSlides | Should -Be @(1, 2)
+            }
+        }
     }
 
     Context 'StartSlide Validation' {

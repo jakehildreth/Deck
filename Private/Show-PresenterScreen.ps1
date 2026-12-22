@@ -25,6 +25,9 @@ function Show-PresenterScreen {
     .PARAMETER AudienceStatus
         Audience synchronization status: Synced, Rendering, Unsynchronized, or Disconnected.
 
+    .PARAMETER PairingCode
+        Four-digit local connection code displayed for the presenter session.
+
     .PARAMETER NotesOffset
         Zero-based rendered-line offset for speaker notes.
 
@@ -79,6 +82,10 @@ function Show-PresenterScreen {
         [Parameter()]
         [ValidateSet('Synced', 'Rendering', 'Unsynchronized', 'Disconnected')]
         [string]$AudienceStatus = 'Disconnected',
+
+        [Parameter()]
+        [ValidatePattern('^[0-9]{4}$')]
+        [string]$PairingCode,
 
         [Parameter()]
         [ValidateRange(0, [int]::MaxValue)]
@@ -162,9 +169,13 @@ function Show-PresenterScreen {
     }
 
     $headerWidth = $Width - 4
+    $statusLine = "Slide $CurrentSlide/$TotalSlides | Audience $($AudienceStatus.ToLowerInvariant())"
+    if ($PairingCode) {
+        $statusLine += " | Code $PairingCode"
+    }
     $headerRows = [Spectre.Console.Rows]::new([object[]]@(
         (& $newText -Text (ConvertTo-TruncatedText -Text $title -Width $headerWidth) -Style 'bold'),
-        (& $newText -Text (ConvertTo-TruncatedText -Text "Slide $CurrentSlide/$TotalSlides | Audience $($AudienceStatus.ToLowerInvariant())" -Width $headerWidth) -Style 'dim')
+        (& $newText -Text (ConvertTo-TruncatedText -Text $statusLine -Width $headerWidth) -Style 'dim')
     ))
     $header = [Spectre.Console.Panel]::new($headerRows)
     $header.Border = [Spectre.Console.BoxBorder]::Rounded

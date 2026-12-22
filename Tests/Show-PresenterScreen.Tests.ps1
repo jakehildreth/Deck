@@ -54,13 +54,13 @@ Describe 'Show-PresenterScreen' {
             IsBlank = $false
         }
 
-        $metrics = Show-PresenterScreen -Slide $slide -Settings $settings -CurrentSlide 1 -TotalSlides 3 -AudienceStatus Synced -Width 77 -Height 17
+        $metrics = Show-PresenterScreen -Slide $slide -Settings $settings -CurrentSlide 1 -TotalSlides 3 -AudienceStatus Synced -PairingCode '0042' -Width 77 -Height 17
         $output = & $script:render $script:rendered 77 17
 
         ($output.TrimEnd() -split '\r?\n').Count | Should -Be 17
         $output | Should -Match '╭'
         $output | Should -Match 'Release checklist'
-        $output | Should -Match 'Slide 1/3 \| Audience synced'
+        $output | Should -Match 'Slide 1/3 \| Audience synced \| Code 0042'
         $output | Should -Match 'SLIDE CONTENT'
         $output | Should -Match 'SPEAKER NOTES'
         $output | Should -Match 'Ship it\.'
@@ -69,6 +69,20 @@ Describe 'Show-PresenterScreen' {
         $metrics.ContentWidth | Should -Be 36
         $metrics.ContentHeight | Should -Be 12
         $metrics.IsBelowMinimum | Should -BeFalse
+    }
+
+    It 'Keeps the connection code visible while the audience is disconnected' {
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = '# Disconnected'
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -AudienceStatus Disconnected -PairingCode '0042' -Width 77 -Height 17
+        $output = & $script:render $script:rendered 77 17
+
+        $output | Should -Match 'Slide 1/1 \| Audience disconnected \| Code 0042'
     }
 
     It 'Reads host dimensions through Get-TerminalDimensions' {

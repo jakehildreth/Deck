@@ -215,6 +215,49 @@ Describe 'Show-Deck presenter startup integration' {
         }
     }
 
+    It 'Rejects an invalid pairing code before discovery or connection' {
+        InModuleScope Deck {
+            Mock Import-DeckDependency { }
+            Mock Read-DeckPairingCode { '12A4' }
+            Mock Resolve-DeckDiscovery { }
+            Mock Start-DeckAudience { }
+
+            { Show-Deck -AudienceMode } | Should -Throw '*exactly four digits*'
+
+            Should -Invoke Resolve-DeckDiscovery -Times 0 -Exactly
+            Should -Invoke Start-DeckAudience -Times 0 -Exactly
+        }
+    }
+
+    It 'Requires explicit SessionId and Endpoint values together' {
+        InModuleScope Deck {
+            Mock Import-DeckDependency { }
+            Mock Read-DeckPairingCode { }
+            Mock Start-DeckAudience { }
+
+            { Show-Deck -AudienceMode -SessionId 'session-only' } | Should -Throw '*must be supplied together*'
+            { Show-Deck -AudienceMode -Endpoint 'endpoint-only' } | Should -Throw '*must be supplied together*'
+
+            Should -Invoke Read-DeckPairingCode -Times 0 -Exactly
+            Should -Invoke Start-DeckAudience -Times 0 -Exactly
+        }
+    }
+
+    It 'Prompts for a pairing code and connects using discovered session data' {
+        InModuleScope Deck {
+            Mock Import-DeckDependency { }
+            Mock Read-DeckPairingCode { '0042' }
+            Mock Resolve-DeckDiscovery { [pscustomobject]@{ SessionId = 'random-session'; Endpoint = 'random-endpoint' } }
+            Mock Start-DeckAudience { }
+
+            Show-Deck -AudienceMode
+
+            Should -Invoke Read-DeckPairingCode -Times 1 -Exactly
+            Should -Invoke Resolve-DeckDiscovery -Times 1 -Exactly -ParameterFilter { $PairingCode -eq '0042' }
+            Should -Invoke Start-DeckAudience -Times 1 -Exactly -ParameterFilter { $SessionId -eq 'random-session' -and $Endpoint -eq 'random-endpoint' }
+        }
+    }
+
     It 'Uses opaque connection data for audience mode without parsing a source' {
         InModuleScope Deck {
             Mock Import-DeckDependency { }
