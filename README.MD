@@ -69,37 +69,11 @@ Show-Deck -Path ./presentation.md -StartSlide 5
 ### Slide authoring and formatting
 
 - [Slide authoring](docs/slide-authoring.md) — Build slide layouts, bullets, images, tables, code blocks, and blank slides; validate content with Strict mode.
+- [Format text, links, colors, headings, and table cells](docs/formatting.md)
 
 ## Features
 
-### Inline Formatting
 
-* `**bold**` or `__bold__`  
-* `*italic*` or `_italic_`  
-* `` `code` ``  
-* `~~strikethrough~~`
-* `[link text](https://url)` — clickable hyperlink
-* `<colorname>text</colorname>` or `<span style="color:colorname">text</span>` for colors
-
-#### Links
-
-Markdown links become clickable hyperlinks in terminals that support OSC 8 (Windows Terminal, iTerm2, Ghostty, WezTerm). Elsewhere they degrade to plain display text. Links work in body text and in table cells.
-
-#### Strikethrough Support
-
-Spectre.Console exposes no strikethrough capability flag, so Deck detects support heuristically from `WT_SESSION` / `TERM_PROGRAM` / `TERM` and warns once per session when `~~text~~` is used in a terminal not known to support it. Override detection with the `DECK_STRIKETHROUGH` environment variable (`true` or `false`).
-
-#### Color Examples
-
-```markdown
-This text has <red>red</red>, <blue>blue</blue>, and <green>green</green> colors.
-
-You can use standard HTML: <span style="color:yellow">yellow text</span>
-
-Mix with formatting: **<red>bold red text</red>** or *<blue>italic blue</blue>*
-```
-
-Supports all [Spectre.Console color names](https://spectreconsole.net/appendix/colors).
 
 ### Navigation
 
@@ -300,10 +274,7 @@ Show-Deck -Path ./Examples/ExampleDeck.md
 For speaker notes and two-terminal presenting, see [Examples/PresenterView.md](Examples/PresenterView.md).
 
 Additional examples in `Examples/Features/`:
-- [ColorTest.md](Examples/Features/ColorTest.md) - Inline color text examples
-- [HeadingColorsTest.md](Examples/Features/HeadingColorsTest.md) - Heading color examples
-- [TableCellMarkupTest.md](Examples/Features/TableCellMarkupTest.md) - Inline markup inside table cells
-- [LinkTest.md](Examples/Features/LinkTest.md) - Clickable links and strikethrough warning
+
 - [AutoAdvanceTest.md](Examples/Features/AutoAdvanceTest.md) - Auto-advance timer with per-slide overrides
 
 ## Requirements
