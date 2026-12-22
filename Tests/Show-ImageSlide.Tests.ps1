@@ -12,6 +12,7 @@ BeforeAll {
     . (Join-Path $modulePath 'Private/Format-ProgressiveBulletLine.ps1')
     . (Join-Path $modulePath 'Private/New-CodeBlockPanel.ps1')
     . (Join-Path $modulePath 'Private/New-TableRenderable.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegments.ps1')
     . (Join-Path $modulePath 'Private/Show-ImageSlide.ps1')
 
     $script:render = {
@@ -37,6 +38,28 @@ Describe 'Show-ImageSlide' {
         $script:rendered = $null
     }
 
+    Context 'When code fences contain image examples' {
+        It 'Uses the real image outside the fence for the right panel' {
+            $slide = [PSCustomObject]@{
+                Number     = 1
+                SourceFile = Join-Path $TestDrive 'deck.md'
+                Content    = @'
+```markdown
+![example](example.png)
+```
+
+![real](real.png)
+'@
+            }
+            $settings = @{ foreground = 'white'; h3 = 'default' }
+
+            Show-ImageSlide -Slide $slide -Settings $settings
+
+            Should -Invoke Get-SpectreImage -Times 1 -Exactly -ParameterFilter { $ImagePath -eq (Join-Path $TestDrive 'real.png') }
+            Should -Invoke Get-SpectreImage -Times 0 -Exactly -ParameterFilter { $ImagePath -like '*example.png' }
+        }
+    }
+
     Context 'When an image uses the removed width suffix' {
         It 'Renders the slide text and the suffix as literal text' {
             $slide = [PSCustomObject]@{
@@ -57,6 +80,33 @@ Describe 'Show-ImageSlide' {
 
             $output | Should -Match 'Body copy'
             $output | Should -Match '\{width=80\}'
+        }
+    }
+
+    Context 'First-slide help' {
+        BeforeEach {
+            $slide = [PSCustomObject]@{
+                Number = 1
+                SourceFile = Join-Path $TestDrive 'deck.md'
+                Content = "Body`n`n![alt](image.png)"
+            }
+            $settings = @{ foreground = 'white'; h3 = 'default'; pagination = $false }
+        }
+
+        It 'Shows the help hint in an outer panel on the first slide' {
+            Show-ImageSlide -Slide $slide -Settings $settings -IsFirstSlide
+
+            $script:rendered.Header.Text | Should -Be '[grey39]press ? for help[/]'
+        }
+
+        It 'Keeps pagination instead of help on later slides' {
+            $settings.pagination = $true
+            $settings.paginationStyle = 'minimal'
+
+            Show-ImageSlide -Slide $slide -Settings $settings -CurrentSlide 2 -TotalSlides 2
+
+            $script:rendered.Header.Text | Should -Not -BeNullOrEmpty
+            $script:rendered.Header.Text | Should -Not -Match 'press \? for help'
         }
     }
 

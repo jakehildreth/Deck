@@ -151,6 +151,96 @@ Describe 'Invoke-DeckGitHubRelease' {
         }
     }
 
+    Context 'When publishing a true release safely' {
+        BeforeAll {
+            $artefactRoot = 'TestDrive:\root-release-safety'
+            New-FakeArtefactRoot -Root $artefactRoot
+            Mock Compress-Archive {}
+            Mock Invoke-WebRequest {
+                $script:operations += 'list-prereleases'
+                [PSCustomObject]@{
+                    Content = '[{"id":11,"tag_name":"2026.12.11000-pre","prerelease":true}]'
+                    Headers = @{}
+                }
+            }
+            Mock Invoke-RestMethod {
+                if ($Method -eq 'Post' -and $Uri -eq 'https://api.github.com/repos/jakehildreth/Deck/releases') {
+                    $script:operations += 'create-draft'
+                    [PSCustomObject]@{
+                        id = 12
+                        upload_url = 'https://uploads.github.com/repos/jakehildreth/Deck/releases/12/assets{?name,label}'
+                    }
+                } elseif ($Method -eq 'Post' -and $Uri -like 'https://uploads.github.com/*') {
+                    $script:operations += 'upload-asset'
+                } elseif ($Method -eq 'Patch') {
+                    $script:operations += 'publish-release'
+                } elseif ($Method -eq 'Delete') {
+                    $script:operations += "delete:$Uri"
+                }
+            }
+        }
+
+        BeforeEach {
+            $script:operations = @()
+        }
+
+        It 'Should publish the replacement and asset before deleting prereleases' {
+            Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -GitHubSha 'abc123'
+
+            $script:operations | Should -Be @(
+                'create-draft',
+                'upload-asset',
+                'publish-release',
+                'list-prereleases',
+                'delete:https://api.github.com/repos/jakehildreth/Deck/releases/11',
+                'delete:https://api.github.com/repos/jakehildreth/Deck/git/refs/tags/2026.12.11000-pre'
+            )
+            Should -Invoke Invoke-RestMethod -ParameterFilter {
+                $Method -eq 'Post' -and
+                $Uri -eq 'https://api.github.com/repos/jakehildreth/Deck/releases' -and
+                ($Body | ConvertFrom-Json).draft -eq $true
+            } -Exactly 1 -Scope It
+            Should -Invoke Invoke-RestMethod -ParameterFilter {
+                $Method -eq 'Patch' -and
+                $Uri -eq 'https://api.github.com/repos/jakehildreth/Deck/releases/12' -and
+                ($Body | ConvertFrom-Json).draft -eq $false
+            } -Exactly 1 -Scope It
+        }
+    }
+
+    Context 'When uploading a true release asset fails' {
+        BeforeAll {
+            $artefactRoot = 'TestDrive:\root-upload-failure'
+            New-FakeArtefactRoot -Root $artefactRoot
+            Mock Compress-Archive {}
+            Mock Invoke-WebRequest {
+                [PSCustomObject]@{
+                    Content = '[{"id":11,"tag_name":"2026.12.11000-pre","prerelease":true}]'
+                    Headers = @{}
+                }
+            }
+            Mock Invoke-RestMethod {
+                if ($Method -eq 'Post' -and $Uri -eq 'https://api.github.com/repos/jakehildreth/Deck/releases') {
+                    [PSCustomObject]@{
+                        id = 12
+                        upload_url = 'https://uploads.github.com/repos/jakehildreth/Deck/releases/12/assets{?name,label}'
+                    }
+                } elseif ($Method -eq 'Post' -and $Uri -like 'https://uploads.github.com/*') {
+                    throw 'Asset upload failed'
+                }
+            }
+            Mock Write-Host {}
+        }
+
+        It 'Should keep old prereleases and leave the replacement unpublished' {
+            { Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -GitHubSha 'abc123' -ErrorAction Stop } |
+                Should -Throw '*Asset upload failed*'
+            Should -Invoke Invoke-RestMethod -ParameterFilter { $Method -eq 'Patch' } -Exactly 0 -Scope It
+            Should -Invoke Invoke-RestMethod -ParameterFilter { $Method -eq 'Delete' } -Exactly 0 -Scope It
+            Should -Invoke Invoke-WebRequest -Exactly 0 -Scope It
+        }
+    }
+
     Context 'When no token is provided' {
         BeforeAll {
             $artefactRoot = 'TestDrive:\root-no-token'

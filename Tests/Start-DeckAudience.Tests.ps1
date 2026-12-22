@@ -4,6 +4,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Start-DeckAudienceConnection.ps1"
     . "$PSScriptRoot/../Private/Complete-DeckAudienceConnection.ps1"
     . "$PSScriptRoot/../Private/Show-DeckAudienceSnapshot.ps1"
+    . "$PSScriptRoot/../Private/Show-DeckAudienceGoodbye.ps1"
     . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
     . "$PSScriptRoot/../Private/Test-DeckTerminalRenderingCapability.ps1"
     . "$PSScriptRoot/../Private/Test-DeckAudienceCapability.ps1"
@@ -71,6 +72,81 @@ Describe 'Audience CLI integration' {
         Should -Invoke Show-DeckAudienceSnapshot -Times 1 -Exactly -ParameterFilter { $Presentation -eq $script:testDeck -and $Snapshot -eq $script:testSnapshot }
         Should -Invoke ConvertFrom-DeckMarkdown -Times 0 -Exactly
         Should -Invoke Start-DeckProtocolRead -Times 3 -Exactly
+        Should -Invoke Write-Host -Times 0 -Exactly -ParameterFilter { $Object -eq 'Goodbye! ' }
+    }
+
+    It 'Shows the goodbye screen when the presenter disconnects' {
+        $stream = [System.IO.MemoryStream]::new()
+        $script:testConnection = [pscustomobject]@{ Stream = $stream; SessionId = 'session'; Endpoint = 'endpoint' }
+        $script:testDeck = [pscustomobject]@{ Slides = @([pscustomobject]@{ Content = '# Sanitized' }); SourcePath = '/tmp/deck.md' }
+        $script:testSnapshot = [pscustomobject]@{ slideIndex = 0; visibleBulletCounts = @(0) }
+        $script:messages = @(
+            [pscustomobject]@{ messageType = 'connectionAccepted'; revision = 0; payload = @{} },
+            [pscustomobject]@{ messageType = 'presentation'; revision = 0; payload = $script:testDeck },
+            [pscustomobject]@{ messageType = 'navigationSnapshot'; revision = 0; payload = $script:testSnapshot }
+        )
+        $script:readCalls = 0
+        Mock Start-DeckAudienceConnection { [pscustomobject]@{} }
+        Mock Complete-DeckAudienceConnection { $script:testConnection }
+        Mock Start-DeckProtocolRead { [pscustomobject]@{} }
+        Mock Complete-DeckProtocolRead {
+            $script:readCalls++
+            if ($script:readCalls -le 3) {
+                $script:messages[$script:readCalls - 1]
+            } else {
+                throw [System.IO.IOException]::new('Presenter disconnected')
+            }
+        }
+        Mock Show-DeckAudienceSnapshot { }
+        Mock Get-DeckAudienceAction { 'None' }
+        Mock Get-TerminalDimensions { @{ Width = 20; Height = 5 } }
+        Mock Write-DeckProtocolMessageAsync { [System.Threading.Tasks.Task]::CompletedTask }
+        Mock Write-Host { }
+
+        Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint'
+
+        Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter { $Object -eq 'Goodbye! ' }
+        Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter { $Object -eq '<3' -and $ForegroundColor -eq 'Magenta' }
+    }
+
+    It 'Reads the presenter handshake while the audience hello write is pending' {
+        $stream = [System.IO.MemoryStream]::new()
+        $helloWrite = [System.Threading.Tasks.TaskCompletionSource]::new()
+        $pending = [pscustomobject]@{
+            Stage = 'Hello'
+            Client = $stream
+            SessionId = 'session'
+            Endpoint = 'endpoint'
+            WriteTask = $helloWrite.Task
+        }
+        $script:testDeck = [pscustomobject]@{ Slides = @([pscustomobject]@{ Content = '# Sanitized' }); SourcePath = '/tmp/deck.md' }
+        $script:testSnapshot = [pscustomobject]@{ slideIndex = 0; visibleBulletCounts = @(0) }
+        $script:messages = @(
+            [pscustomobject]@{ messageType = 'connectionAccepted'; revision = 0; payload = @{} },
+            [pscustomobject]@{ messageType = 'presentation'; revision = 0; payload = $script:testDeck },
+            [pscustomobject]@{ messageType = 'navigationSnapshot'; revision = 0; payload = $script:testSnapshot }
+        )
+        $script:renderCount = 0
+        $script:ackSent = $false
+        $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+
+        Mock Start-DeckAudienceConnection { $pending }
+        Mock Start-DeckProtocolRead { [pscustomobject]@{} }
+        Mock Complete-DeckProtocolRead {
+            if ($script:messages.Count -eq 0) { return $null }
+            $script:messages[0]
+            $script:messages = @($script:messages | Select-Object -Skip 1)
+        }
+        Mock Show-DeckAudienceSnapshot { $script:renderCount++ }
+        Mock Get-DeckAudienceAction {
+            if ($script:ackSent -or $stopwatch.ElapsedMilliseconds -ge 2000) { 'Exit' } else { 'None' }
+        }
+        Mock Write-DeckProtocolMessageAsync { $script:ackSent = $true; [System.Threading.Tasks.Task]::CompletedTask }
+        Mock Write-Host { }
+
+        Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint'
+
+        $script:renderCount | Should -Be 1
     }
 
     It 'Retries an initial connection failure before accepting the audience' {
@@ -151,6 +227,7 @@ Describe 'Audience CLI integration' {
 
         { Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint' } |
             Should -Throw '*Malformed audience frame*'
+        Should -Invoke Write-Host -Times 0 -Exactly -ParameterFilter { $Object -eq 'Goodbye! ' }
     }
 
     It 'Returns an error outcome for a fatal audience render failure' {

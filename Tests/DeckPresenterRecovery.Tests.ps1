@@ -10,6 +10,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Get-DeckPeerIdentity.ps1"
     . "$PSScriptRoot/../Private/Test-DeckPeerIdentity.ps1"
     . "$PSScriptRoot/../Private/New-DeckPresenterListener.ps1"
+    . "$PSScriptRoot/../Private/Register-DeckDiscovery.ps1"
     . "$PSScriptRoot/../Private/New-DeckPresenterSession.ps1"
     . "$PSScriptRoot/../Private/Close-DeckPresenterSession.ps1"
     . "$PSScriptRoot/../Private/Start-DeckPresenterHandshake.ps1"
@@ -21,7 +22,7 @@ Describe 'Presenter recovery handshake' {
         $script:sessions = @()
         $script:clients = @()
         $script:listeners = @()
-        $script:temporaryRoot = if ($IsWindows) { $TestDrive } else { '/tmp' }
+        $script:temporaryRoot = $TestDrive
     }
 
     AfterEach {

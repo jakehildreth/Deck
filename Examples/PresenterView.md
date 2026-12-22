@@ -54,6 +54,6 @@ Use this pause to introduce the final section.
 
 - Speaker notes stay in the presenter terminal
 - The audience follows absolute slide and bullet state
-- Reconnect with the original printed command
+- Reconnect with Show-Deck -AudienceMode and the same code
 
 <!-- [NOTES] Finish the talk, then press q to close both processes. -->

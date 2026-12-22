@@ -58,6 +58,7 @@ function Start-DeckPresenterHandshake {
         $Listener = $Session.Listener
     }
     $read = Start-DeckProtocolRead -Stream $Listener -ExpectedMessageType 'audienceHello'
+    Write-Verbose 'Presenter handshake stage: Hello (waiting for audienceHello)'
     return [pscustomobject]@{
         Session = $Session
         Listener = $Listener

@@ -54,21 +54,41 @@ Describe 'Show-PresenterScreen' {
             IsBlank = $false
         }
 
-        $metrics = Show-PresenterScreen -Slide $slide -Settings $settings -CurrentSlide 1 -TotalSlides 3 -AudienceStatus Synced -Width 77 -Height 17
+        $metrics = Show-PresenterScreen -Slide $slide -Settings $settings -CurrentSlide 1 -TotalSlides 3 -AudienceStatus Synced -PairingCode '0042' -DeckName 'UAT-MustFix.md' -Width 77 -Height 17
         $output = & $script:render $script:rendered 77 17
+        $lines = $output.TrimEnd() -split '\r?\n'
 
-        ($output.TrimEnd() -split '\r?\n').Count | Should -Be 17
+        $lines.Count | Should -Be 16
+        $lines[0] | Should -Match 'Release checklist'
+        $lines[0] | Should -Match 'NOTES'
         $output | Should -Match '╭'
         $output | Should -Match 'Release checklist'
-        $output | Should -Match 'Slide 1/3 \| Audience synced'
-        $output | Should -Match 'SLIDE CONTENT'
-        $output | Should -Match 'SPEAKER NOTES'
+        $output | Should -Match 'UAT-MustFix\.md \| Slide 1/3 \| Audience synced \| Session Code 0042'
+        $output | Should -Not -Match 'SLIDE CONTENT|SPEAKER NOTES'
+        $output | Should -Match ' NOTES'
         $output | Should -Match 'Ship it\.'
         $output | Should -Match 'Remember this\.'
         $output | Should -Match '│'
+        $output | Should -Match '│\s{2,}UAT-MustFix\.md \| Slide 1/3 \| Audience synced \| Session Code 0042'
+        ([Array]::FindIndex($lines, [Predicate[string]]{ param($line) $line -match 'Slide 1/3' })) |
+            Should -BeGreaterThan ([Array]::FindIndex($lines, [Predicate[string]]{ param($line) $line -match 'Ship it\.' }))
         $metrics.ContentWidth | Should -Be 36
         $metrics.ContentHeight | Should -Be 12
         $metrics.IsBelowMinimum | Should -BeFalse
+    }
+
+    It 'Keeps the connection code visible while the audience is disconnected' {
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = '# Disconnected'
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -AudienceStatus Disconnected -PairingCode '0042' -DeckName 'UAT-MustFix.md' -Width 77 -Height 17
+        $output = & $script:render $script:rendered 77 17
+
+        $output | Should -Match 'UAT-MustFix\.md \| Slide 1/1 \| Audience disconnected \| Session Code 0042'
     }
 
     It 'Reads host dimensions through Get-TerminalDimensions' {
@@ -220,6 +240,36 @@ Get-Process
         $output | Should -Not -Match '\|\|\|'
     }
 
+    It 'Keeps a fenced column delimiter inside its code block' {
+        Mock Test-TextMate { $false }
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = (@('# Code literal', '', '```text', '|||', '```') -join "`n")
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 100 -Height 20
+        $output = & $script:render $script:rendered 100 20
+
+        $output | Should -Match '\[text\]'
+        $output | Should -Match '\|\|\|'
+    }
+
+    It 'Keeps an inline column delimiter in the text' {
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = '# Inline delimiter' + "`n`n" + 'Use `|||` literally'
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 100 -Height 20
+        $output = & $script:render $script:rendered 100 20
+
+        $output | Should -Match 'Use \|\|\| literally'
+    }
+
     It 'Routes image bullets through reveal upcoming and fade state' {
         $settings.fadeBullets = $true
         $slide = [PSCustomObject]@{
@@ -296,6 +346,40 @@ Get-Process
         $output | Should -Match 'bold'
         $output | Should -Match 'Get-Process'
         Should -Invoke Test-TextMate -Times 1 -Exactly -ParameterFilter { $Language -eq 'powershell' }
+    }
+
+    It 'Converts TextMate documents through ToSpectre before rendering' {
+        Mock Test-TextMate { $true }
+        $script:fakeRenderable = [Spectre.Console.Text]::new('Get-Process')
+        $script:convertedToSpectre = $false
+        $document = [PSCustomObject]@{ Text = 'Get-Process' }
+        $document | Add-Member -MemberType ScriptMethod -Name ToSpectre -Value {
+            $script:convertedToSpectre = $true
+            $script:fakeRenderable
+        }
+        function Format-TextMate {
+            param(
+                [Parameter(ValueFromPipeline = $true)][object]$InputObject,
+                [string]$Language
+            )
+            process { $document }
+        }
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = "# TextMate API`n`n``````powershell`nGet-Process`n``````"
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        try {
+            $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 100 -Height 20
+        } finally {
+            Remove-Item Function:Format-TextMate -ErrorAction SilentlyContinue
+        }
+        $output = & $script:render $script:rendered 100 20
+
+        $script:convertedToSpectre | Should -BeTrue
+        $output | Should -Match 'Get-Process'
     }
 
     It 'Keeps image syntax inside inline code spans as code' {
@@ -494,13 +578,13 @@ Get-Process
         $plainBelowOutput | Should -Match 'Current: 76x16'
         $plainBelowOutput | Should -Match 'Required: 77x17'
         $plainBelowOutput | Should -Match 'Resize to\s+restore the presenter display'
-        $plainBelowOutput | Should -Not -Match 'SLIDE CONTENT'
+        $plainBelowOutput | Should -Not -Match 'NOTES'
         $plainBelowOutput | Should -Not -Match '\| Size\s'
         $belowMetrics.IsBelowMinimum | Should -BeTrue
         $belowMetrics.EffectiveNotesOffset | Should -Be 5
         $recoveredMetrics.IsBelowMinimum | Should -BeFalse
         $recoveredMetrics.EffectiveNotesOffset | Should -Be 5
-        $plainRecoveredOutput | Should -Match 'SLIDE CONTENT'
+        $plainRecoveredOutput | Should -Match 'NOTES'
     }
 }
 

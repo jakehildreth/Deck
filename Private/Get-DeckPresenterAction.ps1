@@ -22,7 +22,7 @@ function Get-DeckPresenterAction {
     [OutputType([string])]
     param()
 
-    if (-not $Host.UI.RawUI.KeyAvailable) {
+    if (-not [Console]::KeyAvailable) {
         return 'None'
     }
     $key = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')

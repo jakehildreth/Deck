@@ -38,13 +38,15 @@ Show-Deck -Path ./Examples/PresenterView.md -PresenterMode
 
 `-Strict` and `-StartSlide` retain their ordinary meanings. Source acquisition, parsing, start-slide validation, terminal validation, and optional strict validation finish before Deck creates an endpoint.
 
-Deck prints an exact audience command. Run that command unchanged in a second terminal:
+Deck displays a four-digit local connection code. In a second terminal, run:
 
 ```powershell
-Show-Deck -AudienceMode -SessionId 'abc123' -Endpoint '/tmp/deck-abc123/p.sock'
+Show-Deck -AudienceMode
 ```
 
-The session ID and endpoint are opaque values generated for that presenter. Do not derive, reuse, or replace them. A presenter restart creates a new session and endpoint.
+When prompted, enter the four digits shown by the presenter, including any leading zeros. The code is a local connection code, not authentication. A presenter restart creates a new session and code.
+
+The presenter header shows `Code <dddd>` throughout the session, including while the audience is disconnected. Presenter help and End of Deck also show the code. Explicit `-SessionId` and `-Endpoint` parameters remain supported for compatibility.
 
 Both processes must run as the same OS user. On Windows, their elevation must also match. Matching non-elevated processes do not require elevation. Mixed-elevation and different-user connections are rejected before deck content is sent.
 
@@ -72,7 +74,7 @@ The audience is read-only except for local exit. Closing the audience does not s
 
 ## Reconnect and recover
 
-If the audience disconnects, keep presenting and rerun the same printed audience command while the presenter remains active. The replacement audience receives the sanitized deck and the current absolute slide and bullet state.
+If the audience disconnects, keep presenting. In the audience terminal, run `Show-Deck -AudienceMode` again and enter the same code while the presenter remains active. The replacement audience receives the sanitized deck and the current absolute slide and bullet state.
 
 The audience retries an initial connection for up to 10 seconds. Session or protocol rejection is not retried. A second simultaneous audience is rejected without disrupting the active audience.
 
@@ -90,7 +92,7 @@ Audience dimensions are independent. The presenter minimum is not imposed on the
 
 ## Cleanup and temporary sources
 
-Normal presenter exit disposes the listener and audience connection. The audience detects the disconnect and exits. Deck removes only the presenter-owned Unix socket, its per-session directory when empty, and presenter-owned temporary sources. The audience never deletes presenter endpoints or sources.
+Normal presenter exit disposes the listener and audience connection. The audience detects the disconnect, shows `Goodbye! <3`, and exits. Deck removes only the presenter-owned Unix socket, discovery data, its per-session directory when empty, and presenter-owned temporary sources. The audience never deletes presenter endpoints, discovery data, or sources.
 
 Local and web assets remain available through audience reconnects. Presenter-owned URL sources are removed at final presenter cleanup. Cleanup failures warn without replacing the primary outcome.
 

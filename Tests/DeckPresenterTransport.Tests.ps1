@@ -7,6 +7,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Get-DeckPeerIdentity.ps1"
     . "$PSScriptRoot/../Private/Test-DeckPeerIdentity.ps1"
     . "$PSScriptRoot/../Private/New-DeckPresenterListener.ps1"
+    . "$PSScriptRoot/../Private/Register-DeckDiscovery.ps1"
     . "$PSScriptRoot/../Private/New-DeckPresenterSession.ps1"
     . "$PSScriptRoot/../Private/Connect-DeckAudience.ps1"
     . "$PSScriptRoot/../Private/Receive-DeckAudience.ps1"
@@ -18,7 +19,7 @@ Describe 'Deck presenter transport' {
     BeforeEach {
         $script:sessions = @()
         $script:connections = @()
-        $script:temporaryRoot = if ($IsWindows) { $TestDrive } else { '/tmp' }
+        $script:temporaryRoot = $TestDrive
     }
 
     AfterEach {

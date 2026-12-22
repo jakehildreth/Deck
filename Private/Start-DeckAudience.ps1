@@ -73,6 +73,7 @@ function Start-DeckAudience {
         }
         $pendingConnection = $null
         Write-Verbose 'Audience connection established'
+        Write-Verbose "Audience hello write status: $($connection.HelloWriteTask.Status)"
         Write-Host "`e[?25l" -NoNewline
 
         $stage = 'Accepted'
@@ -86,12 +87,17 @@ function Start-DeckAudience {
                 return
             }
             try {
+                if ($null -ne $connection.HelloWriteTask -and $connection.HelloWriteTask.IsCompleted) {
+                    $connection.HelloWriteTask.GetAwaiter().GetResult()
+                    $connection.HelloWriteTask = $null
+                    Write-Verbose 'Audience hello write completed'
+                }
                 $message = Complete-DeckProtocolRead -Read $read
             } catch {
                 if ($_.FullyQualifiedErrorId -match '^DeckProtocol' -or $_.Exception -is [System.IO.InvalidDataException]) {
                     $PSCmdlet.ThrowTerminatingError($_)
                 }
-                Write-Host 'The presenter disconnected. Audience view closed.'
+                Show-DeckAudienceGoodbye
                 return
             }
             if ($null -eq $message) {
@@ -110,6 +116,7 @@ function Start-DeckAudience {
                         )
                         $PSCmdlet.ThrowTerminatingError($errorRecord)
                     }
+                    Write-Verbose 'Audience handshake received connectionAccepted'
                     $stage = 'Presentation'
                     $read = Start-DeckProtocolRead -Stream $connection.Stream -SessionId $SessionId -ExpectedMessageType 'presentation'
                 }
@@ -124,6 +131,7 @@ function Start-DeckAudience {
                         )
                         $PSCmdlet.ThrowTerminatingError($errorRecord)
                     }
+                    Write-Verbose "Audience handshake received presentation ($($presentation.slides.Count) slides)"
                     $stage = 'Snapshot'
                     $read = Start-DeckProtocolRead -Stream $connection.Stream -SessionId $SessionId -ExpectedMessageType 'navigationSnapshot'
                 }
@@ -141,7 +149,9 @@ function Start-DeckAudience {
                         )
                         $PSCmdlet.ThrowTerminatingError($errorRecord)
                     }
+                    Write-Verbose "Audience handshake received navigationSnapshot (revision $revision)"
                     $stage = 'Ready'
+                    Write-Verbose 'Audience handshake complete'
                 }
             }
         }
@@ -184,7 +194,7 @@ function Start-DeckAudience {
             if ($initialReportError.FullyQualifiedErrorId -match '^DeckProtocol') {
                 $PSCmdlet.ThrowTerminatingError($initialReportError)
             }
-            Write-Host 'The presenter disconnected. Audience view closed.'
+            Show-DeckAudienceGoodbye
             return
         }
 
@@ -204,7 +214,7 @@ function Start-DeckAudience {
                     if ($_.FullyQualifiedErrorId -match '^DeckProtocol' -or $_.Exception -is [System.IO.InvalidDataException]) {
                         $PSCmdlet.ThrowTerminatingError($_)
                     }
-                    Write-Host 'The presenter disconnected. Audience view closed.'
+                    Show-DeckAudienceGoodbye
                     return
                 }
                 if ($null -eq $message) {
@@ -247,7 +257,7 @@ function Start-DeckAudience {
                             if ($resizeReportError.FullyQualifiedErrorId -match '^DeckProtocol') {
                                 $PSCmdlet.ThrowTerminatingError($resizeReportError)
                             }
-                            Write-Host 'The presenter disconnected. Audience view closed.'
+                            Show-DeckAudienceGoodbye
                             return
                         }
                     }
@@ -295,7 +305,7 @@ function Start-DeckAudience {
                     if ($reportError.FullyQualifiedErrorId -match '^DeckProtocol') {
                         $PSCmdlet.ThrowTerminatingError($reportError)
                     }
-                    Write-Host 'The presenter disconnected. Audience view closed.'
+                    Show-DeckAudienceGoodbye
                     return
                 }
                 continue
@@ -305,7 +315,10 @@ function Start-DeckAudience {
                 $task = Write-DeckProtocolMessageAsync -Stream $connection.Stream -MessageType 'renderComplete' -SessionId $SessionId -Revision $message.revision -Payload @{}
                 $null = $task.GetAwaiter().GetResult()
             } catch {
-                Write-Host 'The presenter disconnected. Audience view closed.'
+                if ($_.FullyQualifiedErrorId -match '^DeckProtocol') {
+                    $PSCmdlet.ThrowTerminatingError($_)
+                }
+                Show-DeckAudienceGoodbye
                 return
             }
         }

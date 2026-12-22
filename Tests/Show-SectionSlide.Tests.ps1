@@ -123,4 +123,26 @@ Describe 'Show-SectionSlide' {
             { Show-SectionSlide -Slide $slide -Settings $settings } | Should -Not -Throw
         }
     }
+
+    Context 'First-slide help' {
+        BeforeEach {
+            $script:renderedPanel = $null
+            Mock Out-SpectreHost { param($Data) $script:renderedPanel = $Data }
+            $slide = [PSCustomObject]@{ Number = 1; Content = '## Section' }
+            $settings = @{ foreground = 'white'; pagination = $true; paginationStyle = 'minimal' }
+        }
+
+        It 'Shows the help hint on the first slide' {
+            Show-SectionSlide -Slide $slide -Settings $settings -IsFirstSlide
+
+            $script:renderedPanel.Header.Text | Should -Be '[grey39]press ? for help[/]'
+        }
+
+        It 'Keeps pagination instead of help on later slides' {
+            Show-SectionSlide -Slide $slide -Settings $settings -CurrentSlide 2 -TotalSlides 2
+
+            $script:renderedPanel.Header.Text | Should -Not -BeNullOrEmpty
+            $script:renderedPanel.Header.Text | Should -Not -Match 'press \? for help'
+        }
+    }
 }

@@ -31,10 +31,11 @@ Describe 'Show-Deck presenter parameter sets' {
         $set.Parameters.Name | Should -Not -Contain 'AudienceMode'
     }
 
-    It 'Requires opaque audience connection data and rejects ordinary options' {
+    It 'Allows audience discovery while retaining optional explicit connection data' {
         $set = $script:command.ParameterSets.Where({ $_.Name -eq 'Audience' })
-        foreach ($name in 'AudienceMode', 'SessionId', 'Endpoint') {
-            $set.Parameters.Where({ $_.Name -eq $name }).IsMandatory | Should -BeTrue
+        $set.Parameters.Where({ $_.Name -eq 'AudienceMode' }).IsMandatory | Should -BeTrue
+        foreach ($name in 'SessionId', 'Endpoint') {
+            $set.Parameters.Where({ $_.Name -eq $name }).IsMandatory | Should -BeFalse
         }
         $set.Parameters.Name | Should -Not -Contain 'Strict'
         $set.Parameters.Name | Should -Not -Contain 'StartSlide'

@@ -3,6 +3,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Get-TerminalSyncSupport.ps1"
     . "$PSScriptRoot/../Private/Show-TitleSlide.ps1"
     . "$PSScriptRoot/../Private/Show-ContentSlide.ps1"
+    . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegments.ps1"
     . "$PSScriptRoot/../Private/Show-DeckSlide.ps1"
     . "$PSScriptRoot/../Private/Show-DeckAudienceSnapshot.ps1"
 }

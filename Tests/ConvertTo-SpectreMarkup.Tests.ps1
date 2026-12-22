@@ -1,6 +1,7 @@
 BeforeAll {
     # Load Spectre.Console assembly (the function uses [Spectre.Console.Markup]::Escape)
     Import-Module TextMate -ErrorAction Stop
+    Import-Module PwshSpectreConsole -ErrorAction Stop
 
     # Dot-source the private function for testing
     . "$PSScriptRoot/../Private/ConvertTo-SpectreMarkup.ps1"
@@ -194,6 +195,26 @@ Describe 'ConvertTo-SpectreMarkup' {
         It 'Applies inline code after bullet replacement' {
             $result = ConvertTo-SpectreMarkup -Text '- use `Get-Process` here'
             $result | Should -Be '• use [grey on grey15]Get-Process[/] here'
+        }
+    }
+
+    Context 'Literal square brackets' {
+        It 'Escapes literal brackets in <Text>' -ForEach @(
+            @{ Text = 'Array $x[0]' }
+            @{ Text = 'Use [draft] status' }
+            @{ Text = 'PowerShell [CmdletBinding()]' }
+            @{ Text = 'Use [/] status' }
+        ) {
+            $result = ConvertTo-SpectreMarkup -Text $Text
+
+            { [Spectre.Console.Markup]::new($result) } | Should -Not -Throw
+        }
+
+        It 'Preserves generated Markdown and existing Spectre markup' {
+            $result = ConvertTo-SpectreMarkup -Text '**Bold** [link](https://example.com) and [red]red[/]'
+
+            $result | Should -Be '[bold]Bold[/] [link=https://example.com]link[/] and [red]red[/]'
+            { [Spectre.Console.Markup]::new($result) } | Should -Not -Throw
         }
     }
 

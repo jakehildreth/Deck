@@ -8,7 +8,8 @@ function Invoke-DeckGitHubRelease {
     creates a GitHub release via the REST API, and uploads the zip.
 
     On true releases (no -Prerelease), all existing prereleases and their git tags are
-    deleted first, per docs/adr/0001-github-releases.md.
+    deleted after the replacement release and asset have been published, per
+    docs/adr/0001-github-releases.md.
 
     .PARAMETER ArtefactRoot
     Full path to the unpacked module artefact directory (contains Deck.psd1).
@@ -123,14 +124,6 @@ function Invoke-DeckGitHubRelease {
         return
     }
 
-    # True release: delete accumulated prereleases and their tags (ADR 0001).
-    if (-not $Prerelease) {
-        $prereleaseReleases = @(Get-DeckPrereleaseReleases -Uri $releasesUri -Headers $headers)
-        foreach ($existing in $prereleaseReleases) {
-            Remove-DeckRelease -Release $existing -Owner $GitHubOwner -Repository $GitHubRepository -Headers $headers
-        }
-    }
-
     if (Test-Path $zipPath) {
         Remove-Item -Path $zipPath -Force
     }
@@ -149,7 +142,7 @@ function Invoke-DeckGitHubRelease {
         target_commitish       = $GitHubSha
         name                   = $releaseName
         body                   = "Deck release $releaseTag"
-        draft                  = $false
+        draft                  = $true
         prerelease             = [bool]$Prerelease
         generate_release_notes = $true
     } | ConvertTo-Json
@@ -163,9 +156,23 @@ function Invoke-DeckGitHubRelease {
         Write-Host "   [>] Uploading $zipName to GitHub release" -ForegroundColor Yellow
         Invoke-RestMethod -Uri $uploadUri -Method Post -Headers $headers -InFile $zipPath -ContentType 'application/zip' | Out-Null
         Write-Host "   [+] Uploaded $zipName to GitHub release" -ForegroundColor Green
+
+        $publishData = @{ draft = $false } | ConvertTo-Json
+        Invoke-RestMethod -Uri "$releasesUri/$($release.id)" -Method Patch -Headers $headers -Body $publishData -ContentType 'application/json' | Out-Null
+        Write-Host "   [+] GitHub release published" -ForegroundColor Green
     } catch {
         Write-Host "   [x] GitHub release failed: $_" -ForegroundColor Red
         $PSCmdlet.WriteError($_)
+        return
+    }
+
+    # True release: delete accumulated prereleases and their tags only after
+    # the replacement release and asset are available (ADR 0001).
+    if (-not $Prerelease) {
+        $prereleaseReleases = @(Get-DeckPrereleaseReleases -Uri $releasesUri -Headers $headers)
+        foreach ($existing in $prereleaseReleases) {
+            Remove-DeckRelease -Release $existing -Owner $GitHubOwner -Repository $GitHubRepository -Headers $headers
+        }
     }
 }
 

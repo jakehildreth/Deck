@@ -35,9 +35,13 @@ function New-DeckPresenterSession {
         $directory = $null
         $ownsDirectory = $false
         $ownsEndpoint = $false
+        $ownsDiscovery = $false
         $listener = $null
         $directoryCreationStarted = $false
         $listenerCreationStarted = $false
+        $discoveryRegistrationStarted = $false
+        $pairingCode = (Get-Random -Minimum 0 -Maximum 10000).ToString('D4')
+        $discoveryPath = Join-Path -Path $TemporaryRoot -ChildPath "deck-$pairingCode.json"
         try {
             if ($IsWindows) {
                 $endpoint = "deck-$endpointToken"
@@ -67,15 +71,27 @@ function New-DeckPresenterSession {
                 Listener = $null
                 OwnsDirectory = $ownsDirectory
                 OwnsEndpoint = $ownsEndpoint
+                OwnsDiscovery = $false
+                PairingCode = $pairingCode
+                DiscoveryPath = $discoveryPath
                 IsClosed = $false
             }
             $listenerCreationStarted = $true
             $listener = New-DeckPresenterListener -Session $session
             $session.Listener = $listener
+            $discoveryRegistrationStarted = $true
+            Register-DeckDiscovery -TemporaryRoot $TemporaryRoot -PairingCode $pairingCode -SessionId $sessionId -Endpoint $endpoint | Out-Null
+            $ownsDiscovery = $true
+            $session.OwnsDiscovery = $true
             return $session
         } catch {
             $primaryError = $_
             $isCollision = $false
+            $isDiscoveryCollision = $discoveryRegistrationStarted -and
+                $primaryError.FullyQualifiedErrorId -eq 'DeckDiscoveryCodeCollision,Register-DeckDiscovery'
+            if ($isDiscoveryCollision) {
+                $isCollision = $true
+            }
             if ($directoryCreationStarted -and -not $ownsDirectory -and
                 $primaryError.FullyQualifiedErrorId -eq 'DirectoryExist,Microsoft.PowerShell.Commands.NewItemCommand' -and
                 $primaryError.CategoryInfo.Category -eq [System.Management.Automation.ErrorCategory]::ResourceExists) {
@@ -109,7 +125,7 @@ function New-DeckPresenterSession {
                 }
             }
 
-            if ($isCollision) {
+            if ($isCollision -and -not $isDiscoveryCollision) {
                 $ownsDirectory = $false
                 $ownsEndpoint = $false
             }
@@ -119,6 +135,15 @@ function New-DeckPresenterSession {
                     $listener.Dispose()
                 } catch {
                     Write-Warning -Message "Failed to dispose a partial Deck presenter listener: $_" -WarningAction Continue
+                }
+            }
+            if ($ownsDiscovery -and $discoveryPath) {
+                try {
+                    if ([System.IO.File]::Exists($discoveryPath)) {
+                        [System.IO.File]::Delete($discoveryPath)
+                    }
+                } catch {
+                    Write-Warning -Message "Failed to remove partial Deck discovery ${discoveryPath}: $_" -WarningAction Continue
                 }
             }
             if ($ownsEndpoint -and $endpoint) {

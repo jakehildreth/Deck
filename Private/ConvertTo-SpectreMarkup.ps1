@@ -204,6 +204,44 @@ function ConvertTo-SpectreMarkup {
             $result = $result.Replace($placeholder, $codeBlocks[$placeholder])
         }
 
+        # Preserve valid Spectre tags and existing escapes, then escape every
+        # remaining bracket so literal text cannot be parsed as markup.
+        $script:markupTokens = [ordered]@{}
+        $script:markupTokenIndex = 0
+        $script:markupDepth = 0
+        $result = [regex]::Replace($result, '\x1b\[[0-9;?]*[ -/]*[@-~]|\[\[[^\[\]\r\n]*\]\]|(?<!\[)\[[^\[\]\r\n]*\](?!\])', {
+            param($match)
+            $token = $match.Value
+            $isValid = $token.StartsWith('[[') -or $token.StartsWith(([string][char]27 + '['), [System.StringComparison]::Ordinal)
+            if ($token -eq '[/]') {
+                $isValid = $script:markupDepth -gt 0
+                if ($isValid) {
+                    $script:markupDepth--
+                }
+            } elseif (-not $isValid) {
+                try {
+                    $null = [Spectre.Console.Markup]::new("${token}text[/]")
+                    $isValid = $result.IndexOf('[/]', $match.Index + $match.Length) -ge 0
+                    if ($isValid) {
+                        $script:markupDepth++
+                    }
+                } catch {
+                    $isValid = $false
+                }
+            }
+            if (-not $isValid) {
+                return $token
+            }
+            $placeholder = [string][char]31 + "MARKUP${markupTokenIndex}" + [char]31
+            $markupTokens[$placeholder] = $token
+            $script:markupTokenIndex++
+            return $placeholder
+        })
+        $result = [Spectre.Console.Markup]::Escape($result)
+        foreach ($placeholder in $markupTokens.Keys) {
+            $result = $result.Replace($placeholder, $markupTokens[$placeholder])
+        }
+
         return $result
     }
 }

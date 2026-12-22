@@ -341,6 +341,32 @@ Content here
             $result.Slides[0].Overrides.autoAdvance | Should -BeOfType [int]
         }
 
+        It 'Should preserve an autoAdvance comment inside fenced code without applying it' {
+            $testFile = Join-Path $script:autoAdvanceDir 'auto-advance-fenced-code.md'
+            $content = @'
+```markdown
+<!-- autoAdvance: 100 -->
+```
+'@
+            Set-Content -Path $testFile -Value $content
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile -WarningAction SilentlyContinue
+
+            $result.Slides[0].Overrides.ContainsKey('autoAdvance') | Should -Be $false
+            $result.Slides[0].Content | Should -Be $content.Trim()
+        }
+
+        It 'Should preserve an autoAdvance comment inside inline code without applying it' {
+            $testFile = Join-Path $script:autoAdvanceDir 'auto-advance-inline-code.md'
+            $content = '`<!-- autoAdvance: 100 -->`'
+            Set-Content -Path $testFile -Value $content
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile -WarningAction SilentlyContinue
+
+            $result.Slides[0].Overrides.ContainsKey('autoAdvance') | Should -Be $false
+            $result.Slides[0].Content | Should -Be $content
+        }
+
         It 'Should allow per-slide override of 0 to disable global timer' {
             # Arrange
             $testFile = Join-Path $script:autoAdvanceDir 'auto-advance-disable.md'
@@ -438,6 +464,20 @@ Content here
     }
 
     Context 'When parsing speaker notes' {
+        It 'Should reject an unclosed notes block instead of exposing it as slide content' {
+            $testFile = Join-Path $script:testDir 'speaker-notes-unclosed.md'
+            $content = @'
+# Test Slide
+
+Visible content.
+<!-- [NOTES] Presenter-only note without a closing delimiter.
+'@
+            Set-Content -Path $testFile -Value $content
+
+            { ConvertFrom-DeckMarkdown -Path $testFile } |
+                Should -Throw '*Unclosed speaker notes block*'
+        }
+
         It 'Should extract case-insensitive multiline notes with flexible delimiter whitespace' {
             $testFile = Join-Path $script:testDir 'speaker-notes-multiline.md'
             $content = @'

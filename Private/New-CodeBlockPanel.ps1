@@ -82,6 +82,10 @@ function New-CodeBlockPanel {
                 $formatParams['Alternate'] = $true
             }
             $codeRenderable = $Content | Format-TextMate @formatParams
+            # TextMate 0.4+ returns a document; older versions return the renderable directly.
+            if ($codeRenderable.PSObject.Methods['ToSpectre']) {
+                $codeRenderable = $codeRenderable.ToSpectre()
+            }
         } else {
             Write-Verbose "Falling back to plain text for code block (language: $Language)"
             $escapedContent = [Spectre.Console.Markup]::Escape($Content)

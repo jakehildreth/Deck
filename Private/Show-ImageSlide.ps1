@@ -35,6 +35,9 @@ function Show-ImageSlide {
         - h3: Font for ### headings in left panel
         - h3Color: Optional color for ### headings
 
+    .PARAMETER IsFirstSlide
+        Shows the first-slide help hint.
+
     .PARAMETER VisibleBullets
         The number of progressive bullets (*) to reveal in the left panel content.
         Default is [int]::MaxValue (all bullets shown).
@@ -124,6 +127,9 @@ Key benefits of our solution.
         [Parameter(Mandatory = $true)]
         [hashtable]$Settings,
 
+        [Parameter()]
+        [switch]$IsFirstSlide,
+
         [Parameter(Mandatory = $false)]
         [int]$VisibleBullets = [int]::MaxValue,
 
@@ -145,19 +151,19 @@ Key benefits of our solution.
             $windowWidth = $dimensions.Width
             $windowHeight = $dimensions.Height
 
-            # Parse content to separate text from image
-            $imagePattern = '!\[([^\]]*)\]\(([^)]+)\)'
-            $imageMatch = [regex]::Match($Slide.Content, $imagePattern)
+            # Parse content to separate text from the first real image.
+            $contentSegments = @(ConvertTo-CodeBlockSegments -Content $Slide.Content -IncludeImages)
+            $imageSegment = $contentSegments | Where-Object Type -eq 'Image' | Select-Object -First 1
             
-            if (-not $imageMatch.Success) {
+            if (-not $imageSegment) {
                 throw "Image slide requires an image using ![alt](path) syntax"
             }
 
-            $imagePath = $imageMatch.Groups[2].Value
-            $imageAltText = $imageMatch.Groups[1].Value
+            $imagePath = $imageSegment.Path
+            $imageAltText = $imageSegment.AltText
 
             # Extract text content (everything except the image)
-            $textContent = $Slide.Content.Remove($imageMatch.Index, $imageMatch.Length).Trim()
+            $textContent = $Slide.Content.Remove($imageSegment.Index, $imageSegment.Length).Trim()
 
             # Determine if text has a header
             $hasHeader = $false
@@ -234,67 +240,7 @@ Key benefits of our solution.
 
             # Process body content with code blocks and bullet filtering
             if ($bodyContent) {
-                # Parse code blocks and tables first
-                $codeBlockPattern = '(?s)```(\w+)?\r?\n(.*?)\r?\n```'
-                $tablePattern = '(?m)^(\|.+\|)\r?\n(\|[\s:|\-]+\|)\r?\n((?:\|.+\|\r?\n?)+)'
-                $segments = [System.Collections.Generic.List[object]]::new()
-                $lastIndex = 0
-                
-                # Collect all matches (code blocks and tables) and sort by position
-                $allMatches = [System.Collections.Generic.List[object]]::new()
-                
-                foreach ($match in [regex]::Matches($bodyContent, $codeBlockPattern)) {
-                    $allMatches.Add(@{
-                        Type     = 'Code'
-                        Match    = $match
-                        Index    = $match.Index
-                        Length   = $match.Length
-                        Language = $match.Groups[1].Value
-                        Content  = $match.Groups[2].Value.Trim()
-                    })
-                }
-                
-                foreach ($match in [regex]::Matches($bodyContent, $tablePattern)) {
-                    $allMatches.Add(@{
-                        Type     = 'Table'
-                        Match    = $match
-                        Index    = $match.Index
-                        Length   = $match.Length
-                        RawTable = $match.Value
-                    })
-                }
-                
-                $allMatches = $allMatches | Sort-Object -Property Index
-                
-                foreach ($item in $allMatches) {
-                    if ($item.Index -gt $lastIndex) {
-                        $textBefore = $bodyContent.Substring($lastIndex, $item.Index - $lastIndex).Trim()
-                        if ($textBefore) {
-                            $segments.Add(@{ Type = 'Text'; Content = $textBefore })
-                        }
-                    }
-                    
-                    if ($item.Type -eq 'Code') {
-                        $segments.Add(@{ Type = 'Code'; Language = $item.Language; Content = $item.Content })
-                    } else {
-                        $segments.Add(@{ Type = 'Table'; RawTable = $item.RawTable })
-                    }
-                    
-                    $lastIndex = $item.Index + $item.Length
-                }
-                
-                # Add remaining text after last item
-                if ($lastIndex -lt $bodyContent.Length) {
-                    $textAfter = $bodyContent.Substring($lastIndex).Trim()
-                    if ($textAfter) {
-                        $segments.Add(@{ Type = 'Text'; Content = $textAfter })
-                    }
-                }
-                
-                # If no code blocks or tables found, treat entire content as text
-                if ($segments.Count -eq 0) {
-                    $segments.Add(@{ Type = 'Text'; Content = $bodyContent })
-                }
+                $segments = @(ConvertTo-CodeBlockSegments -Content $bodyContent)
                 
                 # Filter bullets ONLY in text segments
                 $progressiveBulletCount = 0
@@ -545,24 +491,28 @@ Key benefits of our solution.
             
             $grid.AddRow($leftPanel, $rightPanel) | Out-Null
 
-            # Wrap grid in a panel if pagination is enabled, otherwise render directly
-            if ($Settings.pagination -eq $true) {
+            # Wrap grid in a panel if help or pagination is enabled, otherwise render directly
+            if ($IsFirstSlide -or $Settings.pagination -eq $true) {
                 $outerPanel = [Spectre.Console.Panel]::new($grid)
                 $outerPanel.Expand = $true
                 $outerPanel.Padding = [Spectre.Console.Padding]::new(0, 0, 0, 0)
                 $outerPanel.Border = [Spectre.Console.BoxBorder]::None
                 
-                $paginationParams = @{
-                    CurrentSlide = $CurrentSlide
-                    TotalSlides = $TotalSlides
-                    Style = $Settings.paginationStyle
+                if ($IsFirstSlide) {
+                    $outerPanel.Header = [Spectre.Console.PanelHeader]::new("[grey39]press ? for help[/]")
+                } elseif ($Settings.pagination -eq $true) {
+                    $paginationParams = @{
+                        CurrentSlide = $CurrentSlide
+                        TotalSlides = $TotalSlides
+                        Style = $Settings.paginationStyle
+                    }
+                    if ($borderInfo.Color) {
+                        $paginationParams['Color'] = $borderInfo.Color
+                    }
+                    $paginationText = Get-PaginationText @paginationParams
+                    $outerPanel.Header = [Spectre.Console.PanelHeader]::new($paginationText)
+                    $outerPanel.Header.Justification = [Spectre.Console.Justify]::Right
                 }
-                if ($borderInfo.Color) {
-                    $paginationParams['Color'] = $borderInfo.Color
-                }
-                $paginationText = Get-PaginationText @paginationParams
-                $outerPanel.Header = [Spectre.Console.PanelHeader]::new($paginationText)
-                $outerPanel.Header.Justification = [Spectre.Console.Justify]::Right
                 
                 Out-SpectreHost $outerPanel
             } else {

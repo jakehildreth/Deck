@@ -62,6 +62,29 @@ Right content
         }
     }
 
+    Context 'Code-literal column delimiters' {
+        It 'Does not split <Name>' -ForEach @(
+            @{ Name = 'an inline delimiter'; Content = 'Use `|||` literally' }
+            @{ Name = 'a fenced delimiter'; Content = (@('```text', '|||', '```') -join "`n") }
+        ) {
+            $slide = [PSCustomObject]@{ Number = 1; Content = $Content }
+            Mock ConvertTo-CodeBlockSegments { @(@{ Type = 'Text'; Content = $Content }) }
+
+            Show-MultiColumnSlide -Slide $slide -Settings $mockSettings
+
+            Should -Invoke ConvertTo-CodeBlockSegments -Times 2 -Exactly
+        }
+
+        It 'Still splits real delimiters' {
+            $slide = [PSCustomObject]@{ Number = 1; Content = 'Left|||Right' }
+            Mock ConvertTo-CodeBlockSegments { @(@{ Type = 'Text'; Content = $Content }) }
+
+            Show-MultiColumnSlide -Slide $slide -Settings $mockSettings
+
+            Should -Invoke ConvertTo-CodeBlockSegments -Times 4 -Exactly
+        }
+    }
+
     Context 'Content formatting' {
         It 'Applies markdown formatting to left column' {
             $slide = [PSCustomObject]@{
@@ -262,6 +285,30 @@ Line 2 right
 
             # The slide should carry a MaxColumnWidths array for stable layout
             $slide.PSObject.Properties['MaxColumnWidths'] | Should -Not -BeNullOrEmpty
+        }
+    }
+
+    Context 'First-slide help' {
+        BeforeEach {
+            $script:renderedPanel = $null
+            Mock Out-SpectreHost { param($Data) $script:renderedPanel = $Data }
+            $slide = [PSCustomObject]@{ Number = 1; Content = 'Left|||Right' }
+            $settings = $mockSettings.Clone()
+            $settings.pagination = $true
+            $settings.paginationStyle = 'minimal'
+        }
+
+        It 'Shows the help hint on the first slide' {
+            Show-MultiColumnSlide -Slide $slide -Settings $settings -IsFirstSlide
+
+            $script:renderedPanel.Header.Text | Should -Be '[grey39]press ? for help[/]'
+        }
+
+        It 'Keeps pagination instead of help on later slides' {
+            Show-MultiColumnSlide -Slide $slide -Settings $settings -CurrentSlide 2 -TotalSlides 2
+
+            $script:renderedPanel.Header.Text | Should -Not -BeNullOrEmpty
+            $script:renderedPanel.Header.Text | Should -Not -Match 'press \? for help'
         }
     }
 

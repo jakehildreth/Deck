@@ -141,7 +141,9 @@ console.log("Hello!");
     param(
         [Parameter(Mandatory = $true)]
         [AllowEmptyString()]
-        [string]$Content
+        [string]$Content,
+
+        [switch]$IncludeImages
     )
 
     if (-not $Content) {
@@ -150,6 +152,7 @@ console.log("Hello!");
 
     $codeBlockPattern = '(?s)```(\w+)?\r?\n(.*?)\r?\n```'
     $tablePattern = '(?m)^(\|.+\|)\r?\n(\|[\s:|\-]+\|)\r?\n((?:\|.+\|\r?\n?)+)'
+    $imagePattern = '!\[([^\]]*)\]\(([^)]+)\)'
     $segments = [System.Collections.Generic.List[object]]::new()
     $lastIndex = 0
     
@@ -176,11 +179,40 @@ console.log("Hello!");
             RawTable = $match.Value
         })
     }
+
+    if ($IncludeImages) {
+        $inlineCodeMatches = [regex]::Matches($Content, '`[^`\r\n]+`')
+        foreach ($match in [regex]::Matches($Content, $imagePattern)) {
+            $isInlineCode = $false
+            foreach ($inlineCodeMatch in $inlineCodeMatches) {
+                if ($match.Index -ge $inlineCodeMatch.Index -and $match.Index -lt ($inlineCodeMatch.Index + $inlineCodeMatch.Length)) {
+                    $isInlineCode = $true
+                    break
+                }
+            }
+            if ($isInlineCode) {
+                continue
+            }
+
+            $allMatches.Add(@{
+                Type    = 'Image'
+                Match   = $match
+                Index   = $match.Index
+                Length  = $match.Length
+                AltText = $match.Groups[1].Value
+                Path    = $match.Groups[2].Value
+            })
+        }
+    }
     
-    # Sort by position in document
-    $allMatches = $allMatches | Sort-Object -Property Index
+    # Code wins if another match starts at the same position.
+    $allMatches = $allMatches | Sort-Object -Property Index, @{ Expression = { if ($_.Type -eq 'Code') { 0 } else { 1 } } }
     
     foreach ($item in $allMatches) {
+        if ($item.Index -lt $lastIndex) {
+            continue
+        }
+
         # Add text before this item
         if ($item.Index -gt $lastIndex) {
             $textBefore = $Content.Substring($lastIndex, $item.Index - $lastIndex).Trim()
@@ -195,10 +227,18 @@ console.log("Hello!");
                 Language = $item.Language
                 Content  = $item.Content
             })
-        } else {
+        } elseif ($item.Type -eq 'Table') {
             $segments.Add(@{
                 Type     = 'Table'
                 RawTable = $item.RawTable
+            })
+        } else {
+            $segments.Add(@{
+                Type    = 'Image'
+                AltText = $item.AltText
+                Path    = $item.Path
+                Index   = $item.Index
+                Length  = $item.Length
             })
         }
         
@@ -219,4 +259,40 @@ console.log("Hello!");
     }
     
     return $segments.ToArray()
+}
+
+function Split-DeckColumnContent {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory)]
+        [AllowEmptyString()]
+        [string]$Content
+    )
+
+    $protectedRanges = [System.Collections.Generic.List[object]]::new()
+    foreach ($pattern in @('(?s)```(\w+)?\r?\n(.*?)\r?\n```', '`[^`\r\n]+`')) {
+        foreach ($match in [regex]::Matches($Content, $pattern)) {
+            $protectedRanges.Add(@{ Index = $match.Index; End = $match.Index + $match.Length })
+        }
+    }
+
+    $columns = [System.Collections.Generic.List[string]]::new()
+    $lastIndex = 0
+    foreach ($match in [regex]::Matches($Content, '\|\|\|')) {
+        $isProtected = $false
+        foreach ($range in $protectedRanges) {
+            if ($match.Index -ge $range.Index -and $match.Index -lt $range.End) {
+                $isProtected = $true
+                break
+            }
+        }
+        if ($isProtected) {
+            continue
+        }
+
+        $columns.Add($Content.Substring($lastIndex, $match.Index - $lastIndex))
+        $lastIndex = $match.Index + $match.Length
+    }
+    $columns.Add($Content.Substring($lastIndex))
+    $columns.ToArray()
 }

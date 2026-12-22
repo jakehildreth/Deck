@@ -12,6 +12,7 @@ BeforeAll {
     . (Join-Path $modulePath 'Private/New-CodeBlockPanel.ps1')
     . (Join-Path $modulePath 'Private/New-TableRenderable.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-TableCell.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegments.ps1')
     . (Join-Path $modulePath 'Private/Show-ContentSlide.ps1')
 
     # Import dependency for type availability
@@ -200,6 +201,31 @@ Body text under an H2 heading.
         }
     }
 
+    Context 'When code fences contain renderable Markdown examples' {
+        It 'Keeps a fenced image as code and does not duplicate trailing text' {
+            $slide = [PSCustomObject]@{
+                Number     = 1
+                SourceFile = Join-Path $TestDrive 'deck.md'
+                Content    = @'
+```markdown
+![example](example.png)
+```
+
+After
+'@
+                IsBlank    = $false
+            }
+            $settings = @{ foreground = 'white' }
+            Mock New-CodeBlockPanel { [Spectre.Console.Text]::new($Content) }
+            Mock Get-SpectreImage { [Spectre.Console.Text]::new('image') }
+
+            Show-ContentSlide -Slide $slide -Settings $settings
+
+            Should -Invoke New-CodeBlockPanel -Times 1 -Exactly -ParameterFilter { $Content -eq '![example](example.png)' }
+            Should -Invoke Get-SpectreImage -Times 0 -Exactly
+        }
+    }
+
     Context 'When fadeBullets is enabled' {
         # Fade markup correctness is covered in Format-ProgressiveBulletLine.Tests.ps1.
         # These are smoke tests: rendering with fade on (plain and colored bullets) must not throw.
@@ -254,6 +280,28 @@ Get-Process
 
             Should -Invoke Format-ProgressiveBulletLine -Times 1 -Exactly -ParameterFilter { $Line -like '* first' -and $Fade }
             Should -Invoke Format-ProgressiveBulletLine -Times 1 -Exactly -ParameterFilter { $Line -like '* second' -and -not $Fade }
+        }
+    }
+
+    Context 'First-slide help' {
+        BeforeEach {
+            $script:renderedPanel = $null
+            Mock Out-SpectreHost { param($Data) $script:renderedPanel = $Data }
+            $slide = [PSCustomObject]@{ Number = 1; Content = "### Header`n`nBody" }
+            $settings = @{ foreground = 'white'; h3 = 'default'; pagination = $true; paginationStyle = 'minimal' }
+        }
+
+        It 'Shows the help hint on the first slide' {
+            Show-ContentSlide -Slide $slide -Settings $settings -IsFirstSlide
+
+            $script:renderedPanel.Header.Text | Should -Be '[grey39]press ? for help[/]'
+        }
+
+        It 'Keeps pagination instead of help on later slides' {
+            Show-ContentSlide -Slide $slide -Settings $settings -CurrentSlide 2 -TotalSlides 2
+
+            $script:renderedPanel.Header.Text | Should -Not -BeNullOrEmpty
+            $script:renderedPanel.Header.Text | Should -Not -Match 'press \? for help'
         }
     }
 }

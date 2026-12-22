@@ -12,6 +12,9 @@
     [string]$GitHubAPIKey
 )
 
+if (-not $PSGalleryAPIKey) { $PSGalleryAPIKey = $env:PSGALLERY_API_KEY }
+if (-not $GitHubAPIKey) { $GitHubAPIKey = $env:GITHUB_TOKEN }
+
 # The VS Code PowerShell Extension pre-loads PSScriptAnalyzer into the host
 # process. PSPublishModule imports PSScriptAnalyzer internally, and loading a
 # second copy of its assembly into the same appdomain throws an assembly-already-
@@ -26,11 +29,20 @@ if ($Host.Name -eq 'Visual Studio Code Host' -or
     if ($Prerelease) { $passThrough += '-Prerelease'; $passThrough += $Prerelease }
     if ($PublishToPSGallery) { $passThrough += '-PublishToPSGallery' }
     if ($PSGalleryAPIPath) { $passThrough += '-PSGalleryAPIPath'; $passThrough += $PSGalleryAPIPath }
-    if ($PSGalleryAPIKey) { $passThrough += '-PSGalleryAPIKey'; $passThrough += $PSGalleryAPIKey }
     if ($PublishToGitHub) { $passThrough += '-PublishToGitHub' }
-    if ($GitHubAPIKey) { $passThrough += '-GitHubAPIKey'; $passThrough += $GitHubAPIKey }
-    & pwsh @passThrough
-    exit $LASTEXITCODE
+
+    $previousPSGalleryAPIKey = $env:PSGALLERY_API_KEY
+    $previousGitHubAPIKey = $env:GITHUB_TOKEN
+    try {
+        if ($PSGalleryAPIKey) { $env:PSGALLERY_API_KEY = $PSGalleryAPIKey }
+        if ($GitHubAPIKey) { $env:GITHUB_TOKEN = $GitHubAPIKey }
+        & pwsh @passThrough
+        $childExitCode = $LASTEXITCODE
+    } finally {
+        $env:PSGALLERY_API_KEY = $previousPSGalleryAPIKey
+        $env:GITHUB_TOKEN = $previousGitHubAPIKey
+    }
+    exit $childExitCode
 }
 
 if (Get-Module -Name 'PSPublishModule' -ListAvailable) {
@@ -156,12 +168,12 @@ Write-Host "Fonts copied." -ForegroundColor Green
 
 if ($PublishToPSGallery) {
     if ($PSGalleryAPIKey) {
-        Publish-Module -Path $artefactPath -NuGetApiKey $PSGalleryAPIKey -Repository PSGallery
+        Publish-PSResource -Path $artefactPath -ApiKey $PSGalleryAPIKey -Repository PSGallery -ErrorAction Stop
     } elseif ($PSGalleryAPIPath) {
         $key = (Get-Content $PSGalleryAPIPath -Raw).Trim()
-        Publish-Module -Path $artefactPath -NuGetApiKey $key -Repository PSGallery
+        Publish-PSResource -Path $artefactPath -ApiKey $key -Repository PSGallery -ErrorAction Stop
     } else {
-        Write-Error "PublishToPSGallery specified but neither PSGalleryAPIKey nor PSGalleryAPIPath provided."
+        throw "PublishToPSGallery specified but neither PSGalleryAPIKey nor PSGalleryAPIPath provided."
     }
 }
 

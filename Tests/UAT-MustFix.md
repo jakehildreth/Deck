@@ -1,0 +1,29 @@
+---
+autoAdvance: 0
+---
+### Brackets
+
+Array $x[0]
+Use [draft] status
+Use [/] status
+PowerShell [CmdletBinding()]
+
+---
+### Code examples
+
+```markdown
+| A |
+| - |
+| x |
+![example](https://127.0.0.1:1/no.png)
+<!-- border: red -->
+```
+
+`a ||| b`
+
+---
+### Columns
+
+Left text
+|||
+Right text

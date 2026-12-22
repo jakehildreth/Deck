@@ -35,6 +35,9 @@ function Show-SectionSlide {
         - h2: Font name for ## headings (default: 'small')
         - h2Color: Optional color override for ## headings
 
+    .PARAMETER IsFirstSlide
+        Shows the first-slide help hint.
+
     .PARAMETER CurrentSlide
         The current slide number for pagination display.
 
@@ -114,6 +117,9 @@ function Show-SectionSlide {
 
         [Parameter(Mandatory = $true)]
         [hashtable]$Settings,
+
+        [Parameter()]
+        [switch]$IsFirstSlide,
 
         [Parameter(Mandatory = $false)]
         [int]$VisibleBullets = [int]::MaxValue,
@@ -223,8 +229,10 @@ function Show-SectionSlide {
                 $panel.BorderStyle = [Spectre.Console.Style]::new($borderInfo.Color)
             }
             
-            # Add pagination header if enabled
-            if ($Settings.pagination -eq $true) {
+            # Add help text header for first slide, otherwise pagination
+            if ($IsFirstSlide) {
+                $panel.Header = [Spectre.Console.PanelHeader]::new("[grey39]press ? for help[/]")
+            } elseif ($Settings.pagination -eq $true) {
                 $paginationParams = @{
                     CurrentSlide = $CurrentSlide
                     TotalSlides = $TotalSlides

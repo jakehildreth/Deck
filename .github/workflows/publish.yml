@@ -15,10 +15,10 @@ on:
 
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-and-publish:
+  build-and-test:
     runs-on: ubuntu-latest
 
     steps:
@@ -52,27 +52,43 @@ jobs:
 
         Write-Host "All tests passed!" -ForegroundColor Green
 
+    - name: Build module
+      shell: pwsh
+      run: |
+        ./Build/Build-Module.ps1
+        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Install required PowerShell modules
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Write-Host "Installing required modules..." -ForegroundColor Cyan
+        Install-Module -Name Pester -AllowClobber -Scope CurrentUser -SkipPublisherCheck -Force
+        Install-Module -Name PSScriptAnalyzer -AllowClobber -Scope CurrentUser -Force
+        Install-Module -Name PSPublishModule -AllowClobber -MaximumVersion 2.0.27 -Scope CurrentUser -Force
+        Install-Module -Name TextMate -RequiredVersion 0.3.0 -AllowClobber -Scope CurrentUser -Force
+        Install-Module -Name PwshSpectreConsole -RequiredVersion 2.6.3 -AllowClobber -Scope CurrentUser -Force
+        Write-Host "Modules installed successfully" -ForegroundColor Green
+
     - name: Build and Publish (Release)
-      if: github.ref == 'refs/heads/main'
       shell: pwsh
       env:
         PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       run: |
         Write-Host "Building and publishing Deck (release)..." -ForegroundColor Cyan
-        ./Build/Build-Module.ps1 -PublishToPSGallery -PSGalleryAPIKey $env:PSGALLERY_API_KEY -PublishToGitHub -GitHubAPIKey $env:GITHUB_TOKEN
-        if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        Write-Host "Published successfully" -ForegroundColor Green
-
-    - name: Build and Publish (Prerelease)
-      if: github.ref != 'refs/heads/main'
-      shell: pwsh
-      env:
-        PSGALLERY_API_KEY: ${{ secrets.PSGALLERY_API_KEY }}
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      run: |
-        Write-Host "Building and publishing Deck (prerelease)..." -ForegroundColor Cyan
-        ./Build/Build-Module.ps1 -PublishToPSGallery -PSGalleryAPIKey $env:PSGALLERY_API_KEY -PublishToGitHub -GitHubAPIKey $env:GITHUB_TOKEN -Prerelease 'pre'
+        ./Build/Build-Module.ps1 -PublishToPSGallery -PublishToGitHub
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
         Write-Host "Published successfully" -ForegroundColor Green
 

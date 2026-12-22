@@ -1,6 +1,6 @@
 BeforeAll {
     Import-Module PwshSpectreConsole -ErrorAction Stop
-    . "$PSScriptRoot/../Private/Get-DeckAudienceCommand.ps1"
+    . "$PSScriptRoot/../Private/Show-DeckAudienceInstructions.ps1"
     . "$PSScriptRoot/../Private/Test-DeckTerminalRenderingCapability.ps1"
     . "$PSScriptRoot/../Private/Test-DeckPresenterCapability.ps1"
     . "$PSScriptRoot/../Private/New-DeckPresenterSession.ps1"
@@ -25,11 +25,6 @@ BeforeAll {
 }
 
 Describe 'Presenter startup' {
-    It 'Formats opaque audience connection data as PowerShell single-quoted literals' {
-        $command = Get-DeckAudienceCommand -SessionId "session'1" -Endpoint "/tmp/deck'endpoint"
-        $command | Should -BeExactly "Show-Deck -AudienceMode -SessionId 'session''1' -Endpoint '/tmp/deck''endpoint'"
-    }
-
     It 'Accepts exactly the 77x17 minimum presenter terminal' {
         { Test-DeckPresenterCapability -Width 77 -Height 17 } | Should -Not -Throw
     }
@@ -47,7 +42,7 @@ Describe 'Presenter startup' {
             [System.Threading.Tasks.TaskCompletionSource]::new().Task
         }
         $script:testSession = [pscustomobject]@{
-            SessionId = 'session-id'
+            SessionId = 'session-id'; PairingCode = '0042'
             Endpoint = '/tmp/deck-endpoint'
             Listener = $listener
         }
@@ -66,15 +61,53 @@ Describe 'Presenter startup' {
         Mock Get-DeckPresenterAction { 'Exit' }
         Mock Receive-DeckAudience { }
         Mock Update-PresenterNavigationState { }
+        Mock Set-Clipboard { }
         Mock Write-Host { }
 
-        Start-DeckPresenter -Presentation $presentation -StartSlide 1
+        { Start-DeckPresenter -Presentation $presentation -StartSlide 1 } | Should -Not -Throw
 
+        Should -Invoke Set-Clipboard -Times 0 -Exactly
+        Should -Invoke Write-Host -ParameterFilter { $Object -eq 'Show-Deck -AudienceMode' }
+        Should -Invoke Write-Host -ParameterFilter { $Object -eq '0042' -and $ForegroundColor -eq 'Cyan' }
         Should -Invoke Receive-DeckAudience -Times 0 -Exactly
         Should -Invoke Update-PresenterNavigationState -Times 0 -Exactly
         Should -Invoke New-PresenterNavigationState -Times 1 -Exactly -ParameterFilter { $ProgressiveBulletCounts.Count -eq 1 -and $ProgressiveBulletCounts[0] -eq 2 }
         Should -Invoke Close-DeckPresenterSession -Times 1 -Exactly -ParameterFilter { $Session -eq $script:testSession }
-        Should -Invoke Write-Host -ParameterFilter { $Object -eq "Show-Deck -AudienceMode -SessionId 'session-id' -Endpoint '/tmp/deck-endpoint'" }
+        Should -Invoke Write-Host -Times 0 -Exactly -ParameterFilter { $Object -match 'SessionId|Endpoint' }
+    }
+
+    It 'Cancels a pending initial asynchronous handshake without synchronous receive' {
+        $listener = [System.IO.MemoryStream]::new()
+        $listener | Add-Member -MemberType ScriptMethod -Name WaitForConnectionAsync -Value {
+            [System.Threading.Tasks.Task]::CompletedTask
+        }
+        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; PairingCode = '0042'; Endpoint = '/tmp/deck-endpoint'; Listener = $listener }
+        $state = [pscustomobject]@{
+            SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0
+            View = 'Slide'; Exiting = $false; AutoAdvanceDueAt = $null
+        }
+        $presentation = [pscustomobject]@{
+            Settings = @{ autoAdvance = 0 }
+            Slides = @([pscustomobject]@{ Content = '# Slide'; Notes = ''; Overrides = @{} })
+            SourcePath = '/tmp/deck.md'
+        }
+
+        Mock New-DeckPresenterSession { $script:testSession }
+        Mock Close-DeckPresenterSession { }
+        Mock ConvertTo-DeckSanitizedPresentation { [pscustomobject]@{ Slides = @() } }
+        Mock New-PresenterNavigationState { $state }
+        Mock Get-DeckPresenterAction { 'Exit' }
+        Mock Receive-DeckAudience { throw 'Synchronous initial handshake was used' }
+        Mock Start-DeckPresenterHandshake { [pscustomobject]@{ Snapshot = $null; Revision = 0 } }
+        Mock Complete-DeckPresenterHandshake { $null }
+        Mock Write-Host { }
+
+        { Start-DeckPresenter -Presentation $presentation -StartSlide 1 } | Should -Not -Throw
+
+        Should -Invoke Receive-DeckAudience -Times 0 -Exactly
+        Should -Invoke Start-DeckPresenterHandshake -Times 1 -Exactly
+        Should -Invoke Complete-DeckPresenterHandshake -Times 1 -Exactly
+        Should -Invoke Close-DeckPresenterSession -Times 1 -Exactly
     }
 
     It 'Starts the initial auto-advance deadline only after the first presenter render' {
@@ -82,7 +115,7 @@ Describe 'Presenter startup' {
         $listener | Add-Member -MemberType ScriptMethod -Name WaitForConnectionAsync -Value {
             [System.Threading.Tasks.Task]::CompletedTask
         }
-        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; Endpoint = '/tmp/deck-endpoint'; Listener = $listener }
+        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; PairingCode = '0042'; Endpoint = '/tmp/deck-endpoint'; Listener = $listener }
         $state = [pscustomobject]@{
             SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0
             View = 'Slide'; Exiting = $false; AutoAdvanceDueAt = [DateTimeOffset]::Parse('2025-01-01T00:00:00Z')
@@ -103,7 +136,8 @@ Describe 'Presenter startup' {
         Mock ConvertTo-DeckSanitizedPresentation { [pscustomobject]@{ Slides = @() } }
         Mock New-PresenterNavigationState { $state }
         Mock Get-DeckPresenterAction { $script:actions[0]; $script:actions = @($script:actions | Select-Object -Skip 1) }
-        Mock Receive-DeckAudience { $script:dueAtHandshake = $state.AutoAdvanceDueAt }
+        Mock Start-DeckPresenterHandshake { $script:dueAtHandshake = $state.AutoAdvanceDueAt; [pscustomobject]@{ Snapshot = $null; Revision = 0 } }
+        Mock Complete-DeckPresenterHandshake { [pscustomobject]@{ Status = 'Ready' } }
         Mock Start-DeckProtocolRead { [pscustomobject]@{} }
         Mock Complete-DeckProtocolRead { $null }
         Mock Update-DeckPresenterWrite { }
@@ -120,6 +154,7 @@ Describe 'Presenter startup' {
         $script:dueAtHandshake | Should -BeNullOrEmpty
         $script:dueAtFirstRender | Should -BeNullOrEmpty
         $state.AutoAdvanceDueAt | Should -Be ([DateTimeOffset]::Parse('2026-01-01T00:00:01Z'))
+        Should -Invoke Show-DeckPresenterView -ParameterFilter { $PairingCode -eq '0042' }
     }
 
     It 'Preserves the full initial delay when Help is the first action' {
@@ -127,7 +162,7 @@ Describe 'Presenter startup' {
         $listener | Add-Member -MemberType ScriptMethod -Name WaitForConnectionAsync -Value {
             [System.Threading.Tasks.Task]::CompletedTask
         }
-        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; Endpoint = '/tmp/deck-endpoint'; Listener = $listener }
+        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; PairingCode = '0042'; Endpoint = '/tmp/deck-endpoint'; Listener = $listener }
         $state = [pscustomobject]@{
             SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0
             View = 'Slide'; Exiting = $false; AutoAdvanceDueAt = $null
@@ -147,7 +182,8 @@ Describe 'Presenter startup' {
         Mock ConvertTo-DeckSanitizedPresentation { [pscustomobject]@{ Slides = @() } }
         Mock New-PresenterNavigationState { $state }
         Mock Get-DeckPresenterAction { $script:actions[0]; $script:actions = @($script:actions | Select-Object -Skip 1) }
-        Mock Receive-DeckAudience { }
+        Mock Start-DeckPresenterHandshake { [pscustomobject]@{ Snapshot = $null; Revision = 0 } }
+        Mock Complete-DeckPresenterHandshake { [pscustomobject]@{ Status = 'Ready' } }
         Mock Start-DeckProtocolRead { [pscustomobject]@{} }
         Mock Complete-DeckProtocolRead { $null }
         Mock Update-DeckPresenterWrite { }
@@ -175,7 +211,7 @@ Describe 'Presenter startup' {
     It 'Keeps the presenter available after an initial handshake rejection' {
         $script:listenerCount = 0
         $script:receiveCalls = 0
-        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; Endpoint = '/tmp/deck-endpoint'; Listener = $null }
+        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; PairingCode = '0042'; Endpoint = '/tmp/deck-endpoint'; Listener = $null }
         $script:testSession.Listener = [System.IO.MemoryStream]::new()
         $script:testSession.Listener | Add-Member -MemberType ScriptMethod -Name WaitForConnectionAsync -Value { [System.Threading.Tasks.Task]::CompletedTask }
         $state = [pscustomobject]@{ SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0; View = 'Slide'; Exiting = $false; AutoAdvanceDueAt = $null }
@@ -196,17 +232,13 @@ Describe 'Presenter startup' {
         Mock Close-DeckPresenterSession { }
         Mock ConvertTo-DeckSanitizedPresentation { [pscustomobject]@{ Slides = @() } }
         Mock New-PresenterNavigationState { $state }
-        Mock Receive-DeckAudience {
+        Mock Start-DeckPresenterHandshake { [pscustomobject]@{ Snapshot = $null; Revision = 0 } }
+        Mock Complete-DeckPresenterHandshake {
             $script:receiveCalls++
             if ($script:receiveCalls -eq 1) {
-                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                    [System.IO.InvalidDataException]::new('Bad initial hello'),
-                    'DeckProtocolSessionRejected',
-                    [System.Management.Automation.ErrorCategory]::PermissionDenied,
-                    'session-id'
-                )
-                $PSCmdlet.ThrowTerminatingError($errorRecord)
+                return [pscustomobject]@{ Status = 'Rejected'; Reason = 'Bad initial hello' }
             }
+            [pscustomobject]@{ Status = 'Ready' }
         }
         Mock Get-DeckPresenterAction { $script:actions[0]; $script:actions = @($script:actions | Select-Object -Skip 1) }
         Mock Start-DeckProtocolRead { [pscustomobject]@{} }
@@ -221,13 +253,14 @@ Describe 'Presenter startup' {
 
         $script:receiveCalls | Should -Be 2
         $script:listenerCount | Should -Be 1
+        Should -Invoke Write-Host -ParameterFilter { $Object -eq 'Run Show-Deck -AudienceMode and enter code 0042 to connect.' }
         Should -Invoke Close-DeckPresenterSession -Exactly 1
     }
 
     It 'Continues navigation while reconnect handshake IO is pending' {
         $script:receiveCalls = 0
         $script:handshakeCalls = 0
-        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; Endpoint = '/tmp/deck-endpoint'; Listener = $null }
+        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; PairingCode = '0042'; Endpoint = '/tmp/deck-endpoint'; Listener = $null }
         $script:testSession.Listener = [System.IO.MemoryStream]::new()
         $script:testSession.Listener | Add-Member -MemberType ScriptMethod -Name WaitForConnectionAsync -Value { [System.Threading.Tasks.Task]::CompletedTask }
         $state = [pscustomobject]@{ SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0; View = 'Slide'; Exiting = $false; AutoAdvanceDueAt = $null }
@@ -248,9 +281,14 @@ Describe 'Presenter startup' {
         Mock Close-DeckPresenterSession { }
         Mock ConvertTo-DeckSanitizedPresentation { [pscustomobject]@{ Slides = @() } }
         Mock New-PresenterNavigationState { $state }
-        Mock Receive-DeckAudience { $script:receiveCalls++; if ($script:receiveCalls -gt 1) { throw 'Synchronous reconnect was used' } }
+        Mock Receive-DeckAudience { $script:receiveCalls++; throw 'Synchronous handshake was used' }
         Mock Start-DeckPresenterHandshake { $script:handshakeCalls++; [pscustomobject]@{ Snapshot = $null; Revision = 0 } }
-        Mock Complete-DeckPresenterHandshake { $null }
+        Mock Complete-DeckPresenterHandshake {
+            if ($script:handshakeCalls -eq 1) {
+                return [pscustomobject]@{ Status = 'Ready' }
+            }
+            $null
+        }
         Mock Get-DeckPresenterAction {
             if ($script:actions.Count -eq 0) { return 'Exit' }
             $script:actions[0]
@@ -275,14 +313,15 @@ Describe 'Presenter startup' {
         { Start-DeckPresenter -Presentation $presentation -StartSlide 1 } | Should -Not -Throw
 
         $state.Revision | Should -Be 2
-        $script:handshakeCalls | Should -Be 1
-        $script:receiveCalls | Should -Be 1
+        $script:handshakeCalls | Should -Be 2
+        $script:receiveCalls | Should -Be 0
+        Should -Invoke Write-Host -ParameterFilter { $Object -eq 'Run Show-Deck -AudienceMode and enter code 0042 to reconnect.' }
     }
 
     It 'Preserves unexpected initial handshake failures' {
         $listener = [System.IO.MemoryStream]::new()
         $listener | Add-Member -MemberType ScriptMethod -Name WaitForConnectionAsync -Value { [System.Threading.Tasks.Task]::CompletedTask }
-        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; Endpoint = '/tmp/deck-endpoint'; Listener = $listener }
+        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; PairingCode = '0042'; Endpoint = '/tmp/deck-endpoint'; Listener = $listener }
         $state = [pscustomobject]@{ SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0; View = 'Slide'; Exiting = $false; AutoAdvanceDueAt = $null }
         $presentation = [pscustomobject]@{
             Settings = @{ autoAdvance = 0 }
@@ -295,7 +334,8 @@ Describe 'Presenter startup' {
         Mock Close-DeckPresenterSession { }
         Mock ConvertTo-DeckSanitizedPresentation { [pscustomobject]@{ Slides = @() } }
         Mock New-PresenterNavigationState { $state }
-        Mock Receive-DeckAudience {
+        Mock Start-DeckPresenterHandshake { [pscustomobject]@{ Snapshot = $null; Revision = 0 } }
+        Mock Complete-DeckPresenterHandshake {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 [System.InvalidOperationException]::new('Unexpected initial handshake failure'),
                 'UnexpectedInitialHandshakeFailure',
@@ -308,7 +348,7 @@ Describe 'Presenter startup' {
 
         { Start-DeckPresenter -Presentation $presentation -StartSlide 1 } |
             Should -Throw -ErrorId 'UnexpectedInitialHandshakeFailure,Start-DeckPresenter'
-        Should -Invoke Receive-DeckAudience -Exactly 1
+        Should -Invoke Complete-DeckPresenterHandshake -Exactly 1
         Should -Invoke New-DeckPresenterListener -Times 0 -Exactly
     }
 
@@ -325,7 +365,7 @@ Describe 'Presenter startup' {
             $script:secondaryDisposeCalls++
             [System.IO.Pipes.NamedPipeServerStream].GetMethod('Dispose', [Type[]]@()).Invoke($this, @())
         }
-        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; Endpoint = '/tmp/deck-endpoint'; Listener = $primary }
+        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; PairingCode = '0042'; Endpoint = '/tmp/deck-endpoint'; Listener = $primary }
         $state = [pscustomobject]@{ SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0; View = 'Slide'; Exiting = $false; AutoAdvanceDueAt = $null }
         $presentation = [pscustomobject]@{
             Settings = @{ autoAdvance = 0 }
@@ -339,7 +379,8 @@ Describe 'Presenter startup' {
         Mock Close-DeckPresenterSession { }
         Mock ConvertTo-DeckSanitizedPresentation { [pscustomobject]@{ Slides = @() } }
         Mock New-PresenterNavigationState { $state }
-        Mock Receive-DeckAudience { }
+        Mock Start-DeckPresenterHandshake { [pscustomobject]@{ Snapshot = $null; Revision = 0 } }
+        Mock Complete-DeckPresenterHandshake { [pscustomobject]@{ Status = 'Ready' } }
         Mock Start-DeckProtocolRead { [pscustomobject]@{} }
         Mock Complete-DeckProtocolRead { $null }
         Mock Update-DeckPresenterWrite { }
@@ -363,7 +404,7 @@ Describe 'Presenter startup' {
         $listener | Add-Member -MemberType ScriptMethod -Name WaitForConnectionAsync -Value {
             [System.Threading.Tasks.Task]::CompletedTask
         }
-        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; Endpoint = '/tmp/deck-endpoint'; Listener = $listener }
+        $script:testSession = [pscustomobject]@{ SessionId = 'session-id'; PairingCode = '0042'; Endpoint = '/tmp/deck-endpoint'; Listener = $listener }
         $state = [pscustomobject]@{
             SlideIndex = 0; VisibleBullets = [int[]]@(0); Revision = 0; NotesOffset = 0
             View = 'Slide'; Exiting = $false; AutoAdvanceDueAt = $null
@@ -388,7 +429,8 @@ Describe 'Presenter startup' {
         Mock Close-DeckPresenterSession { }
         Mock ConvertTo-DeckSanitizedPresentation { [pscustomobject]@{ Slides = @() } }
         Mock New-PresenterNavigationState { $state }
-        Mock Receive-DeckAudience { }
+        Mock Start-DeckPresenterHandshake { [pscustomobject]@{ Snapshot = $null; Revision = 0 } }
+        Mock Complete-DeckPresenterHandshake { [pscustomobject]@{ Status = 'Ready' } }
         Mock Get-DeckPresenterAction {
             if ($script:actions.Count -eq 0) { return 'Exit' }
             $script:actions[0]
@@ -435,7 +477,7 @@ Describe 'Presenter startup' {
         $script:renderedDimensions | Should -Be @('100x30', '90x29', '76x16', '77x17')
         $state.Revision | Should -Be 1
         $script:queuedRevisions | Should -Be @(1)
-        Should -Invoke Receive-DeckAudience -Times 1 -Exactly
+        Should -Invoke Start-DeckPresenterHandshake -Times 1 -Exactly
         Should -Invoke Close-DeckPresenterSession -Times 1 -Exactly
     }
 

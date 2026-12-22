@@ -47,6 +47,7 @@ function Complete-DeckPresenterHandshake {
                 if ($null -eq $message) {
                     return $null
                 }
+                Write-Verbose 'Presenter handshake received audienceHello'
                 $reason = $null
                 if ($message.sessionId -cne $Handshake.Session.SessionId) {
                     $reason = 'The session identifier was rejected.'
@@ -59,21 +60,25 @@ function Complete-DeckPresenterHandshake {
                     }
                 }
                 if ($null -ne $reason) {
+                    Write-Verbose "Presenter handshake stage: Reject ($reason)"
                     $Handshake.RejectionReason = $reason
                     $Handshake.PendingWrite = Write-DeckProtocolMessageAsync -Stream $Handshake.Listener -MessageType 'connectionRejected' -SessionId $message.sessionId -Revision 0 -Payload @{ reason = $reason }
                     $Handshake.Stage = 'Reject'
                 } else {
+                    Write-Verbose 'Presenter handshake stage: Accepted (writing connectionAccepted)'
                     $Handshake.PendingWrite = Write-DeckProtocolMessageAsync -Stream $Handshake.Listener -MessageType 'connectionAccepted' -SessionId $Handshake.Session.SessionId -Revision $Handshake.Revision -Payload @{}
                     $Handshake.Stage = 'Accepted'
                 }
                 return $null
             }
             'Accepted' {
+                Write-Verbose 'Presenter handshake stage: Presentation (writing sanitized presentation)'
                 $Handshake.PendingWrite = Write-DeckProtocolMessageAsync -Stream $Handshake.Listener -MessageType 'presentation' -SessionId $Handshake.Session.SessionId -Revision $Handshake.Revision -Payload $Handshake.Presentation
                 $Handshake.Stage = 'Presentation'
                 return $null
             }
             'Presentation' {
+                Write-Verbose 'Presenter handshake stage: Snapshot (writing navigationSnapshot)'
                 $Handshake.PendingWrite = Write-DeckProtocolMessageAsync -Stream $Handshake.Listener -MessageType 'navigationSnapshot' -SessionId $Handshake.Session.SessionId -Revision $Handshake.Revision -Payload $Handshake.Snapshot
                 $Handshake.SentRevision = $Handshake.Revision
                 $Handshake.Stage = 'Snapshot'
@@ -86,6 +91,7 @@ function Complete-DeckPresenterHandshake {
                     return $null
                 }
                 $Handshake.Stage = 'Done'
+                Write-Verbose 'Presenter handshake complete'
                 return [pscustomobject]@{ Status = 'Ready'; Reason = $null; Revision = $Handshake.SentRevision }
             }
             'Reject' {
