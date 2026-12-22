@@ -113,3 +113,45 @@ Describe 'Build-Module clean child process invocation' {
         $invocation.Arguments | Should -Contain '-PublishToGitHub'
     }
 }
+
+Describe 'Build-Module gallery dependencies' {
+    It 'Should not publish the built-in Management module as a dependency' {
+        $manifest = Import-PowerShellDataFile (Join-Path $PSScriptRoot '..' 'Deck.psd1')
+        $requiredModules = @($manifest.RequiredModules | ForEach-Object {
+            if ($_ -is [string]) { $_ } else { $_.ModuleName }
+        })
+        $requiredModules | Should -Not -Contain 'Microsoft.PowerShell.Management'
+        $manifest.PrivateData.PSData.ExternalModuleDependencies | Should -Not -Contain 'Microsoft.PowerShell.Management'
+
+        $script:externalModules = @()
+        function Build-Module { }
+        function New-ConfigurationManifest { }
+        function New-ConfigurationModule { }
+        function New-ConfigurationModuleSkip { }
+        function New-ConfigurationFormat { }
+        function New-ConfigurationDocumentation { }
+        function New-ConfigurationImportModule { }
+        function New-ConfigurationBuild { }
+        function New-ConfigurationArtefact { }
+        Mock Get-Module { [PSCustomObject]@{} }
+        Mock Import-Module { }
+        Mock Test-Path { $false }
+        Mock Copy-Item { }
+        Mock Build-Module { param($ModuleName, $ScriptBlock) & $ScriptBlock }
+        Mock New-ConfigurationManifest { }
+        Mock New-ConfigurationModule {
+            param($Type, $Name)
+            if ($Type -eq 'ExternalModule') { $script:externalModules += @($Name) }
+        }
+        Mock New-ConfigurationModuleSkip { }
+        Mock New-ConfigurationFormat { }
+        Mock New-ConfigurationDocumentation { }
+        Mock New-ConfigurationImportModule { }
+        Mock New-ConfigurationBuild { }
+        Mock New-ConfigurationArtefact { }
+
+        & $script:buildScript
+
+        $script:externalModules | Should -Not -Contain 'Microsoft.PowerShell.Management'
+    }
+}

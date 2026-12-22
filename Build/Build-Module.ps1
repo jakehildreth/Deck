@@ -94,7 +94,7 @@ Build-Module -ModuleName 'Deck' {
     New-ConfigurationModule -Type RequiredModule -Name 'TextMate', 'Microsoft.PowerShell.PSResourceGet' -Guid 'Auto' -Version 'Latest'
 
     # Add external module dependencies, using loop for simplicity
-    foreach ($Module in @('Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Archive', 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Security')) {
+    foreach ($Module in @('Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Archive', 'Microsoft.PowerShell.Security')) {
         New-ConfigurationModule -Type ExternalModule -Name $Module
     }
 
