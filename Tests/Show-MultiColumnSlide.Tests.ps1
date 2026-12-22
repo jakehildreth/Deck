@@ -62,6 +62,29 @@ Right content
         }
     }
 
+    Context 'Code-literal column delimiters' {
+        It 'Does not split <Name>' -ForEach @(
+            @{ Name = 'an inline delimiter'; Content = 'Use `|||` literally' }
+            @{ Name = 'a fenced delimiter'; Content = (@('```text', '|||', '```') -join "`n") }
+        ) {
+            $slide = [PSCustomObject]@{ Number = 1; Content = $Content }
+            Mock ConvertTo-CodeBlockSegments { @(@{ Type = 'Text'; Content = $Content }) }
+
+            Show-MultiColumnSlide -Slide $slide -Settings $mockSettings
+
+            Should -Invoke ConvertTo-CodeBlockSegments -Times 2 -Exactly
+        }
+
+        It 'Still splits real delimiters' {
+            $slide = [PSCustomObject]@{ Number = 1; Content = 'Left|||Right' }
+            Mock ConvertTo-CodeBlockSegments { @(@{ Type = 'Text'; Content = $Content }) }
+
+            Show-MultiColumnSlide -Slide $slide -Settings $mockSettings
+
+            Should -Invoke ConvertTo-CodeBlockSegments -Times 4 -Exactly
+        }
+    }
+
     Context 'Content formatting' {
         It 'Applies markdown formatting to left column' {
             $slide = [PSCustomObject]@{

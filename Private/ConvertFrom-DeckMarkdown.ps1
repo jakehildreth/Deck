@@ -242,7 +242,7 @@ function ConvertFrom-DeckMarkdown {
                 $notesStart = $notesMatch.Index + $notesMatch.Length
                 $notesEnd = $protectedContent.IndexOf('-->', $notesStart, [System.StringComparison]::Ordinal)
                 if ($notesEnd -lt 0) {
-                    break
+                    throw "Unclosed speaker notes block: expected '-->' before end of file."
                 }
 
                 $placeholder = "___SPEAKERNOTES_${notesIndex}___"
@@ -332,6 +332,12 @@ function ConvertFrom-DeckMarkdown {
                     $tempContent = $tempContent.Replace($match.Value, $placeholder)
                     $placeholderIndex++
                 }
+                foreach ($match in [regex]::Matches($tempContent, $inlineCodePattern)) {
+                    $placeholder = "___CODEBLOCK_PLACEHOLDER_${placeholderIndex}___"
+                    $codeBlockPlaceholders[$placeholder] = $match.Value
+                    $tempContent = $tempContent.Replace($match.Value, $placeholder)
+                    $placeholderIndex++
+                }
                 
                 # Now parse overrides from content without code blocks
                 $overrides = @{}
@@ -395,7 +401,7 @@ function ConvertFrom-DeckMarkdown {
                 }
                 
                 # Remove HTML comments from display content
-                $contentWithoutComments = $trimmed -replace '<!--\s*pagination:\s*(true|false)\s*-->\r?\n?', ''
+                $contentWithoutComments = $tempContent -replace '<!--\s*pagination:\s*(true|false)\s*-->\r?\n?', ''
                 $contentWithoutComments = $contentWithoutComments -replace '<!--\s*paginationStyle:\s*(\w+)\s*-->\r?\n?', ''
                 $contentWithoutComments = $contentWithoutComments -replace '<!--\s*(?:titleFont|h1Font|h1):\s*[\w\-,.]+\s*-->\r?\n?', ''
                 $contentWithoutComments = $contentWithoutComments -replace '<!--\s*(?:sectionFont|h2Font|h2):\s*[\w\-,.]+\s*-->\r?\n?', ''
@@ -408,6 +414,10 @@ function ConvertFrom-DeckMarkdown {
                 $contentWithoutComments = $contentWithoutComments -replace '<!--\s*autoAdvance:\s*\d+\s*-->\r?\n?', ''
                 $contentWithoutComments = $contentWithoutComments -replace '<!--\s*fadeBullets:\s*(true|false)\s*-->\r?\n?', ''
                 $contentWithoutComments = $contentWithoutComments -replace '<!--\s*fadeColor:\s*\w+\s*-->\r?\n?', ''
+
+                foreach ($placeholder in $codeBlockPlaceholders.Keys) {
+                    $contentWithoutComments = $contentWithoutComments.Replace($placeholder, $codeBlockPlaceholders[$placeholder])
+                }
                 
                 # Trim content after removing comments to eliminate blank lines
                 $contentWithoutComments = $contentWithoutComments.Trim()

@@ -191,10 +191,8 @@ Get-Process | Where-Object CPU -gt 100
                 $bodyContent = $Slide.Content.Trim()
             }
 
-            # Split content into columns at ||| delimiter
-            $columnDelimiter = '\|\|\|'
-            $columns = $bodyContent -split $columnDelimiter
-            $columns = $columns | ForEach-Object { $_.Trim() }
+            # Split only at delimiters outside fenced and inline code.
+            $columns = Split-DeckColumnContent -Content $bodyContent | ForEach-Object { $_.Trim() }
             
             Write-Verbose "  Detected $($columns.Count) columns"
 

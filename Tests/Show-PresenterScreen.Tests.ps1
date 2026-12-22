@@ -220,6 +220,36 @@ Get-Process
         $output | Should -Not -Match '\|\|\|'
     }
 
+    It 'Keeps a fenced column delimiter inside its code block' {
+        Mock Test-TextMate { $false }
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = (@('# Code literal', '', '```text', '|||', '```') -join "`n")
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 100 -Height 20
+        $output = & $script:render $script:rendered 100 20
+
+        $output | Should -Match '\[text\]'
+        $output | Should -Match '\|\|\|'
+    }
+
+    It 'Keeps an inline column delimiter in the text' {
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = '# Inline delimiter' + "`n`n" + 'Use `|||` literally'
+            Notes   = ''
+            IsBlank = $false
+        }
+
+        $null = Show-PresenterScreen -Slide $slide -Settings $settings -Width 100 -Height 20
+        $output = & $script:render $script:rendered 100 20
+
+        $output | Should -Match 'Use \|\|\| literally'
+    }
+
     It 'Routes image bullets through reveal upcoming and fade state' {
         $settings.fadeBullets = $true
         $slide = [PSCustomObject]@{

@@ -159,86 +159,10 @@ Get-Process | Select-Object Name
             }
 
             # Parse code blocks, images, and tables FIRST before any bullet filtering
-            $codeBlockPattern = '(?s)```(\w+)?\r?\n(.*?)\r?\n```'
-            $imagePattern = '!\[([^\]]*)\]\(([^)]+)\)'
-            $tablePattern = '(?m)^(\|.+\|)\r?\n(\|[\s:|\-]+\|)\r?\n((?:\|.+\|\r?\n?)+)'
-            $segments = [System.Collections.Generic.List[object]]::new()
-            $lastIndex = 0
             $progressiveBulletCount = 0
             
             if ($bodyContent) {
-                # Collect all matches (code blocks, images, and tables) and sort by position
-                $allMatches = [System.Collections.Generic.List[object]]::new()
-                
-                foreach ($match in [regex]::Matches($bodyContent, $codeBlockPattern)) {
-                    $allMatches.Add(@{
-                        Type = 'Code'
-                        Match = $match
-                        Index = $match.Index
-                        Length = $match.Length
-                        Language = $match.Groups[1].Value
-                        Content = $match.Groups[2].Value.Trim()
-                    })
-                }
-                
-                foreach ($match in [regex]::Matches($bodyContent, $imagePattern)) {
-                    $allMatches.Add(@{
-                        Type = 'Image'
-                        Match = $match
-                        Index = $match.Index
-                        Length = $match.Length
-                        AltText = $match.Groups[1].Value
-                        Path = $match.Groups[2].Value
-                    })
-                }
-                
-                foreach ($match in [regex]::Matches($bodyContent, $tablePattern)) {
-                    $allMatches.Add(@{
-                        Type = 'Table'
-                        Match = $match
-                        Index = $match.Index
-                        Length = $match.Length
-                        RawTable = $match.Value
-                    })
-                }
-                
-                # Sort by position in document
-                $allMatches = $allMatches | Sort-Object -Property Index
-                
-                # Build segments
-                foreach ($item in $allMatches) {
-                    # Add text before this item
-                    if ($item.Index -gt $lastIndex) {
-                        $textBefore = $bodyContent.Substring($lastIndex, $item.Index - $lastIndex).Trim()
-                        if ($textBefore) {
-                            $segments.Add(@{ Type = 'Text'; Content = $textBefore })
-                        }
-                    }
-                    
-                    # Add the item (code, image, or table)
-                    if ($item.Type -eq 'Code') {
-                        $segments.Add(@{ Type = 'Code'; Language = $item.Language; Content = $item.Content })
-                    } elseif ($item.Type -eq 'Table') {
-                        $segments.Add(@{ Type = 'Table'; RawTable = $item.RawTable })
-                    } else {
-                        $segments.Add(@{ Type = 'Image'; AltText = $item.AltText; Path = $item.Path })
-                    }
-
-                    $lastIndex = $item.Index + $item.Length
-                }
-                
-                # Add remaining text after last item
-                if ($lastIndex -lt $bodyContent.Length) {
-                    $textAfter = $bodyContent.Substring($lastIndex).Trim()
-                    if ($textAfter) {
-                        $segments.Add(@{ Type = 'Text'; Content = $textAfter })
-                    }
-                }
-                
-                # If no code blocks or images found, treat entire content as text
-                if ($segments.Count -eq 0) {
-                    $segments.Add(@{ Type = 'Text'; Content = $bodyContent })
-                }
+                $segments = @(ConvertTo-CodeBlockSegments -Content $bodyContent -IncludeImages)
                 
                 # Now filter bullets ONLY in text segments
                 # Use a single counter across all segments to track visible bullets

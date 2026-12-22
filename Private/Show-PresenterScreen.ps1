@@ -233,7 +233,7 @@ function Show-PresenterScreen {
     $fade = Resolve-FadeStyle -Settings $Settings
     $parsedLines = [System.Collections.Generic.List[object]]::new()
     $bulletIndex = 0
-    $contentColumns = $bodyContent -split '(?m)^[ \t]*\|\|\|[ \t]*\r?$'
+    $contentColumns = Split-DeckColumnContent -Content $bodyContent
     foreach ($contentColumn in $contentColumns) {
         $segments = ConvertTo-CodeBlockSegments -Content $contentColumn.Trim()
         foreach ($segment in $segments) {

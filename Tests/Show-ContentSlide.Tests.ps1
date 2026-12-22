@@ -12,6 +12,7 @@ BeforeAll {
     . (Join-Path $modulePath 'Private/New-CodeBlockPanel.ps1')
     . (Join-Path $modulePath 'Private/New-TableRenderable.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-TableCell.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegments.ps1')
     . (Join-Path $modulePath 'Private/Show-ContentSlide.ps1')
 
     # Import dependency for type availability
@@ -197,6 +198,31 @@ Body text under an H2 heading.
 
         It 'Should render without errors' {
             { Show-ContentSlide -Slide $slide -Settings $settings } | Should -Not -Throw
+        }
+    }
+
+    Context 'When code fences contain renderable Markdown examples' {
+        It 'Keeps a fenced image as code and does not duplicate trailing text' {
+            $slide = [PSCustomObject]@{
+                Number     = 1
+                SourceFile = Join-Path $TestDrive 'deck.md'
+                Content    = @'
+```markdown
+![example](example.png)
+```
+
+After
+'@
+                IsBlank    = $false
+            }
+            $settings = @{ foreground = 'white' }
+            Mock New-CodeBlockPanel { [Spectre.Console.Text]::new($Content) }
+            Mock Get-SpectreImage { [Spectre.Console.Text]::new('image') }
+
+            Show-ContentSlide -Slide $slide -Settings $settings
+
+            Should -Invoke New-CodeBlockPanel -Times 1 -Exactly -ParameterFilter { $Content -eq '![example](example.png)' }
+            Should -Invoke Get-SpectreImage -Times 0 -Exactly
         }
     }
 
