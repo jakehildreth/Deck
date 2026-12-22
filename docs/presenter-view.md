@@ -1,3 +1,5 @@
+[Back to README Digging Deeper](../README.MD#digging-deeper)
+
 # Presenter view
 
 Presenter view uses two local PowerShell processes. The presenter terminal owns navigation and speaker notes. The audience terminal renders the same slides without notes.
@@ -36,7 +38,7 @@ Start the presenter in the first terminal:
 Show-Deck -Path ./Examples/PresenterView.md -PresenterMode
 ```
 
-`-Strict` and `-StartSlide` retain their ordinary meanings. Source acquisition, parsing, start-slide validation, terminal validation, and optional strict validation finish before Deck creates an endpoint.
+`-Strict` and `-StartSlide` retain their ordinary meanings. See [Strict mode](slide-authoring.md#validate-content-with-strict-mode) and [Start at a selected slide](navigation.md#start-at-a-selected-slide) for details. Source acquisition, parsing, start-slide validation, terminal validation, and optional strict validation finish before Deck creates an endpoint.
 
 Deck displays a four-digit local connection code. In a second terminal, run:
 
@@ -51,6 +53,12 @@ The presenter header shows `Code <dddd>` throughout the session, including while
 Both processes must run as the same OS user. On Windows, their elevation must also match. Matching non-elevated processes do not require elevation. Mixed-elevation and different-user connections are rejected before deck content is sent.
 
 Communication is local-only. Deck does not protect against malicious processes already running as the same OS user.
+
+Start presenter view from a URL:
+
+```powershell
+Show-Deck -Path https://raw.githubusercontent.com/jakehildreth/Deck/main/Examples/PresenterView.md -PresenterMode
+```
 
 ## Navigate and read notes
 
@@ -71,6 +79,24 @@ Only speaker notes scroll. Notes return to the top after a slide change. Bullet-
 Presenter help pauses auto-advance and does not change the audience display. End of Deck appears only in the presenter; the audience remains on the final slide. Press a backward key to return to that slide.
 
 The audience is read-only except for local exit. Closing the audience does not stop the presenter.
+
+## Advance slides automatically
+
+Use auto-advance in presenter view:
+
+```powershell
+Show-Deck -Path ./kiosk.md -PresenterMode
+```
+
+```yaml
+---
+autoAdvance: 5000
+---
+```
+
+Each slide and progressive bullet advances after 5000ms. A slide can override the delay with `<!-- autoAdvance: 500 -->` or disable it with `<!-- autoAdvance: 0 -->`.
+
+See [Auto-advance slides and bullets](customization.md#auto-advance-slides-and-bullets) for configuration details.
 
 ## Reconnect and recover
 
@@ -98,34 +124,10 @@ Local and web assets remain available through audience reconnects. Presenter-own
 
 Forced termination can leave stale socket paths or directories. Later Deck processes do not probe, reclaim, or delete them. Remove only known scratch leftovers manually after verifying that no process uses them.
 
+## Limitations
+
 ### Accepted macOS Ctrl+C startup limitation
 
 On macOS, Ctrl+C during audience connection startup in a `pwsh -Command` host can leave the host stopped instead of returning to a usable prompt. Use `q` or Escape for startup cancellation.
 
 Coordinator decision `ctrl-c-host-blocker-ab2a9c56`: Jake accepted this host edge-case failure. `q` and Escape work. Deck does not force process exit or add a Deck-specific exit-code workaround.
-
-## Additional Show-Deck examples
-
-Start presenter view from a URL:
-
-```powershell
-Show-Deck -Path https://raw.githubusercontent.com/jakehildreth/Deck/main/Examples/PresenterView.md -PresenterMode
-```
-
-Use auto-advance in presenter view:
-
-```powershell
-Show-Deck -Path ./kiosk.md -PresenterMode
-```
-
-```yaml
----
-autoAdvance: 5000
----
-```
-
-Each slide and progressive bullet advances after 5000ms. A slide can override the delay with `<!-- autoAdvance: 500 -->` or disable it with `<!-- autoAdvance: 0 -->`.
-
-## Release evidence
-
-The release matrix and its executed, blocked, and unverified cells are recorded in [Presenter view release evidence](presenter-view-release-evidence.md). The feature is not shippable until every required cell passes with the required evidence.
