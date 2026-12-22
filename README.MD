@@ -71,6 +71,10 @@ Show-Deck -Path ./presentation.md -StartSlide 5
 - [Slide authoring](docs/slide-authoring.md) — Build slide layouts, bullets, images, tables, code blocks, and blank slides; validate content with Strict mode.
 - [Format text, links, colors, headings, and table cells](docs/formatting.md)
 
+### Customization
+
+- [Customize colors, fonts, borders, pagination, timing, and bullets](docs/customization.md)
+
 ## Features
 
 
@@ -128,141 +132,6 @@ On macOS, Ctrl+C during audience startup in a `pwsh -Command` host has an accept
 
 Ordinary `Show-Deck -Path ./presentation.md` behavior is unchanged when neither mode is selected. See the [presenter view guide](docs/presenter-view.md) and [runnable example](Examples/PresenterView.md) for the complete commands and lifecycle.
 
-### Customization
-
-Configure in YAML frontmatter:
-
-```yaml
----
-background: black          # Background color
-foreground: white          # Text color
-border: magenta            # Border color
-borderStyle: rounded       # rounded, square, double, heavy, none
-pagination: false          # Show slide numbers
-paginationStyle: minimal   # minimal, fraction, text, progress, dots
-h1: default                # Figlet font for # titles (aliases: titleFont, h1Font)
-h2: default                # Figlet font for ## sections (aliases: sectionFont, h2Font)
-h3: default                # Figlet font for ### headers (aliases: headerFont, h3Font)
-h1Color: null              # Color for # titles (aliases: titleColor, h1FontColor)
-h2Color: null              # Color for ## sections (aliases: sectionColor, h2FontColor)
-h3Color: null              # Color for ### headers (aliases: headerColor, h3FontColor)
-autoAdvance: 0             # Milliseconds per state tick (0 = disabled)
-fadeBullets: false         # Fade revealed-but-older progressive (*) bullets
-fadeColor: null            # Fade tone (any Spectre color); default 'dim' when unset
----
-```
-
-`paginationStyle` options:
-
-| Value | Example |
-|-------|--------|
-| `minimal` | `5` |
-| `fraction` | `5/10` |
-| `text` | `Slide 5 of 10` |
-| `progress` | `█████░░░░░` |
-| `dots` | `○ ○ ● ○ ○` |
-
-Figlet font names for `h1`, `h2`, and `h3` must match one of the 25 bundled fonts. See [Examples/Features/FontShowcase.md](Examples/Features/FontShowcase.md) for a visual preview.
-
-Bundled fonts: `04B_03__` `04B_03B_` `04B_08__` `04B_09__` `04B_11__` `04B_19__` `04B_20__` `04B_21__` `04B_24__` `04B_25__` `5by5` `blocco` `Bytesized-Regular` `JacquardaBastarda9-Regular` `lisp-system-tools` `Micro5-Regular` `mini` `negative-quinpix` `PressStart2P` `Silkscreen` `Sixtyfour-Regular-VariableFont_BLED,SCAN` `small` `super-mario-brothers-3-all-stars` `Tiny5` `TinyUnicode`
-
-#### Heading Colors
-
-Heading colors can be specified three ways:
-
-1. **Inline HTML tags** (highest priority):
-```markdown
-# <red>Red Title</red>
-## <cyan>Cyan Section</cyan>
-### <green>Green Header</green>
-```
-
-2. **Frontmatter settings**:
-```yaml
-h1Color: red
-h2Color: cyan
-h3Color: green
-```
-
-3. **Foreground fallback** (if neither above is specified)
-
-Both `<colorname>text</colorname>` and `<span style="color:colorname">text</span>` syntax are supported.
-
-#### Per-Slide Overrides
-
-Any slide can override global frontmatter settings with HTML comments in the slide body. Overrides apply only to that slide.
-
-```markdown
-### My Slide
-<!-- paginationStyle: dots -->
-<!-- border: cyan -->
-<!-- h1: PressStart2P -->
-
-Slide content here.
-```
-
-Supported keys: `pagination`, `paginationStyle`, `h1`, `h2`, `h3`, `h1Color`, `h2Color`, `h3Color`, `border`, `borderStyle`, `autoAdvance`, `fadeBullets`, `fadeColor`.
-
-Set `<!-- autoAdvance: 0 -->` on a slide to disable a global timer for that slide only.
-
-See [Examples/Features/OverrideTest.md](Examples/Features/OverrideTest.md) for examples.
-
-#### Auto-Advance
-
-Set `autoAdvance` in frontmatter to advance the presentation automatically on a timer (milliseconds):
-
-```yaml
----
-autoAdvance: 3000
----
-```
-
-Each timer tick fires a `Next` action: reveals the next progressive bullet if any are hidden, otherwise advances to the next slide. The timer resets after every state change. Manual navigation always works regardless of the timer.
-
-Override per slide:
-
-```markdown
-### Fast Slide
-<!-- autoAdvance: 400 -->
-Advances after 400ms — useful for fade simulations.
-
----
-
-### Pause Here
-<!-- autoAdvance: 0 -->
-Auto-advance disabled. Manual input required.
-```
-
-See [Examples/Features/AutoAdvanceTest.md](Examples/Features/AutoAdvanceTest.md) for a working demo.
-
-#### Fading Bullets
-
-Ever notice how the whole bullet list sits there at full brightness while you're trying to talk about the third point? The audience is reading ahead (or rereading the first two) instead of listening to you. Rude.
-
-`fadeBullets` fixes that. Turn it on and every progressive (`*`) bullet you've already moved past drops to a dimmer tone, while the one you're actually on stays bright:
-
-```yaml
----
-fadeBullets: true      # fade the bullets I already covered
-fadeColor: grey19      # optional; skip it to just use dim
----
-```
-
-With no `fadeColor`, Deck uses Spectre's `dim` style, which keeps the bullet's color and just turns the lights down... a red bullet becomes a darker red. Want a specific shade instead? Set `fadeColor` to any Spectre color and it'll win over whatever inline colors the bullet already has (bold, italic, and links survive). Make a typo in the color name and Deck warns you, then falls back to `dim` instead of exploding mid-talk.
-
-Per-slide overrides work like everything else:
-
-```markdown
-### My Slide
-<!-- fadeBullets: true -->
-<!-- fadeColor: grey35 -->
-
-* first point
-* second point
-```
-
-Not sure which tone you like? Run [Examples/Features/FadeTest.md](Examples/Features/FadeTest.md) and look at them side by side.
-
 ## Examples
 
 See [Examples/ExampleDeck.md](Examples/ExampleDeck.md) for a comprehensive demo:
@@ -272,10 +141,6 @@ Show-Deck -Path ./Examples/ExampleDeck.md
 ```
 
 For speaker notes and two-terminal presenting, see [Examples/PresenterView.md](Examples/PresenterView.md).
-
-Additional examples in `Examples/Features/`:
-
-- [AutoAdvanceTest.md](Examples/Features/AutoAdvanceTest.md) - Auto-advance timer with per-slide overrides
 
 ## Requirements
 
