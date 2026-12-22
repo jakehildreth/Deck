@@ -58,12 +58,6 @@ Or load directly from a web URL:
 Show-Deck -Path https://exampledeck.jakehildreth.com
 ```
 
-Start from a specific slide:
-
-```powershell
-Show-Deck -Path ./presentation.md -StartSlide 5
-```
-
 ## Digging Deeper
 
 ### Slide authoring and formatting
@@ -71,18 +65,14 @@ Show-Deck -Path ./presentation.md -StartSlide 5
 - [Slide authoring](docs/slide-authoring.md) — Build slide layouts, bullets, images, tables, code blocks, and blank slides; validate content with Strict mode.
 - [Format text, links, colors, headings, and table cells](docs/formatting.md)
 
+### Navigation and presenter view
+
+- [Presentation navigation](docs/navigation.md) — Operate an ordinary presentation, reveal progressive bullets, and start at a selected slide.
+- [Presenter view](docs/presenter-view.md) — Use speaker notes, presenter-only controls, and a second audience terminal.
+
 ## Features
 
 
-
-### Navigation
-
-* Forward: Right, Down, Space, Enter, `n`, Page Down
-* Backward: Left, Up, Backspace, `p`, Page Up
-* Exit: Esc, Ctrl+C, `q`
-* Help: `?`
-
-The first slide shows a `[press ? for help]` hint in place of pagination. After the last slide an "End of Deck" screen is shown — press any backward key to return to the last slide, or Esc / `q` / Ctrl+C to exit.
 
 ### Presenter View
 
