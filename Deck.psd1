@@ -12,7 +12,6 @@
     PowerShellVersion='7.4'
     PrivateData=@{
         PSData=@{
-            ExternalModuleDependencies=@('Microsoft.PowerShell.Utility',                'Microsoft.PowerShell.Archive',                'Microsoft.PowerShell.Security')
             RequireLicenseAcceptance=$false
             Tags=@('Windows',                'MacOS',                'Linux')
         }
@@ -25,6 +24,6 @@
         Guid='e4e0bda1-0703-44a5-b70d-8fe704cd0643'
         ModuleName='Microsoft.PowerShell.PSResourceGet'
         ModuleVersion='1.2.0'
-    },        'Microsoft.PowerShell.Utility',        'Microsoft.PowerShell.Archive',        'Microsoft.PowerShell.Security')
+    })
     RootModule='Deck.psm1'
 }

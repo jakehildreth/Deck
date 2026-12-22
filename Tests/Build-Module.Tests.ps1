@@ -119,13 +119,21 @@ Describe 'Build-Module gallery dependencies' {
         Remove-Variable -Name DeckTestExternalModules, DeckTestSkippedModules -Scope Global -ErrorAction SilentlyContinue
     }
 
-    It 'Should not publish the built-in Management module as a dependency' {
+    It 'Should keep built-in PowerShell modules out of gallery dependencies' {
+        $builtInModules = @(
+            'Microsoft.PowerShell.Utility'
+            'Microsoft.PowerShell.Archive'
+            'Microsoft.PowerShell.Management'
+            'Microsoft.PowerShell.Security'
+        )
         $manifest = Import-PowerShellDataFile (Join-Path $PSScriptRoot '..' 'Deck.psd1')
         $requiredModules = @($manifest.RequiredModules | ForEach-Object {
             if ($_ -is [string]) { $_ } else { $_.ModuleName }
         })
-        $requiredModules | Should -Not -Contain 'Microsoft.PowerShell.Management'
-        $manifest.PrivateData.PSData.ExternalModuleDependencies | Should -Not -Contain 'Microsoft.PowerShell.Management'
+        foreach ($module in $builtInModules) {
+            $requiredModules | Should -Not -Contain $module
+            $manifest.PrivateData.PSData.ExternalModuleDependencies | Should -Not -Contain $module
+        }
 
         $global:DeckTestExternalModules = @()
         $global:DeckTestSkippedModules = @()
@@ -160,7 +168,9 @@ Describe 'Build-Module gallery dependencies' {
 
         & $script:buildScript
 
-        $global:DeckTestExternalModules | Should -Not -Contain 'Microsoft.PowerShell.Management'
-        $global:DeckTestSkippedModules | Should -Contain 'Microsoft.PowerShell.Management'
+        foreach ($module in $builtInModules) {
+            $global:DeckTestExternalModules | Should -Not -Contain $module
+            $global:DeckTestSkippedModules | Should -Contain $module
+        }
     }
 }
