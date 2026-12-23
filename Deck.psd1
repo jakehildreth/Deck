@@ -6,7 +6,7 @@
     CompatiblePSEditions=@('Core')
     Copyright='(c) 2026 - 2026 Jake Hildreth @ Gilmour Technologies Ltd. All rights reserved.'
     Description='Deck makes terminal presentations easy!'
-    FunctionsToExport='Show-Deck'
+    FunctionsToExport=@('Show-Deck', 'Export-Deck')
     GUID='409fc543-77b9-48d6-87cc-8bee16c2a20d'
     ModuleVersion='2026.6.20714'
     PowerShellVersion='7.4'
