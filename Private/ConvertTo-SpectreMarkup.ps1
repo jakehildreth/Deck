@@ -1,3 +1,151 @@
+function ConvertTo-SpectreLiteral {
+    <#
+    .SYNOPSIS
+        Escapes literal text while retaining intentional Spectre markup.
+
+    .DESCRIPTION
+        Preserves valid Spectre tags and existing escapes, then escapes every
+        remaining bracket so literal text cannot be interpreted as markup.
+
+    .PARAMETER Text
+        The literal text containing zero or more intentional Spectre tags.
+
+    .EXAMPLE
+        ConvertTo-SpectreLiteral -Text 'Array $x[0]'
+
+        Returns text whose index brackets are escaped.
+
+    .EXAMPLE
+        ConvertTo-SpectreLiteral -Text '[red]Red[/]'
+
+        Returns the valid Spectre color markup unchanged.
+
+    .EXAMPLE
+        ConvertTo-SpectreLiteral -Text '![[alt]](image.png)'
+
+        Preserves the escaped image brackets.
+
+    .OUTPUTS
+        System.String.
+
+    .NOTES
+        This is a terminal-adapter operation and performs no Markdown parsing.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyString()]
+        [string]$Text
+    )
+
+    $script:markupTokens = [ordered]@{}
+    $script:markupTokenIndex = 0
+    $script:markupDepth = 0
+    $result = [regex]::Replace($Text, '\x1b\[[0-9;?]*[ -/]*[@-~]|\[\[[^\[\]\r\n]*\]\]|(?<!\[)\[[^\[\]\r\n]*\](?!\])', {
+        param($match)
+        $token = $match.Value
+        $isValid = $token.StartsWith('[[') -or $token.StartsWith(([string][char]27 + '['), [System.StringComparison]::Ordinal)
+        if ($token -eq '[/]') {
+            $isValid = $script:markupDepth -gt 0
+            if ($isValid) {
+                $script:markupDepth--
+            }
+        } elseif (-not $isValid) {
+            try {
+                $null = [Spectre.Console.Markup]::new("${token}text[/]")
+                $isValid = $Text.IndexOf('[/]', $match.Index + $match.Length) -ge 0
+                if ($isValid) {
+                    $script:markupDepth++
+                }
+            } catch {
+                $isValid = $false
+            }
+        }
+        if (-not $isValid) {
+            return $token
+        }
+        $placeholder = [string][char]31 + "MARKUP${markupTokenIndex}" + [char]31
+        $markupTokens[$placeholder] = $token
+        $script:markupTokenIndex++
+        return $placeholder
+    })
+    $result = [Spectre.Console.Markup]::Escape($result)
+    foreach ($placeholder in $markupTokens.Keys) {
+        $result = $result.Replace($placeholder, $markupTokens[$placeholder])
+    }
+    $result
+}
+
+function ConvertTo-SpectreSemanticInlines {
+    <#
+    .SYNOPSIS
+        Constructs Spectre markup from format-neutral inline semantics.
+
+    .DESCRIPTION
+        Recursively adapts semantic text, code, emphasis, strikethrough, color,
+        and link nodes. It never parses Markdown from inline Source values.
+
+    .PARAMETER Inlines
+        The semantic inline nodes to adapt.
+
+    .EXAMPLE
+        ConvertTo-SpectreSemanticInlines -Inlines $heading.Inlines
+
+        Returns Spectre markup for a semantic heading.
+
+    .EXAMPLE
+        ConvertTo-SpectreSemanticInlines -Inlines $tableCell.Inlines
+
+        Returns Spectre markup for a semantic table cell.
+
+    .EXAMPLE
+        ConvertTo-SpectreSemanticInlines -Inlines $bulletLine.Inlines
+
+        Returns Spectre markup for a semantic bullet body.
+
+    .OUTPUTS
+        System.String.
+
+    .NOTES
+        Inline code text is escaped directly and is never reinterpreted.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [object[]]$Inlines
+    )
+
+    $parts = foreach ($inline in $Inlines) {
+        if ($inline.Type -eq 'Text') {
+            $literal = $inline.Source -replace '!\[([^\]]*)\]\(([^)]+)\)', '![[${1}]]($2)'
+            ConvertTo-SpectreLiteral -Text $literal
+        } elseif ($inline.Type -eq 'Code') {
+            '[grey on grey15]' + [Spectre.Console.Markup]::Escape($inline.Text) + '[/]'
+        } else {
+            $content = if (@($inline.Inlines).Count -gt 0) {
+                ConvertTo-SpectreSemanticInlines -Inlines $inline.Inlines
+            } else {
+                ConvertTo-SpectreLiteral -Text $inline.Text
+            }
+            $tag = switch ($inline.Type) {
+                'Bold' { 'bold' }
+                'Italic' { 'italic' }
+                'Strikethrough' { 'strikethrough' }
+                'Color' { $inline.Color }
+                'Link' { "link=$($inline.Url)" }
+                default { $null }
+            }
+            if ($tag) {
+                "[$tag]$content[/]"
+            } else {
+                $content
+            }
+        }
+    }
+    $parts -join ''
+}
+
 function ConvertTo-SpectreMarkup {
     <#
     .SYNOPSIS
@@ -27,6 +175,9 @@ function ConvertTo-SpectreMarkup {
     .PARAMETER Text
         The text containing markdown formatting to convert. Can be empty string.
         Accepts pipeline input.
+
+    .PARAMETER Inlines
+        Format-neutral semantic inlines to adapt without reparsing Markdown.
 
     .EXAMPLE
         ConvertTo-SpectreMarkup -Text "This is **bold** and *italic* text"
@@ -121,12 +272,20 @@ function ConvertTo-SpectreMarkup {
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true, ValueFromPipeline = $true)]
+        [Parameter(Mandatory = $true, ParameterSetName = 'Text', ValueFromPipeline = $true)]
         [AllowEmptyString()]
-        [string]$Text
+        [string]$Text,
+
+        [Parameter(Mandatory = $true, ParameterSetName = 'Semantic')]
+        [AllowEmptyCollection()]
+        [object[]]$Inlines
     )
 
     process {
+        if ($PSCmdlet.ParameterSetName -eq 'Semantic') {
+            return ConvertTo-SpectreSemanticInlines -Inlines $Inlines
+        }
+
         $result = $Text
 
         # Replace leading bullet markers (- and *) with unicode bullet character
@@ -204,44 +363,6 @@ function ConvertTo-SpectreMarkup {
             $result = $result.Replace($placeholder, $codeBlocks[$placeholder])
         }
 
-        # Preserve valid Spectre tags and existing escapes, then escape every
-        # remaining bracket so literal text cannot be parsed as markup.
-        $script:markupTokens = [ordered]@{}
-        $script:markupTokenIndex = 0
-        $script:markupDepth = 0
-        $result = [regex]::Replace($result, '\x1b\[[0-9;?]*[ -/]*[@-~]|\[\[[^\[\]\r\n]*\]\]|(?<!\[)\[[^\[\]\r\n]*\](?!\])', {
-            param($match)
-            $token = $match.Value
-            $isValid = $token.StartsWith('[[') -or $token.StartsWith(([string][char]27 + '['), [System.StringComparison]::Ordinal)
-            if ($token -eq '[/]') {
-                $isValid = $script:markupDepth -gt 0
-                if ($isValid) {
-                    $script:markupDepth--
-                }
-            } elseif (-not $isValid) {
-                try {
-                    $null = [Spectre.Console.Markup]::new("${token}text[/]")
-                    $isValid = $result.IndexOf('[/]', $match.Index + $match.Length) -ge 0
-                    if ($isValid) {
-                        $script:markupDepth++
-                    }
-                } catch {
-                    $isValid = $false
-                }
-            }
-            if (-not $isValid) {
-                return $token
-            }
-            $placeholder = [string][char]31 + "MARKUP${markupTokenIndex}" + [char]31
-            $markupTokens[$placeholder] = $token
-            $script:markupTokenIndex++
-            return $placeholder
-        })
-        $result = [Spectre.Console.Markup]::Escape($result)
-        foreach ($placeholder in $markupTokens.Keys) {
-            $result = $result.Replace($placeholder, $markupTokens[$placeholder])
-        }
-
-        return $result
+        return ConvertTo-SpectreLiteral -Text $result
     }
 }

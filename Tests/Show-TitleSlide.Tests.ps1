@@ -6,6 +6,7 @@ BeforeAll {
     . (Join-Path $modulePath 'Private/Get-SpectreColorFromSettings.ps1')
     . (Join-Path $modulePath 'Private/Get-PaginationText.ps1')
     . (Join-Path $modulePath 'Private/New-FigletText.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegments.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-DeckSemanticSlide.ps1')
     . (Join-Path $modulePath 'Private/Show-TitleSlide.ps1')
 

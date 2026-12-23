@@ -9,6 +9,46 @@ BeforeAll {
 }
 
 Describe 'Show-DeckSlide' {
+    It 'Passes content semantics and source metadata to the content renderer' {
+        $slide = [pscustomobject]@{
+            Content = @'
+### **Heading**
+
+Text with **bold**, *italic*, ~~strike~~, <red>color</red>, `**literal**`, and [site](https://example.com).
+* first
+* second
+'@
+            Overrides = @{}
+        }
+        $script:contentSemanticSlide = $null
+        $script:contentSourceSlide = $null
+        Mock Show-ContentSlide {
+            $script:contentSemanticSlide = $SemanticSlide
+            $script:contentSourceSlide = $Slide
+        }
+
+        Show-DeckSlide -Slide $slide -Settings @{ fadeBullets = $true } -VisibleBullets 1
+
+        $script:contentSourceSlide | Should -Be $slide
+        $script:contentSemanticSlide.Type | Should -Be 'Content'
+        $script:contentSemanticSlide.Blocks[0].Type | Should -Be 'Heading'
+        $script:contentSemanticSlide.Blocks[0].Level | Should -Be 3
+        $textLines = @($script:contentSemanticSlide.Blocks[1].Lines)
+        ($textLines[0].Inlines | Where-Object Type -eq 'Bold').Text | Should -Be 'bold'
+        ($textLines[0].Inlines | Where-Object Type -eq 'Italic').Text | Should -Be 'italic'
+        ($textLines[0].Inlines | Where-Object Type -eq 'Strikethrough').Text | Should -Be 'strike'
+        ($textLines[0].Inlines | Where-Object Type -eq 'Color').Color | Should -Be 'red'
+        ($textLines[0].Inlines | Where-Object Type -eq 'Code').Text | Should -Be '**literal**'
+        ($textLines[0].Inlines | Where-Object Type -eq 'Link').Url | Should -Be 'https://example.com'
+        $textLines[1].IsVisible | Should -BeTrue
+        $textLines[1].IsNewest | Should -BeTrue
+        $textLines[1].IsFaded | Should -BeFalse
+        $textLines[2].IsVisible | Should -BeFalse
+        $script:contentSemanticSlide.RevealState.VisibleProgressiveBullets | Should -Be 1
+        $script:contentSemanticSlide.RevealState.TotalProgressiveBullets | Should -Be 2
+        $script:contentSemanticSlide.RevealState.IsFinal | Should -BeFalse
+    }
+
     It 'Passes source metadata to relative image rendering' {
         $slide = [pscustomobject]@{
             Content = "![diagram](images/diagram.png)`nCaption"
