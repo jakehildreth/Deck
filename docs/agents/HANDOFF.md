@@ -39,5 +39,5 @@ State of the Deck repo after this session. Read this first next session.
 ```powershell
 git checkout main && git pull --ff-only
 gh issue list --state open
-Invoke-Pester ./Tests/ -Output Normal   # expect 154 pass / 7 pre-existing ConvertTo-SpectreMarkup fails
+Invoke-Pester ./Tests/ -Output Normal
 ```

@@ -18,7 +18,7 @@ Previously this combination would have been treated as a plain content slide wit
 
 ## H2 With Progressive Bullets
 
-* First point revealed on entry
+* First point revealed on first forward keypress
 * Second point revealed on next keypress
 * Third point revealed after that
 

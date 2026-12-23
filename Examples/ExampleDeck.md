@@ -296,7 +296,6 @@ Override settings per-slide using HTML comments:
 ```markdown
 <!-- pagination: false -->
 <!-- paginationStyle: progress -->
-<!-- background: #1a1a1a -->
 ```
 
 This slide uses `paginationStyle: fraction` override!

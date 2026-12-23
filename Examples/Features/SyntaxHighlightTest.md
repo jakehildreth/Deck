@@ -174,7 +174,7 @@ services:
 
 Use the language identifier after the opening fence:
 
-```markdown
+````markdown
 ```powershell
 if ($Language) {
     try {
@@ -185,6 +185,7 @@ if ($Language) {
     }
 }
 ```
+````
 
 ---
 

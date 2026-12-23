@@ -1,10 +1,10 @@
 ﻿# Changelog
 
-All notable changes to Deck are documented here. Versions are CalVer (`yyyy.M.dHHmm`), stamped at build time and published to PSGallery on every push.
+All notable changes to Deck are documented here. Versions are CalVer (`yyyy.M.dHHmm`) and stamped at build time. Qualifying pushes to `main` publish to PSGallery.
 
 ### 2026.12.42118
-- Add GitHub release publishing: every publish (true release on main, prerelease on other branches) creates a GitHub release with a zipped module artefact attached (#71)
-- True releases delete all accumulated prereleases and their git tags before shipping (ADR 0001)
+- Add GitHub release publishing: qualifying pushes to `main` create a GitHub release with a zipped module artefact attached (#71)
+- True releases delete all accumulated prereleases and their git tags after the replacement release and asset publish successfully (ADR 0001)
 - Publish workflow now triggers on `Tests/**` changes and declares `permissions: contents: write`
 
 ### 2026.11.271234
