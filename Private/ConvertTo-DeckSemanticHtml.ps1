@@ -117,48 +117,205 @@ function ConvertTo-DeckSemanticHtml {
     [void]$document.AppendLine('.line { min-height: 1.35em; white-space: pre-wrap; } .bullet { padding-left: 1em; }')
     [void]$document.AppendLine('pre { white-space: pre-wrap; } code { font-family: inherit; } a { color: inherit; }')
     [void]$document.AppendLine('table { border-collapse: collapse; } th, td { border: 1px solid currentColor; padding: 0.2em 0.5em; text-align: left; }')
+    [void]$document.AppendLine('.columns { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1em; }')
+    [void]$document.AppendLine('.image-layout { display: grid; grid-template-columns: 3fr 2fr; gap: 1em; align-items: center; }')
+    [void]$document.AppendLine('img { display: block; max-width: 100%; max-height: 5in; object-fit: contain; }')
+    [void]$document.AppendLine('.image-placeholder { box-sizing: border-box; width: 100%; padding: 1em; border: 1px dashed currentColor; text-align: center; }')
     [void]$document.AppendLine('</style></head><body>')
+
+    $testImageSignature = {
+        param(
+            [byte[]]$Bytes,
+            [string]$Extension
+        )
+
+        if ($Extension -eq 'svg') {
+            return [System.Text.Encoding]::UTF8.GetString($Bytes) -match '<svg[\s>]'
+        }
+        switch ($Extension) {
+            'png' {
+                $Bytes.Length -ge 8 -and $Bytes[0] -eq 0x89 -and $Bytes[1] -eq 0x50 -and
+                    $Bytes[2] -eq 0x4e -and $Bytes[3] -eq 0x47 -and $Bytes[4] -eq 0x0d -and
+                    $Bytes[5] -eq 0x0a -and $Bytes[6] -eq 0x1a -and $Bytes[7] -eq 0x0a
+            }
+            { $_ -in @('jpg', 'jpeg') } {
+                $Bytes.Length -ge 3 -and $Bytes[0] -eq 0xff -and $Bytes[1] -eq 0xd8 -and $Bytes[2] -eq 0xff
+            }
+            'gif' {
+                $Bytes.Length -ge 6 -and [System.Text.Encoding]::ASCII.GetString($Bytes, 0, 6) -in @('GIF87a', 'GIF89a')
+            }
+            'webp' {
+                $Bytes.Length -ge 12 -and [System.Text.Encoding]::ASCII.GetString($Bytes, 0, 4) -eq 'RIFF' -and
+                    [System.Text.Encoding]::ASCII.GetString($Bytes, 8, 4) -eq 'WEBP'
+            }
+            'bmp' {
+                $Bytes.Length -ge 2 -and $Bytes[0] -eq 0x42 -and $Bytes[1] -eq 0x4d
+            }
+            'ico' {
+                $Bytes.Length -ge 4 -and $Bytes[0] -eq 0 -and $Bytes[1] -eq 0 -and $Bytes[2] -eq 1 -and $Bytes[3] -eq 0
+            }
+            default { $false }
+        }
+    }
+
+    $emitBlock = {
+        param([object]$Block)
+
+        $html = [System.Text.StringBuilder]::new()
+        switch ($Block.Type) {
+            'Heading' {
+                $level = [Math]::Min(3, [Math]::Max(1, [int]$Block.Level))
+                $content = & $emitInlines $Block.Inlines
+                [void]$html.AppendLine("<h$level>$content</h$level>")
+            }
+            'Text' {
+                foreach ($line in $Block.Lines) {
+                    if (-not $line.IsVisible) { continue }
+                    $content = & $emitInlines $line.Inlines
+                    $prefix = if ($line.Bullet) { '• ' } else { '' }
+                    $class = if ($line.Bullet) { 'line bullet' } else { 'line' }
+                    $indentation = [System.Net.WebUtility]::HtmlEncode([string]$line.Indentation)
+                    [void]$html.AppendLine("<div class=`"$class`">$indentation$prefix$content</div>")
+                }
+            }
+            'Code' {
+                if ($Block.IsHighlighted -and $Block.Lines.Count -gt 0) {
+                    [void]$html.AppendLine('<pre><code>')
+                    foreach ($line in $Block.Lines) {
+                        foreach ($token in $line.Tokens) {
+                            $tokenText = [System.Net.WebUtility]::HtmlEncode([string]$token.Text)
+                            $styles = [System.Collections.Generic.List[string]]::new()
+                            if ($token.Foreground) {
+                                [void]$styles.Add("color:$(& $cssColor $token.Foreground $foreground)")
+                            }
+                            if ($token.Background) {
+                                [void]$styles.Add("background-color:$(& $cssColor $token.Background 'transparent')")
+                            }
+                            if ($token.Decoration) {
+                                $decoration = ([string]$token.Decoration).Replace('strikethrough', 'line-through')
+                                [void]$styles.Add("text-decoration:$decoration")
+                            }
+                            if ($styles.Count -gt 0) {
+                                $tokenText = "<span style=`"$($styles -join ';')`">$tokenText</span>"
+                            }
+                            if ($token.Url) {
+                                $tokenUrl = [System.Net.WebUtility]::HtmlEncode([string]$token.Url)
+                                $tokenText = "<a href=`"$tokenUrl`">$tokenText</a>"
+                            }
+                            [void]$html.Append($tokenText)
+                        }
+                        [void]$html.AppendLine()
+                    }
+                    [void]$html.AppendLine('</code></pre>')
+                } else {
+                    $content = [System.Net.WebUtility]::HtmlEncode([string]$Block.Content)
+                    [void]$html.AppendLine("<pre><code>$content</code></pre>")
+                }
+            }
+            'Table' {
+                [void]$html.AppendLine('<table><thead><tr>')
+                foreach ($column in $Block.Columns) {
+                    $alignment = ([string]$column.Alignment).ToLowerInvariant()
+                    $prefix = if ($column.Bullet) { '• ' } else { '' }
+                    $indentation = [System.Net.WebUtility]::HtmlEncode([string]$column.Indentation)
+                    [void]$html.AppendLine("<th style=`"text-align:$alignment`">$indentation$prefix$(& $emitInlines $column.Inlines)</th>")
+                }
+                [void]$html.AppendLine('</tr></thead><tbody>')
+                foreach ($row in $Block.Rows) {
+                    [void]$html.AppendLine('<tr>')
+                    for ($cellIndex = 0; $cellIndex -lt $row.Count; $cellIndex++) {
+                        $cell = $row[$cellIndex]
+                        $alignment = ([string]$Block.Columns[$cellIndex].Alignment).ToLowerInvariant()
+                        $prefix = if ($cell.Bullet) { '• ' } else { '' }
+                        $indentation = [System.Net.WebUtility]::HtmlEncode([string]$cell.Indentation)
+                        [void]$html.AppendLine("<td style=`"text-align:$alignment`">$indentation$prefix$(& $emitInlines $cell.Inlines)</td>")
+                    }
+                    [void]$html.AppendLine('</tr>')
+                }
+                [void]$html.AppendLine('</tbody></table>')
+            }
+            'Image' {
+                $assetPath = [string]$Block.Path
+                $imagePath = $assetPath
+                $imageFailure = $null
+                $mediaType = $null
+                if ($imagePath -notmatch '^https?://') {
+                    if (-not [System.IO.Path]::IsPathRooted($imagePath)) {
+                        $sourceDirectory = [System.IO.Path]::GetDirectoryName([string]$Block.SourceFile)
+                        $imagePath = Join-Path $sourceDirectory $imagePath
+                    }
+                    $extension = [System.IO.Path]::GetExtension($imagePath).TrimStart('.').ToLowerInvariant()
+                    $mediaType = switch ($extension) {
+                        'png' { 'image/png' }
+                        'jpg' { 'image/jpeg' }
+                        'jpeg' { 'image/jpeg' }
+                        'gif' { 'image/gif' }
+                        'svg' { 'image/svg+xml' }
+                        'webp' { 'image/webp' }
+                        'bmp' { 'image/bmp' }
+                        'ico' { 'image/x-icon' }
+                        default { $null }
+                    }
+                    if (-not $mediaType) {
+                        $imageFailure = 'has an unsupported image format'
+                    } else {
+                        try {
+                            $bytes = [System.IO.File]::ReadAllBytes($imagePath)
+                            if (& $testImageSignature $bytes $extension) {
+                                $imagePath = "data:$mediaType;base64,$([Convert]::ToBase64String($bytes))"
+                            } else {
+                                $imageFailure = 'has unsupported or invalid image data'
+                            }
+                        } catch {
+                            $imageFailure = "could not be read: $($_.Exception.Message)"
+                        }
+                    }
+                }
+                $alt = [System.Net.WebUtility]::HtmlEncode([string]$Block.AltText)
+                if ($imageFailure) {
+                    Write-Warning "Slide $($Block.SlideNumber) image '$assetPath' $imageFailure; using its alt-text placeholder."
+                    $placeholder = if ($Block.IsDecorative) { 'Image unavailable' } else { $alt }
+                    [void]$html.AppendLine("<div class=`"image-placeholder`">$placeholder</div>")
+                } else {
+                    $source = [System.Net.WebUtility]::HtmlEncode($imagePath)
+                    $decorative = if ($Block.IsDecorative) { ' aria-hidden="true"' } else { '' }
+                    [void]$html.AppendLine("<img src=`"$source`" alt=`"$alt`"$decorative>")
+                }
+            }
+        }
+        $html.ToString()
+    }
+
+    $emitBlocks = {
+        param([object[]]$Blocks)
+
+        $html = [System.Text.StringBuilder]::new()
+        foreach ($block in $Blocks) {
+            [void]$html.Append((& $emitBlock $block))
+        }
+        $html.ToString()
+    }
 
     foreach ($slide in $SemanticSlides) {
         $type = [string]$slide.Type
         [void]$document.AppendLine("<section class=`"slide $($type.ToLowerInvariant())`" data-terminal-width=`"$TerminalWidth`" data-terminal-height=`"$TerminalHeight`">")
-        foreach ($block in $slide.Blocks) {
-            switch ($block.Type) {
-                'Heading' {
-                    $level = [Math]::Min(3, [Math]::Max(1, [int]$block.Level))
-                    $content = & $emitInlines $block.Inlines
-                    [void]$document.AppendLine("<h$level>$content</h$level>")
-                }
-                'Text' {
-                    foreach ($line in $block.Lines) {
-                        if (-not $line.IsVisible) { continue }
-                        $content = & $emitInlines $line.Inlines
-                        $prefix = if ($line.Bullet) { '• ' } else { '' }
-                        $class = if ($line.Bullet) { 'line bullet' } else { 'line' }
-                        $indentation = [System.Net.WebUtility]::HtmlEncode([string]$line.Indentation)
-                        [void]$document.AppendLine("<div class=`"$class`">$indentation$prefix$content</div>")
-                    }
-                }
-                'Code' {
-                    $content = [System.Net.WebUtility]::HtmlEncode([string]$block.Content)
-                    [void]$document.AppendLine("<pre><code>$content</code></pre>")
-                }
-                'Table' {
-                    [void]$document.AppendLine('<table><thead><tr>')
-                    foreach ($column in $block.Columns) {
-                        [void]$document.AppendLine("<th>$(& $emitInlines $column.Inlines)</th>")
-                    }
-                    [void]$document.AppendLine('</tr></thead><tbody>')
-                    foreach ($row in $block.Rows) {
-                        [void]$document.AppendLine('<tr>')
-                        foreach ($cell in $row) {
-                            [void]$document.AppendLine("<td>$(& $emitInlines $cell.Inlines)</td>")
-                        }
-                        [void]$document.AppendLine('</tr>')
-                    }
-                    [void]$document.AppendLine('</tbody></table>')
-                }
+        if ($type -eq 'MultiColumn') {
+            [void]$document.Append((& $emitBlocks $slide.Blocks))
+            [void]$document.AppendLine('<div class="columns">')
+            foreach ($column in $slide.Columns) {
+                [void]$document.AppendLine('<div class="column">')
+                [void]$document.Append((& $emitBlocks $column.Blocks))
+                [void]$document.AppendLine('</div>')
             }
+            [void]$document.AppendLine('</div>')
+        } elseif ($type -eq 'Image') {
+            [void]$document.AppendLine('<div class="image-layout"><div class="image-copy">')
+            [void]$document.Append((& $emitBlocks @($slide.Blocks | Where-Object Type -ne 'Image')))
+            [void]$document.AppendLine('</div><div class="image-asset">')
+            [void]$document.Append((& $emitBlocks @($slide.Blocks | Where-Object Type -eq 'Image')))
+            [void]$document.AppendLine('</div></div>')
+        } else {
+            [void]$document.Append((& $emitBlocks $slide.Blocks))
         }
         [void]$document.AppendLine('</section>')
     }

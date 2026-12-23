@@ -418,6 +418,7 @@ function ConvertTo-DeckSemanticSlide {
                     Path = $segment.Path
                     Source = $segment.Source
                     SourceFile = $Slide.SourceFile
+                    SlideNumber = $Slide.Number
                 })
             }
         }
@@ -509,6 +510,7 @@ function ConvertTo-DeckSemanticSlide {
             Path = $imageSegment.Path
             Source = $imageSegment.Source
             SourceFile = $Slide.SourceFile
+            SlideNumber = $Slide.Number
         })
     }
 

@@ -113,10 +113,8 @@ function Export-Deck {
             $semanticSlides = [System.Collections.Generic.List[object]]::new()
             foreach ($slide in $presentation.Slides) {
                 if ($slide.IsBlank) { continue }
+                Add-Member -InputObject $slide -NotePropertyName 'SourceFile' -NotePropertyValue $sourcePath -Force
                 $semantic = ConvertTo-DeckSemanticSlide -Slide $slide -VisibleBullets ([int]::MaxValue) -Settings $presentation.Settings
-                if ($semantic.Type -notin @('Title', 'Section', 'Content')) {
-                    throw [System.NotSupportedException]::new("Slide $($slide.Number) uses $($semantic.Type), which PDF export does not support yet.")
-                }
                 [void]$semanticSlides.Add($semantic)
             }
             if ($semanticSlides.Count -eq 0) {

@@ -9,5 +9,7 @@
   <ItemGroup>
     <!-- iText provides independent structural assertions for rendered PDFs. -->
     <PackageReference Include="itext7" Version="9.3.0" />
+    <!-- ImageSharp decodes embedded image samples for first-frame assertions. -->
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.11" />
   </ItemGroup>
 </Project>
