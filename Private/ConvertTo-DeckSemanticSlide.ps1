@@ -1,4 +1,4 @@
-function ConvertTo-DeckSemanticInlines {
+function ConvertTo-DeckSemanticInline {
     <#
     .SYNOPSIS
         Converts authored inline Markdown into format-neutral inline semantics.
@@ -12,17 +12,17 @@ function ConvertTo-DeckSemanticInlines {
         The authored inline text to convert.
 
     .EXAMPLE
-        ConvertTo-DeckSemanticInlines -Text '**bold** and *italic*'
+        ConvertTo-DeckSemanticInline -Text '**bold** and *italic*'
 
         Returns Bold and Italic inlines separated by literal text.
 
     .EXAMPLE
-        ConvertTo-DeckSemanticInlines -Text '`**literal**`'
+        ConvertTo-DeckSemanticInline -Text '`**literal**`'
 
         Returns one Code inline whose text retains the asterisks.
 
     .EXAMPLE
-        ConvertTo-DeckSemanticInlines -Text '[Deck](https://example.com)'
+        ConvertTo-DeckSemanticInline -Text '[Deck](https://example.com)'
 
         Returns one Link inline with the display text and destination URL.
 
@@ -70,29 +70,29 @@ function ConvertTo-DeckSemanticInlines {
             $type = 'Color'
             $color = $Matches[1]
             $innerText = $Matches[2]
-            $children = [object[]]@(ConvertTo-DeckSemanticInlines -Text $innerText)
+            $children = [object[]]@(ConvertTo-DeckSemanticInline -Text $innerText)
         } elseif ($source -match '^<([a-zA-Z][a-zA-Z0-9]*)>(.*?)</\1>$') {
             $type = 'Color'
             $color = $Matches[1]
             $innerText = $Matches[2]
-            $children = [object[]]@(ConvertTo-DeckSemanticInlines -Text $innerText)
+            $children = [object[]]@(ConvertTo-DeckSemanticInline -Text $innerText)
         } elseif ($source -match '^\[([^\]]+)\]\((https?://[^)]+)\)$') {
             $type = 'Link'
             $innerText = $Matches[1]
             $url = $Matches[2]
-            $children = [object[]]@(ConvertTo-DeckSemanticInlines -Text $innerText)
+            $children = [object[]]@(ConvertTo-DeckSemanticInline -Text $innerText)
         } elseif ($source -match '^\*\*[^*]+\*\*$|^__[^_]+__$') {
             $type = 'Bold'
             $innerText = $source.Substring(2, $source.Length - 4)
-            $children = [object[]]@(ConvertTo-DeckSemanticInlines -Text $innerText)
+            $children = [object[]]@(ConvertTo-DeckSemanticInline -Text $innerText)
         } elseif ($source -match '^~~[^~]+~~$') {
             $type = 'Strikethrough'
             $innerText = $source.Substring(2, $source.Length - 4)
-            $children = [object[]]@(ConvertTo-DeckSemanticInlines -Text $innerText)
+            $children = [object[]]@(ConvertTo-DeckSemanticInline -Text $innerText)
         } else {
             $type = 'Italic'
             $innerText = $source.Substring(1, $source.Length - 2)
-            $children = [object[]]@(ConvertTo-DeckSemanticInlines -Text $innerText)
+            $children = [object[]]@(ConvertTo-DeckSemanticInline -Text $innerText)
         }
 
         $displayText = if ($children.Count -gt 0) {
@@ -152,11 +152,6 @@ function ConvertTo-DeckSemanticSlide {
         Returns a title slide containing one level-one heading block.
 
     .EXAMPLE
-        ConvertTo-DeckSemanticSlide -Slide ([PSCustomObject]@{ Content = '## Section' })
-
-        Returns a section slide containing one level-two heading block.
-
-    .EXAMPLE
         ConvertTo-DeckSemanticSlide -Slide ([PSCustomObject]@{ Content = "### Details`n`nBody" })
 
         Returns a content slide with heading and text blocks.
@@ -210,7 +205,14 @@ function ConvertTo-DeckSemanticSlide {
     if ($slideType) {
         $headingLevel = if ($slideType -eq 'Title') { 1 } else { 2 }
         if ($Slide.Content -notmatch "^#{$headingLevel}\s+(.+)$") {
-            throw "$slideType slide does not contain a valid $('#' * $headingLevel) heading"
+            $exception = [System.IO.InvalidDataException]::new("$slideType slide does not contain a valid $('#' * $headingLevel) heading")
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                $exception,
+                'DeckSemanticHeadingInvalid',
+                [System.Management.Automation.ErrorCategory]::InvalidData,
+                $Slide
+            )
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
 
         $headingText = $Matches[1].Trim()
@@ -219,7 +221,7 @@ function ConvertTo-DeckSemanticSlide {
             Blocks = [object[]]@([PSCustomObject]@{
                 Type = 'Heading'
                 Level = $headingLevel
-                Inlines = [object[]]@(ConvertTo-DeckSemanticInlines -Text $headingText)
+                Inlines = [object[]]@(ConvertTo-DeckSemanticInline -Text $headingText)
             })
             BodySource = ''
             RevealState = [PSCustomObject]@{
@@ -233,7 +235,7 @@ function ConvertTo-DeckSemanticSlide {
     $convertBlocks = {
         param(
             [string]$Content,
-            [bool]$IncludeImages,
+            [switch]$IncludeImages,
             [int]$RevealOffset
         )
 
@@ -286,7 +288,7 @@ function ConvertTo-DeckSemanticSlide {
                         Source = $line
                         Bullet = $bullet
                         Indentation = $indentation
-                        Inlines = [object[]]@(ConvertTo-DeckSemanticInlines -Text $lineText)
+                        Inlines = [object[]]@(ConvertTo-DeckSemanticInline -Text $lineText)
                         IsVisible = $isVisible
                         IsNewest = $isNewest
                         IsFaded = $isFaded
@@ -351,65 +353,7 @@ function ConvertTo-DeckSemanticSlide {
                     Lines = $codeLines
                 })
             } elseif ($segment.Type -eq 'Table') {
-                $convertCell = {
-                    param([string]$Text)
-                    $bullet = $null
-                    $indentation = ''
-                    $cellText = $Text
-                    if ($Text -match '^(\s*)[-*]\s+(.*)$') {
-                        $bullet = 'Static'
-                        $indentation = $Matches[1]
-                        $cellText = $Matches[2]
-                    }
-                    [PSCustomObject]@{
-                        Bullet = $bullet
-                        Indentation = $indentation
-                        Inlines = [object[]]@(ConvertTo-DeckSemanticInlines -Text $cellText)
-                    }
-                }
-
-                $tableLines = @($segment.RawTable -split "`r?`n" | Where-Object { $_.Trim() -ne '' })
-                $headerCells = @($tableLines[0].Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
-                $separatorCells = @($tableLines[1].Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
-                $columns = [System.Collections.Generic.List[object]]::new()
-                for ($columnIndex = 0; $columnIndex -lt $headerCells.Count; $columnIndex++) {
-                    $alignment = 'Left'
-                    if ($columnIndex -lt $separatorCells.Count) {
-                        $separator = $separatorCells[$columnIndex]
-                        $leftColon = $separator.StartsWith(':')
-                        $rightColon = $separator.EndsWith(':')
-                        if ($leftColon -and $rightColon) {
-                            $alignment = 'Center'
-                        } elseif ($rightColon) {
-                            $alignment = 'Right'
-                        }
-                    }
-                    $cell = & $convertCell $headerCells[$columnIndex]
-                    [void]$columns.Add([PSCustomObject]@{
-                        Alignment = $alignment
-                        Bullet = $cell.Bullet
-                        Indentation = $cell.Indentation
-                        Inlines = $cell.Inlines
-                    })
-                }
-
-                $rows = [System.Collections.Generic.List[object]]::new()
-                foreach ($dataLine in @($tableLines | Select-Object -Skip 2)) {
-                    $rawCells = @($dataLine.Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
-                    $cells = [System.Collections.Generic.List[object]]::new()
-                    for ($columnIndex = 0; $columnIndex -lt $headerCells.Count; $columnIndex++) {
-                        $cellText = if ($columnIndex -lt $rawCells.Count) { $rawCells[$columnIndex] } else { '' }
-                        [void]$cells.Add((& $convertCell $cellText))
-                    }
-                    [void]$rows.Add([object[]]$cells.ToArray())
-                }
-
-                [void]$blocks.Add([PSCustomObject]@{
-                    Type = 'Table'
-                    RawTable = $segment.RawTable
-                    Columns = [object[]]$columns.ToArray()
-                    Rows = [object[]]$rows.ToArray()
-                })
+                [void]$blocks.Add((ConvertTo-DeckSemanticTable -RawTable $segment.RawTable))
             } elseif ($segment.Type -eq 'Image') {
                 [void]$blocks.Add([PSCustomObject]@{
                     Type = 'Image'
@@ -439,7 +383,7 @@ function ConvertTo-DeckSemanticSlide {
             [void]$blocks.Add([PSCustomObject]@{
                 Type = 'Heading'
                 Level = $headingLevel
-                Inlines = [object[]]@(ConvertTo-DeckSemanticInlines -Text $headingText)
+                Inlines = [object[]]@(ConvertTo-DeckSemanticInline -Text $headingText)
             })
         }
 
@@ -447,7 +391,7 @@ function ConvertTo-DeckSemanticSlide {
         $totalProgressiveBullets = 0
         foreach ($columnContent in @(Split-DeckColumnContent -Content $bodyContent)) {
             $columnSource = $columnContent.Trim()
-            $converted = & $convertBlocks $columnSource $true $totalProgressiveBullets
+            $converted = & $convertBlocks -Content $columnSource -IncludeImages -RevealOffset $totalProgressiveBullets
             $totalProgressiveBullets += $converted.ProgressiveBulletCount
             [void]$columns.Add([PSCustomObject]@{
                 Type = 'Column'
@@ -491,11 +435,11 @@ function ConvertTo-DeckSemanticSlide {
         [void]$blocks.Add([PSCustomObject]@{
             Type = 'Heading'
             Level = $headingLevel
-            Inlines = [object[]]@(ConvertTo-DeckSemanticInlines -Text $headingText)
+            Inlines = [object[]]@(ConvertTo-DeckSemanticInline -Text $headingText)
         })
     }
 
-    $converted = & $convertBlocks $bodyContent (-not $isImageSlide) 0
+    $converted = & $convertBlocks -Content $bodyContent -IncludeImages:(-not $isImageSlide) -RevealOffset 0
     foreach ($block in $converted.Blocks) {
         [void]$blocks.Add($block)
     }

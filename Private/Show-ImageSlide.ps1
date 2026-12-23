@@ -180,39 +180,8 @@ Key benefits of our solution.
             $headerText = $null
             $headingColor = $null
             if ($hasHeader) {
-                $getHeadingColor = {
-                    param([object[]]$Inlines)
-                    foreach ($inline in $Inlines) {
-                        if ($inline.Type -eq 'Color') {
-                            return $inline.Color
-                        }
-                        $nestedColor = & $getHeadingColor $inline.Inlines
-                        if ($nestedColor) {
-                            return $nestedColor
-                        }
-                    }
-                    $null
-                }
-                $getHeadingLiteral = {
-                    param([object[]]$Inlines)
-                    $parts = foreach ($inline in $Inlines) {
-                        if ($inline.Type -eq 'Color') {
-                            & $getHeadingLiteral $inline.Inlines
-                        } elseif ($inline.Type -eq 'Code' -or $inline.Type -eq 'Text') {
-                            $inline.Source
-                        } elseif ($inline.Type -eq 'Link') {
-                            '[' + (& $getHeadingLiteral $inline.Inlines) + '](' + $inline.Url + ')'
-                        } else {
-                            $delimiterLength = if ($inline.Type -eq 'Italic') { 1 } else { 2 }
-                            $inline.Source.Substring(0, $delimiterLength) +
-                                (& $getHeadingLiteral $inline.Inlines) +
-                                $inline.Source.Substring($inline.Source.Length - $delimiterLength)
-                        }
-                    }
-                    $parts -join ''
-                }
-                $headerText = & $getHeadingLiteral $heading.Inlines
-                $headingColor = & $getHeadingColor $heading.Inlines
+                $headerText = ConvertTo-DeckSemanticLiteral -Inlines $heading.Inlines
+                $headingColor = Get-DeckSemanticInlineColor -Inlines $heading.Inlines
                 Write-Verbose "  Header: $headerText"
             }
 
@@ -270,21 +239,7 @@ Key benefits of our solution.
                         $tableRenderable = New-TableRenderable -SemanticTable $segment
                         $leftRenderables.Add($tableRenderable)
                     } else {
-                        $convertedLines = [System.Collections.Generic.List[string]]::new()
-                        foreach ($line in $segment.Lines) {
-                            if (-not $line.IsVisible) {
-                                $convertedLines.Add('')
-                            } elseif ($line.Bullet -eq 'Progressive') {
-                                if ($line.IsFaded) {
-                                    $convertedLines.Add((Format-ProgressiveBulletLine -SemanticLine $line -Fade -FadeColor $fade.Color))
-                                } else {
-                                    $convertedLines.Add((Format-ProgressiveBulletLine -SemanticLine $line))
-                                }
-                            } else {
-                                $prefix = if ($line.Bullet -eq 'Static') { $line.Indentation + '• ' } else { '' }
-                                $convertedLines.Add($prefix + (ConvertTo-SpectreMarkup -Inlines $line.Inlines))
-                            }
-                        }
+                        $convertedLines = @(ConvertTo-DeckSemanticTextLine -Lines $segment.Lines -FadeColor $fade.Color)
 
                         $textMarkup = [Spectre.Console.Markup]::new(($convertedLines -join "`n"))
                         $leftRenderables.Add($textMarkup)

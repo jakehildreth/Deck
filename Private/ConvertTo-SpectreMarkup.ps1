@@ -76,7 +76,156 @@ function ConvertTo-SpectreLiteral {
     $result
 }
 
-function ConvertTo-SpectreSemanticInlines {
+function Get-DeckSemanticInlineColor {
+    <#
+    .SYNOPSIS
+        Finds the first explicit color in semantic inline content.
+    .DESCRIPTION
+        Recursively inspects formatting nodes while ignoring color-like literal
+        text and inline code, matching terminal heading-color precedence.
+    .PARAMETER Inlines
+        The semantic inline nodes to inspect.
+    .EXAMPLE
+        Get-DeckSemanticInlineColor -Inlines $heading.Inlines
+        Returns the first authored heading color, if present.
+    .EXAMPLE
+        Get-DeckSemanticInlineColor -Inlines $tableCell.Inlines
+        Finds a nested color without reparsing Markdown.
+    .EXAMPLE
+        Get-DeckSemanticInlineColor -Inlines $code.Inlines
+        Returns no color for literal inline-code content.
+    .OUTPUTS
+        System.String or null.
+    .NOTES
+        Inline-code Source text is never interpreted as a color node.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [object[]]$Inlines
+    )
+
+    foreach ($inline in $Inlines) {
+        if ($inline.Type -eq 'Color') { return $inline.Color }
+        $nestedColor = Get-DeckSemanticInlineColor -Inlines @($inline.Inlines)
+        if ($nestedColor) { return $nestedColor }
+    }
+    $null
+}
+
+function ConvertTo-DeckSemanticLiteral {
+    <#
+    .SYNOPSIS
+        Reconstructs authored Markdown from semantic inline nodes.
+    .DESCRIPTION
+        Preserves literal code and text, recursively removes color wrappers, and
+        restores link and formatting delimiters for terminal figlet headings.
+    .PARAMETER Inlines
+        The semantic inline nodes to reconstruct.
+    .EXAMPLE
+        ConvertTo-DeckSemanticLiteral -Inlines $heading.Inlines
+        Returns authored heading Markdown without color wrappers.
+    .EXAMPLE
+        ConvertTo-DeckSemanticLiteral -Inlines $boldHeading.Inlines
+        Retains bold delimiters around nested heading content.
+    .EXAMPLE
+        ConvertTo-DeckSemanticLiteral -Inlines $linkedHeading.Inlines
+        Retains the authored HTTP link destination.
+    .OUTPUTS
+        System.String.
+    .NOTES
+        This is literal reconstruction, not a second Markdown parser.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [object[]]$Inlines
+    )
+
+    $parts = foreach ($inline in $Inlines) {
+        switch ($inline.Type) {
+            'Color' { ConvertTo-DeckSemanticLiteral -Inlines $inline.Inlines }
+            { $_ -in @('Code', 'Text') } { $inline.Source }
+            'Link' { '[' + (ConvertTo-DeckSemanticLiteral -Inlines $inline.Inlines) + '](' + $inline.Url + ')' }
+            default {
+                $delimiterLength = if ($inline.Type -eq 'Italic') { 1 } else { 2 }
+                $inline.Source.Substring(0, $delimiterLength) +
+                    (ConvertTo-DeckSemanticLiteral -Inlines $inline.Inlines) +
+                    $inline.Source.Substring($inline.Source.Length - $delimiterLength)
+            }
+        }
+    }
+    $parts -join ''
+}
+
+function ConvertTo-DeckSemanticTextLine {
+    <#
+    .SYNOPSIS
+        Adapts semantic text lines to terminal markup.
+    .DESCRIPTION
+        Applies final visibility, progressive fade, bullet prefixes, and inline
+        conversion once for content, image, and multi-column terminal renderers.
+    .PARAMETER Lines
+        The semantic text lines to adapt.
+    .PARAMETER FadeColor
+        The resolved fade color for older visible progressive bullets.
+    .PARAMETER Measure
+        Includes every line without reveal placeholders for layout measurement.
+    .PARAMETER HiddenWidth
+        The width of whitespace used for hidden lines in measured columns.
+    .EXAMPLE
+        ConvertTo-DeckSemanticTextLine -Lines $block.Lines
+        Returns visible lines with terminal bullet and inline markup.
+    .EXAMPLE
+        ConvertTo-DeckSemanticTextLine -Lines $block.Lines -FadeColor grey19
+        Applies fade semantics to older progressive bullets.
+    .EXAMPLE
+        ConvertTo-DeckSemanticTextLine -Lines $block.Lines -Measure
+        Returns all lines for column measurement.
+    .OUTPUTS
+        System.String[].
+    .NOTES
+        Hidden ordinary lines are empty; hidden measured columns retain width.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [AllowEmptyCollection()]
+        [object[]]$Lines,
+
+        [Parameter()]
+        [string]$FadeColor,
+
+        [Parameter()]
+        [switch]$Measure,
+
+        [Parameter()]
+        [ValidateRange(0, [int]::MaxValue)]
+        [int]$HiddenWidth = 0
+    )
+
+    foreach ($line in $Lines) {
+        if ($Measure.IsPresent) {
+            $prefix = if ($line.Bullet) { $line.Indentation + '• ' } else { '' }
+            $prefix + (ConvertTo-SpectreMarkup -Inlines $line.Inlines)
+        } elseif (-not $line.IsVisible) {
+            ' ' * $HiddenWidth
+        } elseif ($line.Bullet -eq 'Progressive') {
+            if ($line.IsFaded) {
+                Format-ProgressiveBulletLine -SemanticLine $line -Fade -FadeColor $FadeColor
+            } else {
+                Format-ProgressiveBulletLine -SemanticLine $line
+            }
+        } else {
+            $prefix = if ($line.Bullet) { $line.Indentation + '• ' } else { '' }
+            $prefix + (ConvertTo-SpectreMarkup -Inlines $line.Inlines)
+        }
+    }
+}
+
+function ConvertTo-SpectreSemanticInline {
     <#
     .SYNOPSIS
         Constructs Spectre markup from format-neutral inline semantics.
@@ -89,17 +238,17 @@ function ConvertTo-SpectreSemanticInlines {
         The semantic inline nodes to adapt.
 
     .EXAMPLE
-        ConvertTo-SpectreSemanticInlines -Inlines $heading.Inlines
+        ConvertTo-SpectreSemanticInline -Inlines $heading.Inlines
 
         Returns Spectre markup for a semantic heading.
 
     .EXAMPLE
-        ConvertTo-SpectreSemanticInlines -Inlines $tableCell.Inlines
+        ConvertTo-SpectreSemanticInline -Inlines $tableCell.Inlines
 
         Returns Spectre markup for a semantic table cell.
 
     .EXAMPLE
-        ConvertTo-SpectreSemanticInlines -Inlines $bulletLine.Inlines
+        ConvertTo-SpectreSemanticInline -Inlines $bulletLine.Inlines
 
         Returns Spectre markup for a semantic bullet body.
 
@@ -124,7 +273,7 @@ function ConvertTo-SpectreSemanticInlines {
             '[grey on grey15]' + [Spectre.Console.Markup]::Escape($inline.Text) + '[/]'
         } else {
             $content = if (@($inline.Inlines).Count -gt 0) {
-                ConvertTo-SpectreSemanticInlines -Inlines $inline.Inlines
+                ConvertTo-SpectreSemanticInline -Inlines $inline.Inlines
             } else {
                 ConvertTo-SpectreLiteral -Text $inline.Text
             }
@@ -283,7 +432,7 @@ function ConvertTo-SpectreMarkup {
 
     process {
         if ($PSCmdlet.ParameterSetName -eq 'Semantic') {
-            return ConvertTo-SpectreSemanticInlines -Inlines $Inlines
+            return ConvertTo-SpectreSemanticInline -Inlines $Inlines
         }
 
         $result = $Text

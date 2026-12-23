@@ -39,7 +39,7 @@ Inline HTTP(S) links in slides and notes remain clickable. Bare URLs remain unli
 | `-PassThru` | Off | Return one `FileInfo` for the created PDF. The command otherwise returns nothing. |
 | `-WhatIf` / `-Confirm` | Standard | Preview or confirm the export through PowerShell `ShouldProcess`. |
 
-Slides are scaled uniformly and centered without changing their aspect ratio. In notes layout, the slide uses the upper portion and notes use the lower portion of the printable area.
+Slides are scaled uniformly and centered without changing their aspect ratio. In notes layout, the slide uses the upper portion and notes use the lower portion of the printable area. Full-color export retains Spectre color values, including numbered colors, and applies global and per-slide `h1Color`, `h2Color`, and `h3Color` settings. Inline color markup takes precedence over heading settings.
 
 ## Browser selection
 
@@ -49,11 +49,11 @@ Automation can set `DECK_PDF_BROWSER=Chromium` to require the pinned fallback. T
 
 ## Warnings and errors
 
-- A missing, unreadable, or unsupported image produces a warning with its slide and asset identity. Export continues with an alt-text placeholder.
+- A missing, unreadable, undecodable, or unsupported local or remote image produces a warning with its slide and asset identity. Export continues with an alt-text placeholder.
 - Notes start at 11 pt and shrink only when needed, using one size across the document.
 - Below 8 pt, interactive export warns and prompts with default **No**. Noninteractive export fails unless `-AllowSmallNotes` is supplied.
 - Notes below 4 pt fail export.
-- Slide overflow and non-image rendering failures abort export. Source, download, rendering, and output failures are non-terminating command errors. Invalid invocation-wide parameters are terminating parameter errors.
+- Slide overflow and non-image rendering failures abort export. Source, download, rendering, and output failures are non-terminating command errors. Invalid invocation-wide parameters, including margins that leave no printable area for the selected paper and orientation, are terminating parameter errors.
 - Existing files are protected unless `-Force` is supplied.
 - Failures do not leave a completed PDF or temporary export files.
 

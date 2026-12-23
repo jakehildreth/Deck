@@ -109,14 +109,14 @@ jobs:
         name: pdf-integration-${{ matrix.platform }}
         path: |
           ./Artefacts/TestResults/pdf-integration-${{ matrix.platform }}.xml
-          ./Artefacts/Pdf/comprehensive-landscape.pdf
-          ./Artefacts/Pdf/comprehensive-notes.pdf
+          ./Artefacts/Pdf/
         if-no-files-found: warn
 
   installed-browser-smoke:
     runs-on: windows-2025
     env:
       DECK_TEST_INSTALLED_BROWSER: 'true'
+      DECK_PDF_ARTIFACT_PATH: ${{ github.workspace }}/Artefacts/Pdf
 
     steps:
     - name: Checkout code
@@ -152,7 +152,9 @@ jobs:
       uses: actions/upload-artifact@v4
       with:
         name: pdf-installed-browser-smoke-windows-x64
-        path: ./Artefacts/TestResults/pdf-installed-browser-smoke-windows-x64.xml
+        path: |
+          ./Artefacts/TestResults/pdf-installed-browser-smoke-windows-x64.xml
+          ./Artefacts/Pdf/
         if-no-files-found: warn
 
   publish:

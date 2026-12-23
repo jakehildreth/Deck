@@ -153,39 +153,8 @@ Get-Process | Select-Object Name
             $headingLevel = 3
             if ($hasHeader) {
                 $headingLevel = $heading.Level
-                $getHeadingColor = {
-                    param([object[]]$Inlines)
-                    foreach ($inline in $Inlines) {
-                        if ($inline.Type -eq 'Color') {
-                            return $inline.Color
-                        }
-                        $nestedColor = & $getHeadingColor $inline.Inlines
-                        if ($nestedColor) {
-                            return $nestedColor
-                        }
-                    }
-                    $null
-                }
-                $getHeadingLiteral = {
-                    param([object[]]$Inlines)
-                    $parts = foreach ($inline in $Inlines) {
-                        if ($inline.Type -eq 'Color') {
-                            & $getHeadingLiteral $inline.Inlines
-                        } elseif ($inline.Type -eq 'Code' -or $inline.Type -eq 'Text') {
-                            $inline.Source
-                        } elseif ($inline.Type -eq 'Link') {
-                            '[' + (& $getHeadingLiteral $inline.Inlines) + '](' + $inline.Url + ')'
-                        } else {
-                            $delimiterLength = if ($inline.Type -eq 'Italic') { 1 } else { 2 }
-                            $inline.Source.Substring(0, $delimiterLength) +
-                                (& $getHeadingLiteral $inline.Inlines) +
-                                $inline.Source.Substring($inline.Source.Length - $delimiterLength)
-                        }
-                    }
-                    $parts -join ''
-                }
-                $headerText = & $getHeadingLiteral $heading.Inlines
-                $headingColor = & $getHeadingColor $heading.Inlines
+                $headerText = ConvertTo-DeckSemanticLiteral -Inlines $heading.Inlines
+                $headingColor = Get-DeckSemanticInlineColor -Inlines $heading.Inlines
                 Write-Verbose "  Header (H$headingLevel): $headerText"
             }
 
@@ -322,21 +291,7 @@ Get-Process | Select-Object Name
                         $availableWidth = $windowWidth - 8  # Account for panel padding (4 left + 4 right)
                         $leftPadding = [math]::Max(0, [math]::Floor(($availableWidth - $maxLineLength) / 2))
                         
-                        $convertedLines = [System.Collections.Generic.List[string]]::new()
-                        foreach ($line in $lines) {
-                            if (-not $line.IsVisible) {
-                                $convertedLines.Add('')
-                            } elseif ($line.Bullet -eq 'Progressive') {
-                                if ($line.IsFaded) {
-                                    $convertedLines.Add((Format-ProgressiveBulletLine -SemanticLine $line -Fade -FadeColor $fade.Color))
-                                } else {
-                                    $convertedLines.Add((Format-ProgressiveBulletLine -SemanticLine $line))
-                                }
-                            } else {
-                                $prefix = if ($line.Bullet -eq 'Static') { $line.Indentation + '• ' } else { '' }
-                                $convertedLines.Add($prefix + (ConvertTo-SpectreMarkup -Inlines $line.Inlines))
-                            }
-                        }
+                        $convertedLines = @(ConvertTo-DeckSemanticTextLine -Lines $lines -FadeColor $fade.Color)
                         
                         # Rebuild content with padding
                         $paddedLines = $convertedLines | ForEach-Object {

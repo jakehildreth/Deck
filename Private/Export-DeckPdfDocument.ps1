@@ -25,7 +25,14 @@ function Import-DeckPdfEngine {
     if ('Microsoft.Playwright.Playwright' -as [type]) { return }
     $assemblyPath = Join-Path $PSScriptRoot '..' 'Lib' 'Core' 'Microsoft.Playwright.dll'
     if (-not [System.IO.File]::Exists($assemblyPath)) {
-        throw "Microsoft.Playwright is missing from Deck's Lib/Core directory. Build or reinstall Deck."
+        $exception = [System.IO.FileNotFoundException]::new("Microsoft.Playwright is missing from Deck's Lib/Core directory. Build or reinstall Deck.", $assemblyPath)
+        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+            $exception,
+            'DeckPdfEngineMissing',
+            [System.Management.Automation.ErrorCategory]::ObjectNotFound,
+            $assemblyPath
+        )
+        $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
     Write-Verbose "Loading Playwright from $assemblyPath"
     Add-Type -Path $assemblyPath -ErrorAction Stop
@@ -57,7 +64,7 @@ function New-DeckPlaywright {
     [Microsoft.Playwright.Playwright]::CreateAsync().GetAwaiter().GetResult()
 }
 
-function Launch-DeckPdfBrowser {
+function Start-DeckPdfBrowserCandidate {
     <#
     .SYNOPSIS
         Launches and validates one Chromium browser candidate.
@@ -69,13 +76,13 @@ function Launch-DeckPdfBrowser {
     .PARAMETER Channel
         The optional chrome or msedge browser channel.
     .EXAMPLE
-        Launch-DeckPdfBrowser -Playwright $playwright -Channel chrome
+        Start-DeckPdfBrowserCandidate -Playwright $playwright -Channel chrome
         Launches installed Chrome.
     .EXAMPLE
-        Launch-DeckPdfBrowser -Playwright $playwright -Channel msedge
+        Start-DeckPdfBrowserCandidate -Playwright $playwright -Channel msedge
         Launches installed Edge.
     .EXAMPLE
-        Launch-DeckPdfBrowser -Playwright $playwright
+        Start-DeckPdfBrowserCandidate -Playwright $playwright
         Launches matching pinned Chromium.
     .OUTPUTS
         Microsoft.Playwright.IBrowser.
@@ -112,7 +119,7 @@ function Install-DeckPlaywrightChromium {
         Install-DeckPlaywrightChromium -Verbose
         Installs Chromium with Playwright's installation diagnostics.
     .EXAMPLE
-        Install-DeckPlaywrightChromium; Launch-DeckPdfBrowser -Playwright $playwright
+        Install-DeckPlaywrightChromium; Start-DeckPdfBrowserCandidate -Playwright $playwright
         Installs and launches matching Chromium.
     .OUTPUTS
         None.
@@ -124,7 +131,14 @@ function Install-DeckPlaywrightChromium {
 
     $exitCode = [Microsoft.Playwright.Program]::Main([string[]]@('install', 'chromium'))
     if ($exitCode -ne 0) {
-        throw "Playwright Chromium installation failed with exit code $exitCode."
+        $exception = [System.InvalidOperationException]::new("Playwright Chromium installation failed with exit code $exitCode.")
+        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+            $exception,
+            'DeckChromiumInstallFailed',
+            [System.Management.Automation.ErrorCategory]::InvalidOperation,
+            $exitCode
+        )
+        $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
 }
 
@@ -163,7 +177,7 @@ function Start-DeckPdfBrowser {
             @{ Channel = 'msedge'; Name = 'Edge' }
         )) {
             try {
-                $browser = Launch-DeckPdfBrowser -Playwright $Playwright -Channel $candidate.Channel
+                $browser = Start-DeckPdfBrowserCandidate -Playwright $Playwright -Channel $candidate.Channel
                 Write-Verbose "Using installed $($candidate.Name) $($browser.Version) for PDF export."
                 return [pscustomobject]@{ Browser = $browser; Name = $candidate.Name }
             } catch {
@@ -173,7 +187,7 @@ function Start-DeckPdfBrowser {
     }
 
     Install-DeckPlaywrightChromium
-    $browser = Launch-DeckPdfBrowser -Playwright $Playwright
+    $browser = Start-DeckPdfBrowserCandidate -Playwright $Playwright
     Write-Verbose "Using pinned Playwright Chromium $($browser.Version) for PDF export."
     [pscustomobject]@{ Browser = $browser; Name = 'Chromium' }
 }
@@ -250,13 +264,29 @@ function Write-DeckPdfPage {
 
     $uri = [System.Uri]::new([System.IO.Path]::GetFullPath($HtmlPath)).AbsoluteUri
     $null = $Page.GotoAsync($uri).GetAwaiter().GetResult()
+    $failureJson = $Page.EvaluateAsync[string]('(async () => { await window.deckLayout; return document.documentElement.dataset.imageFailures || "[]"; })()').GetAwaiter().GetResult()
+    foreach ($imageFailure in @($failureJson | ConvertFrom-Json)) {
+        Write-Warning "Slide $($imageFailure.slideNumber) image '$($imageFailure.assetPath)' could not be downloaded or decoded; using its alt-text placeholder."
+    }
     $overflow = $Page.EvaluateAsync[string]('document.documentElement.dataset.slideOverflow || ""').GetAwaiter().GetResult()
     if (-not [string]::IsNullOrWhiteSpace($overflow)) {
-        throw [System.IO.InvalidDataException]::new($overflow)
+        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+            [System.IO.InvalidDataException]::new($overflow),
+            'DeckSlideOverflow',
+            [System.Management.Automation.ErrorCategory]::InvalidData,
+            $OutputPath
+        )
+        $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
     $layoutReady = $Page.EvaluateAsync[string]('document.documentElement.dataset.layoutReady || ""').GetAwaiter().GetResult()
     if ($layoutReady -ne 'true') {
-        throw [System.IO.InvalidDataException]::new('Browser slide layout did not complete; PDF export was cancelled.')
+        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+            [System.IO.InvalidDataException]::new('Browser slide layout did not complete; PDF export was cancelled.'),
+            'DeckPdfLayoutFailed',
+            [System.Management.Automation.ErrorCategory]::InvalidData,
+            $OutputPath
+        )
+        $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
     $options = [Microsoft.Playwright.PagePdfOptions]::new()
     $options.Path = $OutputPath
@@ -266,7 +296,7 @@ function Write-DeckPdfPage {
     $null = $Page.PdfAsync($options).GetAwaiter().GetResult()
 }
 
-function Close-DeckPdfResources {
+function Close-DeckPdfResource {
     <#
     .SYNOPSIS
         Releases Deck-owned Playwright resources.
@@ -280,13 +310,13 @@ function Close-DeckPdfResources {
     .PARAMETER Playwright
         The optional Playwright runtime to dispose.
     .EXAMPLE
-        Close-DeckPdfResources -Page $page -Browser $browser -Playwright $playwright
+        Close-DeckPdfResource -Page $page -Browser $browser -Playwright $playwright
         Releases all PDF rendering resources.
     .EXAMPLE
-        Close-DeckPdfResources -Browser $browser -Playwright $playwright
+        Close-DeckPdfResource -Browser $browser -Playwright $playwright
         Releases resources when page creation failed.
     .EXAMPLE
-        Close-DeckPdfResources -Playwright $playwright
+        Close-DeckPdfResource -Playwright $playwright
         Disposes the runtime when browser discovery failed.
     .OUTPUTS
         None.
@@ -316,6 +346,50 @@ function Close-DeckPdfResources {
     }
 }
 
+function Invoke-DeckPdfPageOperation {
+    <#
+    .SYNOPSIS
+        Runs one operation with Deck-owned browser page lifetime management.
+    .DESCRIPTION
+        Imports Playwright, selects a launch-validated browser, creates a page,
+        invokes the supplied operation, and reliably releases every resource.
+    .PARAMETER Operation
+        A scriptblock that accepts the rendering page as its first argument.
+    .EXAMPLE
+        Invoke-DeckPdfPageOperation -Operation { param($page) $page.TitleAsync().GetAwaiter().GetResult() }
+        Runs a page operation and returns its result.
+    .EXAMPLE
+        Invoke-DeckPdfPageOperation -Operation { param($page) Write-DeckPdfPage -Page $page -HtmlPath $html -OutputPath $pdf }
+        Writes a PDF without duplicating browser setup and cleanup.
+    .EXAMPLE
+        Invoke-DeckPdfPageOperation -Operation { param($page) $page.EvaluateAsync[string]('document.title').GetAwaiter().GetResult() }
+        Evaluates browser document state with managed resources.
+    .OUTPUTS
+        Any output produced by Operation.
+    .NOTES
+        Cleanup is best effort and does not mask the operation's primary error.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [scriptblock]$Operation
+    )
+
+    Import-DeckPdfEngine
+    $playwright = $null
+    $browser = $null
+    $page = $null
+    try {
+        $playwright = New-DeckPlaywright
+        $session = Start-DeckPdfBrowser -Playwright $playwright
+        $browser = $session.Browser
+        $page = New-DeckPdfPage -Browser $browser
+        & $Operation $page
+    } finally {
+        Close-DeckPdfResource -Page $page -Browser $browser -Playwright $playwright
+    }
+}
+
 function Measure-DeckPdfNotesFontSize {
     <#
     .SYNOPSIS
@@ -328,6 +402,12 @@ function Measure-DeckPdfNotesFontSize {
     .EXAMPLE
         Measure-DeckPdfNotesFontSize -HtmlPath ./deck.html
         Returns the required notes size in points.
+    .EXAMPLE
+        Measure-DeckPdfNotesFontSize -HtmlPath ./presenter.html -Verbose
+        Measures notes and reports browser discovery diagnostics.
+    .EXAMPLE
+        $size = Measure-DeckPdfNotesFontSize -HtmlPath $temporaryHtml
+        Stores the document-wide notes size for threshold validation.
     .OUTPUTS
         System.Double.
     .NOTES
@@ -339,21 +419,12 @@ function Measure-DeckPdfNotesFontSize {
         [string]$HtmlPath
     )
 
-    Import-DeckPdfEngine
-    $playwright = $null
-    $browser = $null
-    $page = $null
-    try {
-        $playwright = New-DeckPlaywright
-        $session = Start-DeckPdfBrowser -Playwright $playwright
-        $browser = $session.Browser
-        $page = New-DeckPdfPage -Browser $browser
+    Invoke-DeckPdfPageOperation -Operation {
+        param($page)
         $uri = [System.Uri]::new([System.IO.Path]::GetFullPath($HtmlPath)).AbsoluteUri
         $null = $page.GotoAsync($uri).GetAwaiter().GetResult()
         $size = $page.EvaluateAsync[string]('document.documentElement.dataset.notesFontSize').GetAwaiter().GetResult()
         [double]::Parse($size, [System.Globalization.CultureInfo]::InvariantCulture)
-    } finally {
-        Close-DeckPdfResources -Page $page -Browser $browser -Playwright $playwright
     }
 }
 
@@ -391,17 +462,8 @@ function Export-DeckPdfDocument {
         [string]$OutputPath
     )
 
-    Import-DeckPdfEngine
-    $playwright = $null
-    $browser = $null
-    $page = $null
-    try {
-        $playwright = New-DeckPlaywright
-        $session = Start-DeckPdfBrowser -Playwright $playwright
-        $browser = $session.Browser
-        $page = New-DeckPdfPage -Browser $browser
+    Invoke-DeckPdfPageOperation -Operation {
+        param($page)
         Write-DeckPdfPage -Page $page -HtmlPath $HtmlPath -OutputPath $OutputPath
-    } finally {
-        Close-DeckPdfResources -Page $page -Browser $browser -Playwright $playwright
     }
 }

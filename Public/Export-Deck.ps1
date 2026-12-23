@@ -137,6 +137,7 @@ function Export-Deck {
     )
 
     process {
+        Assert-DeckPdfMargin -PageSize $PageSize -Margin $Margin -IncludeSpeakerNotes:$IncludeSpeakerNotes
         $sourceUri = $null
         $isWebSource = [System.Uri]::TryCreate($Path, [System.UriKind]::Absolute, [ref]$sourceUri) -and
             $sourceUri.Scheme -in @('http', 'https')
@@ -210,13 +211,18 @@ function Export-Deck {
             $semanticSlides = [System.Collections.Generic.List[object]]::new()
             foreach ($slide in $presentation.Slides) {
                 if ($slide.IsBlank -and (-not $IncludeSpeakerNotes.IsPresent -or [string]::IsNullOrWhiteSpace($slide.Notes))) { continue }
+                $slideSettings = $presentation.Settings.Clone()
+                if ($slide.Overrides) {
+                    foreach ($key in $slide.Overrides.Keys) { $slideSettings[$key] = $slide.Overrides[$key] }
+                }
                 if ($slide.IsBlank) {
                     $semantic = [PSCustomObject]@{ Type = 'Blank'; Blocks = [object[]]@() }
                 } else {
                     Add-Member -InputObject $slide -NotePropertyName 'SourceFile' -NotePropertyValue $sourcePath -Force
-                    $semantic = ConvertTo-DeckSemanticSlide -Slide $slide -VisibleBullets ([int]::MaxValue) -Settings $presentation.Settings
+                    $semantic = ConvertTo-DeckSemanticSlide -Slide $slide -VisibleBullets ([int]::MaxValue) -Settings $slideSettings
                 }
                 Add-Member -InputObject $semantic -NotePropertyName 'Notes' -NotePropertyValue $slide.Notes -Force
+                Add-Member -InputObject $semantic -NotePropertyName 'Settings' -NotePropertyValue $slideSettings -Force
                 [void]$semanticSlides.Add($semantic)
             }
             if ($semanticSlides.Count -eq 0) {
