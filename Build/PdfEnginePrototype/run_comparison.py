@@ -91,7 +91,7 @@ def setup() -> None:
         "pythonEnvironmentBytes": directory_size(VENV),
         "weasyPrintExecutableBytes": directory_size(TOOLS / "weasyprint"),
         "playwrightBrowserBytes": directory_size(BROWSERS),
-    }, indent=2))
+    }, indent=2), encoding="utf-8")
 
 
 def prepare_fixtures(remote_base: str) -> list[tuple[str, Path]]:
@@ -100,23 +100,23 @@ def prepare_fixtures(remote_base: str) -> list[tuple[str, Path]]:
     shutil.copytree(ROOT / "assets", prepared / "assets", dirs_exist_ok=True)
     requests = []
     for layout in ("landscape", "portrait"):
-        css = (ROOT / "fixture.css").read_text()
+        css = (ROOT / "fixture.css").read_text(encoding="utf-8")
         css = css.replace("__ORIENTATION__", layout)
         css = css.replace("__SLIDE_HEIGHT__", "7.7in" if layout == "landscape" else "10.2in")
         css = css.replace("__CONTENT_HEIGHT__", "7.7in" if layout == "landscape" else "6.5in")
-        (prepared / f"fixture-{layout}.css").write_text(css)
-        html = (ROOT / "fixture.html").read_text().replace("__LAYOUT__", layout).replace("__REMOTE_BASE__", remote_base)
+        (prepared / f"fixture-{layout}.css").write_text(css, encoding="utf-8")
+        html = (ROOT / "fixture.html").read_text(encoding="utf-8").replace("__LAYOUT__", layout).replace("__REMOTE_BASE__", remote_base)
         html = html.replace("fixture.css", f"fixture-{layout}.css")
         path = prepared / f"{layout}.html"
-        path.write_text(html)
+        path.write_text(html, encoding="utf-8")
         requests.append((layout, path))
-    css = (ROOT / "fixture.css").read_text().replace("__ORIENTATION__", "landscape")
+    css = (ROOT / "fixture.css").read_text(encoding="utf-8").replace("__ORIENTATION__", "landscape")
     css = css.replace("__SLIDE_HEIGHT__", "7.7in").replace("__CONTENT_HEIGHT__", "7.7in")
     css += "\n.slide { break-inside: auto !important; }\n"
-    (prepared / "fixture-overflow.css").write_text(css)
-    html = (ROOT / "overflow.html").read_text().replace("fixture.css", "fixture-overflow.css")
+    (prepared / "fixture-overflow.css").write_text(css, encoding="utf-8")
+    html = (ROOT / "overflow.html").read_text(encoding="utf-8").replace("fixture.css", "fixture-overflow.css")
     path = prepared / "overflow.html"
-    path.write_text(html)
+    path.write_text(html, encoding="utf-8")
     requests.append(("overflow", path))
     return requests
 
@@ -141,7 +141,7 @@ def render() -> None:
                         for layout, path in fixtures for run_number in ((1, 2) if layout != "overflow" else (1,))]
             if engine != "weasyprint":
                 request_path = OUTPUT / "metrics" / f"{engine}-requests.json"
-                request_path.write_text(json.dumps(requests))
+                request_path.write_text(json.dumps(requests), encoding="utf-8")
                 try:
                     started = time.monotonic()
                     result = run(["dotnet", str(BROWSER_DLL), engine, str(request_path)], environment)
@@ -169,7 +169,7 @@ def render() -> None:
                     engine_metrics["stderr"] = error.stderr
     finally:
         server.shutdown()
-    (OUTPUT / "metrics" / "render.json").write_text(json.dumps(all_metrics, indent=2))
+    (OUTPUT / "metrics" / "render.json").write_text(json.dumps(all_metrics, indent=2), encoding="utf-8")
     run([str(VENV_PYTHON), str(ROOT / "inspect_pdfs.py")])
 
 

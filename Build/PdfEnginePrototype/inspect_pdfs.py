@@ -80,7 +80,7 @@ def main() -> None:
             })
     report = {"documents": results, "repeatability": comparisons}
     output = ROOT / "output" / "inspection.json"
-    output.write_text(json.dumps(report, indent=2))
+    output.write_text(json.dumps(report, indent=2), encoding="utf-8")
     lines = ["# PDF engine prototype summary", "", "| Engine | Layout | Pages | Links | Images | Colors | Repeat render |", "|---|---|---:|---:|---:|---:|---|"]
     for item in results:
         if item["run"] != 1:
@@ -93,7 +93,7 @@ def main() -> None:
             colors=len(set().union(*(set(page["textColors"]) for page in item["pages"]))),
             repeat="same" if repeat and repeat["renderedPagesEqual"] else "different" if repeat else "n/a",
         ))
-    (ROOT / "output" / "summary.md").write_text("\n".join(lines) + "\n")
+    (ROOT / "output" / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(json.dumps({"documents": len(results), "repeatability": comparisons}, indent=2))
 
 
