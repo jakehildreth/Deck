@@ -11,6 +11,7 @@ BeforeAll {
     $script:inspectorDll = Join-Path $script:inspectorOutput 'PdfInspector.dll'
 
     Import-Module (Join-Path $moduleRoot 'Deck.psd1') -Force
+    Import-Module Microsoft.PowerShell.ThreadJob -ErrorAction Stop
 
     function Get-PdfStructure {
         param([Parameter(Mandatory = $true)][string]$Path)
@@ -18,6 +19,45 @@ BeforeAll {
         $json = & dotnet exec --roll-forward Major $script:inspectorDll $Path
         if ($LASTEXITCODE -ne 0) { throw "Unable to inspect PDF '$Path'." }
         $json | ConvertFrom-Json
+    }
+
+    function Start-TestDeckWebServer {
+        param(
+            [Parameter(Mandatory = $true)][string]$Content,
+            [Parameter()][byte[]]$Image,
+            [Parameter()][string]$ImagePath
+        )
+
+        $tcpListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+        $tcpListener.Start()
+        $port = $tcpListener.LocalEndpoint.Port
+        $tcpListener.Stop()
+        $listener = [System.Net.HttpListener]::new()
+        $listener.Prefixes.Add("http://127.0.0.1:$port/")
+        $listener.Start()
+        $job = Start-ThreadJob -ArgumentList $listener, $Content, $Image, $ImagePath -ScriptBlock {
+            param($Listener, $Markdown, $ImageBytes, $RelativeImagePath)
+            $requestCount = if ($ImageBytes) { 2 } else { 1 }
+            for ($requestIndex = 0; $requestIndex -lt $requestCount; $requestIndex++) {
+                $context = $Listener.GetContext()
+                $isImageRequest = $ImageBytes -and $context.Request.Url.AbsolutePath -eq $RelativeImagePath
+                $buffer = if ($isImageRequest) {
+                    $ImageBytes
+                } else {
+                    [System.Text.Encoding]::UTF8.GetBytes($Markdown)
+                }
+                $context.Response.ContentType = if ($isImageRequest) { 'image/png' } else { 'text/markdown; charset=utf-8' }
+                $context.Response.ContentLength64 = $buffer.Length
+                $context.Response.OutputStream.Write($buffer, 0, $buffer.Length)
+                $context.Response.OutputStream.Close()
+            }
+            $Listener.Stop()
+        }
+        [pscustomobject]@{
+            Url = "http://127.0.0.1:$port/deck.md"
+            Listener = $listener
+            Job = $job
+        }
     }
 
     function Invoke-NotesExportWithAnswer {
@@ -743,14 +783,168 @@ Get-Process
             $source = Join-Path $TestDrive 'failure.md'
             $output = Join-Path $TestDrive 'failure.pdf'
             Set-Content -Path $source -Value '# Failure'
-            Mock Export-DeckPdfDocument { throw 'Browser rendering failed.' }
+            Mock Export-DeckPdfDocument {
+                [System.IO.File]::WriteAllText($OutputPath, 'partial pdf')
+                throw 'Browser rendering failed.'
+            }
 
             Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable exportError
             'continued' | Should -Be 'continued'
 
             $output | Should -Not -Exist
+            @(Get-ChildItem -Path $TestDrive -Filter '.deck-*.pdf' -File) | Should -BeNullOrEmpty
             $exportError.FullyQualifiedErrorId | Should -Contain 'DeckPdfExportFailed,Export-Deck'
+            $exportError.CategoryInfo.Category | Should -Contain 'WriteError'
             $exportError.Exception.Message | Should -Match 'Browser rendering failed\.'
+        }
+    }
+
+    Context 'Failure behavior' {
+        It 'Rejects unsupported source schemes as terminating parameter errors' {
+            $caught = try {
+                Export-Deck -Format Pdf -Path 'ftp://example.com/deck.md' -WhatIf -ErrorAction Stop
+                $null
+            } catch {
+                $_
+            }
+
+            $caught.Exception | Should -BeOfType [System.Management.Automation.ParameterBindingException]
+        }
+
+        It 'Reports missing local sources as non-terminating read errors' {
+            $source = Join-Path $TestDrive 'missing-source.md'
+            $output = Join-Path $TestDrive 'missing-source.pdf'
+
+            Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable exportError
+            'continued' | Should -Be 'continued'
+
+            $output | Should -Not -Exist
+            $exportError.FullyQualifiedErrorId | Should -Contain 'DeckSourceReadFailed,Export-Deck'
+            $exportError.CategoryInfo.Category | Should -Contain 'ReadError'
+        }
+
+        It 'Reports download failures as non-terminating read errors and removes temporary sources' {
+            $output = Join-Path $TestDrive 'failed-download.pdf'
+            $temporaryFilesBefore = @(Get-ChildItem -Path ([System.IO.Path]::GetTempPath()) -Filter 'deck-*.md' -File | Select-Object -ExpandProperty FullName)
+
+            Export-Deck -Format Pdf -Path 'http://127.0.0.1:1/deck.md' -OutputPath $output -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable exportError
+            'continued' | Should -Be 'continued'
+
+            $output | Should -Not -Exist
+            $exportError.FullyQualifiedErrorId | Should -Contain 'DeckSourceDownloadFailed,Export-Deck'
+            $exportError.CategoryInfo.Category | Should -Contain 'ReadError'
+            $temporaryFilesAfter = @(Get-ChildItem -Path ([System.IO.Path]::GetTempPath()) -Filter 'deck-*.md' -File | Select-Object -ExpandProperty FullName)
+            @($temporaryFilesAfter | Where-Object { $_ -notin $temporaryFilesBefore }) | Should -BeNullOrEmpty
+        }
+
+        It 'Reports output directory failures as non-terminating write errors' {
+            $source = Join-Path $TestDrive 'output-failure.md'
+            $blockedDirectory = Join-Path $TestDrive 'blocked-output'
+            $output = Join-Path $blockedDirectory 'output-failure.pdf'
+            Set-Content -Path $source -Value '# Output failure'
+            Set-Content -Path $blockedDirectory -Value 'not a directory'
+
+            Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable exportError
+            'continued' | Should -Be 'continued'
+
+            $output | Should -Not -Exist
+            $exportError.FullyQualifiedErrorId | Should -Contain 'DeckOutputWriteFailed,Export-Deck'
+            $exportError.CategoryInfo.Category | Should -Contain 'WriteError'
+        }
+
+        It 'Cleans URL sources HTML and output after rendering failures' {
+            $content = @'
+Fits.
+
+---
+
+One.
+Two.
+Three.
+Four.
+Five.
+'@
+            $server = Start-TestDeckWebServer -Content $content
+            $output = Join-Path $TestDrive 'failed-url-render.pdf'
+            $temporaryFilesBefore = @(Get-ChildItem -Path ([System.IO.Path]::GetTempPath()) -Filter 'deck-*' -File | Select-Object -ExpandProperty FullName)
+            try {
+                Export-Deck -Format Pdf -Path $server.Url -OutputPath $output -TerminalWidth 12 -TerminalHeight 3 -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable exportError
+                'continued' | Should -Be 'continued'
+
+                $output | Should -Not -Exist
+                @(Get-ChildItem -Path $TestDrive -Filter '.deck-*.pdf' -File) | Should -BeNullOrEmpty
+                $exportError.FullyQualifiedErrorId | Should -Contain 'DeckPdfExportFailed,Export-Deck'
+                $exportError.CategoryInfo.Category | Should -Contain 'WriteError'
+                $temporaryFilesAfter = @(Get-ChildItem -Path ([System.IO.Path]::GetTempPath()) -Filter 'deck-*' -File | Select-Object -ExpandProperty FullName)
+                @($temporaryFilesAfter | Where-Object { $_ -notin $temporaryFilesBefore }) | Should -BeNullOrEmpty
+            } finally {
+                if ($server.Listener.IsListening) { $server.Listener.Stop() }
+                $server.Job | Wait-Job | Remove-Job
+            }
+        }
+    }
+
+    Context 'URL sources' {
+        It 'Exports an HTTP presentation through the public command' {
+            $server = Start-TestDeckWebServer -Content '# URL Deck'
+            $output = Join-Path $TestDrive 'url-deck.pdf'
+            try {
+                Export-Deck -Format Pdf -Path $server.Url -OutputPath $output -Confirm:$false
+
+                $pdf = Get-PdfStructure -Path $output
+                $pdf.NumberOfPages | Should -Be 1
+                $pdf.Pages[0].Text | Should -Match 'URL Deck'
+            } finally {
+                if ($server.Listener.IsListening) { $server.Listener.Stop() }
+                $server.Job | Wait-Job | Remove-Job
+            }
+        }
+
+        It 'Resolves relative images against the source Markdown URL' {
+            $png = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+            $server = Start-TestDeckWebServer -Content '![Remote pixel](images/pixel.png)' -Image $png -ImagePath '/decks/images/pixel.png'
+            $output = Join-Path $TestDrive 'relative-url-image.pdf'
+            try {
+                $url = $server.Url.Replace('deck.md', 'decks/remote.md')
+                Export-Deck -Format Pdf -Path $url -OutputPath $output -Confirm:$false
+
+                $pdf = Get-PdfStructure -Path $output
+                @($pdf.Pages[0].Images).Count | Should -Be 1
+                $pdf.Pages[0].AltTexts | Should -Contain 'Remote pixel'
+            } finally {
+                if ($server.Listener.IsListening) { $server.Listener.Stop() }
+                $server.Job | Wait-Job | Remove-Job
+            }
+        }
+
+        It 'Uses the URL last path segment for the default output name' {
+            $server = Start-TestDeckWebServer -Content '# Named URL Deck'
+            Push-Location $TestDrive
+            try {
+                $url = $server.Url.Replace('deck.md', 'guides/remote%20deck.md?download=1')
+                Export-Deck -Format Pdf -Path $url -Confirm:$false
+
+                Join-Path $TestDrive 'remote deck.pdf' | Should -Exist
+            } finally {
+                Pop-Location
+                if ($server.Listener.IsListening) { $server.Listener.Stop() }
+                $server.Job | Wait-Job | Remove-Job
+            }
+        }
+
+        It 'Uses deck.pdf when a URL has no usable file name' {
+            $server = Start-TestDeckWebServer -Content '# Root URL Deck'
+            Push-Location $TestDrive
+            try {
+                $url = $server.Url.Replace('deck.md', '')
+                Export-Deck -Format Pdf -Path $url -Confirm:$false
+
+                Join-Path $TestDrive 'deck.pdf' | Should -Exist
+            } finally {
+                Pop-Location
+                if ($server.Listener.IsListening) { $server.Listener.Stop() }
+                $server.Job | Wait-Job | Remove-Job
+            }
         }
     }
 
@@ -966,6 +1160,7 @@ Five.
                 Export-Deck -Format Pdf -Path $outputSource -OutputPath $output -ErrorAction SilentlyContinue -ErrorVariable exportError -Confirm:$false
                 Get-Content -Path $output -Raw | Should -Be 'original'
                 $exportError.FullyQualifiedErrorId | Should -Contain 'DeckOutputExists,Export-Deck'
+                $exportError.CategoryInfo.Category | Should -Contain 'ResourceExists'
                 Should -Invoke Export-DeckPdfDocument -Times 0 -Exactly
 
                 Export-Deck -Format Pdf -Path $outputSource -OutputPath $output -Force -Confirm:$false
