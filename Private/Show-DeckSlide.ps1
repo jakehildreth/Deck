@@ -54,23 +54,15 @@ function Show-DeckSlide {
     } elseif ($semanticSlide.Type -eq 'Section') {
         Write-Verbose "Rendering section slide $CurrentSlide/$TotalSlides"
         Show-SectionSlide -SemanticSlide $semanticSlide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+    } elseif ($semanticSlide.Type -eq 'Image') {
+        Write-Verbose "Rendering image slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
+        Show-ImageSlide -SemanticSlide $semanticSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
     } elseif ($semanticSlide.Type -eq 'Content') {
         Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
         Show-ContentSlide -SemanticSlide $semanticSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
     } elseif (@(Split-DeckColumnContent -Content $Slide.Content).Count -gt 1) {
         Write-Verbose "Rendering multi-column slide $CurrentSlide/$TotalSlides"
         Show-MultiColumnSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
-    } elseif ($Slide.Content -match '!\[[^\]]*\]\([^)]+\)' -and ($Slide.Content -replace '!\[[^\]]*\]\([^)]+\)', '').Trim().Length -gt 0) {
-        $imageSegment = ConvertTo-CodeBlockSegments -Content $Slide.Content -IncludeImages |
-            Where-Object Type -eq 'Image' |
-            Select-Object -First 1
-        if ($imageSegment) {
-            Write-Verbose "Rendering image slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-            Show-ImageSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
-        } else {
-            Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-            Show-ContentSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
-        }
     } else {
         Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
         Show-ContentSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
