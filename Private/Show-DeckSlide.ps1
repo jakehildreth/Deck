@@ -47,13 +47,16 @@ function Show-DeckSlide {
         Add-Member -InputObject $Slide -NotePropertyName 'SourceFile' -NotePropertyValue $SourceFile -Force
     }
 
-    $semanticSlide = ConvertTo-DeckSemanticSlide -Slide $Slide -VisibleBullets $VisibleBullets
+    $semanticSlide = ConvertTo-DeckSemanticSlide -Slide $Slide -VisibleBullets $VisibleBullets -Settings $Settings
     if ($semanticSlide.Type -eq 'Title') {
         Write-Verbose "Rendering title slide $CurrentSlide/$TotalSlides"
         Show-TitleSlide -SemanticSlide $semanticSlide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
     } elseif ($semanticSlide.Type -eq 'Section') {
         Write-Verbose "Rendering section slide $CurrentSlide/$TotalSlides"
         Show-SectionSlide -SemanticSlide $semanticSlide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+    } elseif ($semanticSlide.Type -eq 'Content') {
+        Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
+        Show-ContentSlide -SemanticSlide $semanticSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
     } elseif (@(Split-DeckColumnContent -Content $Slide.Content).Count -gt 1) {
         Write-Verbose "Rendering multi-column slide $CurrentSlide/$TotalSlides"
         Show-MultiColumnSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides

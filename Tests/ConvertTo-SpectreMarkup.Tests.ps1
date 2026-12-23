@@ -218,6 +218,19 @@ Describe 'ConvertTo-SpectreMarkup' {
         }
     }
 
+    Context 'Semantic inlines' {
+        It 'Converts nested formatting without reparsing inline code' {
+            $code = [PSCustomObject]@{
+                Type = 'Code'; Text = '**literal**'; Source = '`**literal**`'; Color = $null; Url = $null; Inlines = @()
+            }
+            $bold = [PSCustomObject]@{
+                Type = 'Bold'; Text = '**literal**'; Source = '**`**literal**`**'; Color = $null; Url = $null; Inlines = @($code)
+            }
+
+            ConvertTo-SpectreMarkup -Inlines @($bold) | Should -Be '[bold][grey on grey15]**literal**[/][/]'
+        }
+    }
+
     Context 'Image syntax inside inline code' {
         It 'Escapes inline-code image syntax exactly once' {
             $result = ConvertTo-SpectreMarkup -Text '`![alt](image.png)`'

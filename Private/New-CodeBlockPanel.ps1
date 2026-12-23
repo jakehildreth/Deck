@@ -23,6 +23,9 @@ function New-CodeBlockPanel {
     .PARAMETER Centered
         When specified, wraps the panel in Format-SpectreAligned with Center horizontal alignment.
 
+    .PARAMETER SemanticBlock
+        A semantic code block containing literal content and optional highlighted tokens.
+
     .EXAMPLE
         New-CodeBlockPanel -Content 'Get-Process | Select-Object -First 5' -Language 'powershell'
 
@@ -47,49 +50,79 @@ function New-CodeBlockPanel {
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory)]
+        [Parameter(Mandatory, ParameterSetName = 'Content')]
         [ValidateNotNullOrEmpty()]
         [string]$Content,
 
-        [Parameter()]
+        [Parameter(ParameterSetName = 'Content')]
         [string]$Language,
+
+        [Parameter(Mandatory, ParameterSetName = 'Semantic')]
+        [PSCustomObject]$SemanticBlock,
 
         [Parameter()]
         [switch]$Centered
     )
 
     process {
-        # Determine if we can syntax-highlight this language
-        $useHighlighting = $false
-        if ($Language) {
-            try {
-                $useHighlighting = Test-TextMate -Language $Language
-            } catch {
-                Write-Verbose "Test-TextMate failed for language '$Language': $_"
-                $useHighlighting = $false
-            }
-        }
-
-        if ($useHighlighting) {
-            Write-Verbose "Syntax highlighting code block with language: $Language"
-            $formatParams = @{
-                Language = $Language
-            }
-            # Markdown language uses a specialized renderer that renders the markdown
-            # rather than showing raw source. Use -Alternate to force the standard
-            # tokenizer so code blocks display raw markdown with syntax highlighting.
-            if ($Language -eq 'markdown') {
-                $formatParams['Alternate'] = $true
-            }
-            $codeRenderable = $Content | Format-TextMate @formatParams
-            # TextMate 0.4+ returns a document; older versions return the renderable directly.
-            if ($codeRenderable.PSObject.Methods['ToSpectre']) {
-                $codeRenderable = $codeRenderable.ToSpectre()
+        if ($PSCmdlet.ParameterSetName -eq 'Semantic') {
+            $Content = $SemanticBlock.Content
+            $Language = $SemanticBlock.Language
+            if ($SemanticBlock.IsHighlighted) {
+                $markupLines = foreach ($line in $SemanticBlock.Lines) {
+                    $tokens = foreach ($token in $line.Tokens) {
+                        $styles = [System.Collections.Generic.List[string]]::new()
+                        if ($token.Foreground) { $styles.Add($token.Foreground) }
+                        if ($token.Background) { $styles.Add("on $($token.Background)") }
+                        if ($token.Decoration) { $styles.Add($token.Decoration) }
+                        if ($token.Url) { $styles.Add("link=$($token.Url)") }
+                        $escapedToken = [Spectre.Console.Markup]::Escape($token.Text)
+                        if ($styles.Count -gt 0) {
+                            "[$($styles -join ' ')]$escapedToken[/]"
+                        } else {
+                            $escapedToken
+                        }
+                    }
+                    $tokens -join ''
+                }
+                $codeRenderable = [Spectre.Console.Markup]::new(($markupLines -join "`n"))
+            } else {
+                $escapedContent = [Spectre.Console.Markup]::Escape($Content)
+                $codeRenderable = [Spectre.Console.Markup]::new($escapedContent)
             }
         } else {
-            Write-Verbose "Falling back to plain text for code block (language: $Language)"
-            $escapedContent = [Spectre.Console.Markup]::Escape($Content)
-            $codeRenderable = [Spectre.Console.Markup]::new($escapedContent)
+            # Determine if we can syntax-highlight this language
+            $useHighlighting = $false
+            if ($Language) {
+                try {
+                    $useHighlighting = Test-TextMate -Language $Language
+                } catch {
+                    Write-Verbose "Test-TextMate failed for language '$Language': $_"
+                    $useHighlighting = $false
+                }
+            }
+
+            if ($useHighlighting) {
+                Write-Verbose "Syntax highlighting code block with language: $Language"
+                $formatParams = @{
+                    Language = $Language
+                }
+                # Markdown language uses a specialized renderer that renders the markdown
+                # rather than showing raw source. Use -Alternate to force the standard
+                # tokenizer so code blocks display raw markdown with syntax highlighting.
+                if ($Language -eq 'markdown') {
+                    $formatParams['Alternate'] = $true
+                }
+                $codeRenderable = $Content | Format-TextMate @formatParams
+                # TextMate 0.4+ returns a document; older versions return the renderable directly.
+                if ($codeRenderable.PSObject.Methods['ToSpectre']) {
+                    $codeRenderable = $codeRenderable.ToSpectre()
+                }
+            } else {
+                Write-Verbose "Falling back to plain text for code block (language: $Language)"
+                $escapedContent = [Spectre.Console.Markup]::Escape($Content)
+                $codeRenderable = [Spectre.Console.Markup]::new($escapedContent)
+            }
         }
 
         # Wrap in a panel with rounded border and consistent padding
