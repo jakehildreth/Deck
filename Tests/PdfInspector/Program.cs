@@ -32,14 +32,8 @@ internal static class Program
                     .Select(annotation => annotation.GetPdfObject().GetAsDictionary(PdfName.A)?.GetAsString(PdfName.URI)?.GetValue())
                     .Where(uri => uri is not null)
                     .Select(uri => new { Uri = uri });
-                var textRunListener = new TextRunListener();
-                new PdfCanvasProcessor(textRunListener).ProcessPageContent(page);
-                var resources = page.GetResources();
-                var images = resources.GetResourceNames(PdfName.XObject)
-                    .Select(name => resources.GetResourceObject(PdfName.XObject, name))
-                    .OfType<PdfStream>()
-                    .Select(stream => new PdfImageXObject(stream))
-                    .Select(image => new { Width = image.GetWidth(), Height = image.GetHeight(), FirstPixel = GetFirstPixel(image) });
+                var contentListener = new PageContentListener();
+                new PdfCanvasProcessor(contentListener).ProcessPageContent(page);
                 var altTexts = Enumerable.Range(1, document.GetNumberOfPdfObjects())
                     .Select(document.GetPdfObject)
                     .OfType<PdfDictionary>()
@@ -51,9 +45,10 @@ internal static class Program
                     Height = size.GetHeight(),
                     Text = PdfTextExtractor.GetTextFromPage(page),
                     Links = links,
-                    Images = images,
+                    Images = contentListener.Images,
                     AltTexts = altTexts,
-                    TextRuns = textRunListener.Runs
+                    TextRuns = contentListener.Runs,
+                    Paths = contentListener.Paths
                 };
             })
         };
@@ -62,7 +57,7 @@ internal static class Program
     }
 
     // Decode the first RGB sample without comparing renderer implementation details.
-    private static string GetFirstPixel(PdfImageXObject image)
+    internal static string GetFirstPixel(PdfImageXObject image)
     {
         using var bitmap = Image.Load<Rgba32>(image.GetImageBytes());
         var pixel = bitmap[0, 0];
@@ -72,15 +67,34 @@ internal static class Program
 
 internal sealed record TextRunFact(string Text, float X, float EndX, float Y, float FontSize, float[]? FillColor, string FontName);
 
-internal sealed class TextRunListener : IEventListener
+internal sealed record PathFact(float X, float Y, float Width, float Height, float[]? FillColor);
+
+internal sealed record ImageFact(float Width, float Height, string FirstPixel);
+
+internal sealed class PageContentListener : IEventListener
 {
     private float lastEnd;
 
     public List<TextRunFact> Runs { get; } = [];
 
-    // Capture only rendered text facts; layout and color remain PDF-derived evidence.
+    public List<PathFact> Paths { get; } = [];
+
+    public List<ImageFact> Images { get; } = [];
+
+    // Capture rendered text, images, and path bounds without consulting renderer internals.
     public void EventOccurred(IEventData data, EventType type)
     {
+        if (type == EventType.RENDER_IMAGE && data is ImageRenderInfo imageInfo)
+        {
+            var image = imageInfo.GetImage();
+            Images.Add(new ImageFact(image.GetWidth(), image.GetHeight(), Program.GetFirstPixel(image)));
+            return;
+        }
+        if (type == EventType.RENDER_PATH && data is PathRenderInfo pathInfo)
+        {
+            CapturePath(pathInfo);
+            return;
+        }
         if (type != EventType.RENDER_TEXT || data is not TextRenderInfo info)
         {
             return;
@@ -107,9 +121,35 @@ internal sealed class TextRunListener : IEventListener
         lastEnd = end;
     }
 
-    // Restrict processing to text events so image and clipping facts stay independent.
+    // Transform path vertices into page coordinates for independent geometry assertions.
+    private void CapturePath(PathRenderInfo info)
+    {
+        var matrix = info.GetGraphicsState().GetCtm();
+        var points = info.GetPath().GetSubpaths()
+            .SelectMany(subpath => subpath.GetSegments())
+            .SelectMany(segment => segment.GetBasePoints())
+            .Select(point => new
+            {
+                X = matrix.Get(iText.Kernel.Geom.Matrix.I11) * point.GetX() + matrix.Get(iText.Kernel.Geom.Matrix.I21) * point.GetY() + matrix.Get(iText.Kernel.Geom.Matrix.I31),
+                Y = matrix.Get(iText.Kernel.Geom.Matrix.I12) * point.GetX() + matrix.Get(iText.Kernel.Geom.Matrix.I22) * point.GetY() + matrix.Get(iText.Kernel.Geom.Matrix.I32)
+            })
+            .ToArray();
+        if (points.Length == 0)
+        {
+            return;
+        }
+
+        var minimumX = points.Min(point => point.X);
+        var maximumX = points.Max(point => point.X);
+        var minimumY = points.Min(point => point.Y);
+        var maximumY = points.Max(point => point.Y);
+        Paths.Add(new PathFact((float)minimumX, (float)minimumY, (float)(maximumX - minimumX),
+            (float)(maximumY - minimumY), info.GetGraphicsState().GetFillColor()?.GetColorValue()));
+    }
+
+    // Request text, images, and vector paths so rendered facts remain observable.
     public ICollection<EventType> GetSupportedEvents()
     {
-        return [EventType.RENDER_TEXT];
+        return [EventType.RENDER_TEXT, EventType.RENDER_PATH, EventType.RENDER_IMAGE];
     }
 }

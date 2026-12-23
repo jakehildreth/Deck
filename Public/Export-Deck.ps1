@@ -21,6 +21,21 @@ function Export-Deck {
     .PARAMETER Force
         Overwrites an existing output file.
 
+    .PARAMETER PageSize
+        Selects Letter or A4 paper. The default is Letter.
+
+    .PARAMETER TerminalWidth
+        Sets the virtual slide width in terminal columns. The alias is SlideWidth.
+
+    .PARAMETER TerminalHeight
+        Sets the virtual slide height in terminal rows. The alias is SlideHeight.
+
+    .PARAMETER Margin
+        Sets every physical page margin using in, mm, or pt. The default is 0.5in.
+
+    .PARAMETER PrintFriendly
+        Uses white slide backgrounds and readable print colors without altering images.
+
     .PARAMETER IncludeSpeakerNotes
         Exports portrait pages with the slide above its speaker notes. The alias
         is IncludeNotes. Notes use one document-wide font size.
@@ -79,6 +94,28 @@ function Export-Deck {
 
         [Parameter()]
         [switch]$Force,
+
+        [Parameter()]
+        [ValidateSet('Letter', 'A4')]
+        [string]$PageSize = 'Letter',
+
+        [Parameter()]
+        [Alias('SlideWidth')]
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$TerminalWidth = 100,
+
+        [Parameter()]
+        [Alias('SlideHeight')]
+        [ValidateRange(1, [int]::MaxValue)]
+        [int]$TerminalHeight = 30,
+
+        [Parameter()]
+        [ValidateNotNullOrEmpty()]
+        [ValidateScript({ $_ -match '^\s*(?:\d+(?:\.\d+)?|\.\d+)\s*(?:in|mm|pt)\s*$' })]
+        [string]$Margin = '0.5in',
+
+        [Parameter()]
+        [switch]$PrintFriendly,
 
         [Parameter()]
         [Alias('IncludeNotes')]
@@ -148,7 +185,7 @@ function Export-Deck {
 
             $htmlSettings = $presentation.Settings.Clone()
             $htmlSettings.fadeBullets = $false
-            $html = ConvertTo-DeckSemanticHtml -SemanticSlides $semanticSlides.ToArray() -Settings $htmlSettings -TerminalWidth 100 -TerminalHeight 30 -IncludeSpeakerNotes:$IncludeSpeakerNotes
+            $html = ConvertTo-DeckSemanticHtml -SemanticSlides $semanticSlides.ToArray() -Settings $htmlSettings -PageSize $PageSize -TerminalWidth $TerminalWidth -TerminalHeight $TerminalHeight -Margin $Margin -PrintFriendly:$PrintFriendly -IncludeSpeakerNotes:$IncludeSpeakerNotes
             $temporaryHtml = Join-Path ([System.IO.Path]::GetTempPath()) "deck-$([guid]::NewGuid().ToString('N')).html"
             $temporaryPdf = Join-Path $outputDirectory ".deck-$([guid]::NewGuid().ToString('N')).pdf"
             [System.IO.File]::WriteAllText($temporaryHtml, $html, [System.Text.UTF8Encoding]::new($false))

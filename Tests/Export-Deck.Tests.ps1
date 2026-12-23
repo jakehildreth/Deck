@@ -66,6 +66,24 @@ Export-Deck -Format Pdf -Path $env:DECK_TEST_SOURCE_PATH -OutputPath $env:DECK_T
         }
     }
 
+    function Get-ContrastRatio {
+        param(
+            [Parameter(Mandatory = $true)][double[]]$Foreground,
+            [Parameter(Mandatory = $true)][double[]]$Background
+        )
+
+        $luminance = {
+            param([double[]]$Color)
+            $channels = foreach ($component in $Color[0..2]) {
+                if ($component -le 0.04045) { $component / 12.92 } else { [Math]::Pow(($component + 0.055) / 1.055, 2.4) }
+            }
+            0.2126 * $channels[0] + 0.7152 * $channels[1] + 0.0722 * $channels[2]
+        }
+        $foregroundLuminance = & $luminance $Foreground
+        $backgroundLuminance = & $luminance $Background
+        ([Math]::Max($foregroundLuminance, $backgroundLuminance) + 0.05) / ([Math]::Min($foregroundLuminance, $backgroundLuminance) + 0.05)
+    }
+
     function Set-NotesDeck {
         param(
             [Parameter(Mandatory = $true)][string]$Path,
@@ -733,6 +751,173 @@ Get-Process
             $output | Should -Not -Exist
             $exportError.FullyQualifiedErrorId | Should -Contain 'DeckPdfExportFailed,Export-Deck'
             $exportError.Exception.Message | Should -Match 'Browser rendering failed\.'
+        }
+    }
+
+    Context 'Layout controls' {
+        It 'Exposes page geometry aliases defaults and print-friendly switch' {
+            $command = Get-Command Export-Deck
+
+            $command.Parameters['PageSize'].Attributes.ValidValues | Should -Contain 'Letter'
+            $command.Parameters['PageSize'].Attributes.ValidValues | Should -Contain 'A4'
+            $command.Parameters['TerminalWidth'].Aliases | Should -Contain 'SlideWidth'
+            $command.Parameters['TerminalHeight'].Aliases | Should -Contain 'SlideHeight'
+            $command.Parameters['TerminalWidth'].Attributes.MinRange | Should -Contain 1
+            $command.Parameters['TerminalHeight'].Attributes.MinRange | Should -Contain 1
+            $command.Parameters['Margin'].ParameterType | Should -Be ([string])
+            $command.Parameters['PrintFriendly'].SwitchParameter | Should -BeTrue
+        }
+
+        It 'Fits actual font geometry uniformly and centers it within default Letter margins' {
+            $source = Join-Path $TestDrive 'font-geometry.md'
+            $wideOutput = Join-Path $TestDrive 'font-geometry-wide.pdf'
+            $narrowOutput = Join-Path $TestDrive 'font-geometry-narrow.pdf'
+            Set-Content -Path $source -Value 'Geometry'
+
+            Export-Deck -Format Pdf -Path $source -OutputPath $wideOutput -Confirm:$false
+            Export-Deck -Format Pdf -Path $source -OutputPath $narrowOutput -TerminalWidth 50 -TerminalHeight 30 -Confirm:$false
+
+            $wide = Get-PdfStructure -Path $wideOutput
+            $narrow = Get-PdfStructure -Path $narrowOutput
+            $wideBackground = $wide.Pages[0].Paths | Select-Object -Last 1
+            $narrowBackground = $narrow.Pages[0].Paths | Select-Object -Last 1
+            [Math]::Abs(($wideBackground.X + $wideBackground.Width / 2) - 396) | Should -BeLessThan 1
+            [Math]::Abs(($wideBackground.Y + $wideBackground.Height / 2) - 306) | Should -BeLessThan 1
+            $wideBackground.Width | Should -BeLessThan 721
+            $wideBackground.Height | Should -BeLessThan 541
+            ($wideBackground.Width / $wideBackground.Height) / ($narrowBackground.Width / $narrowBackground.Height) | Should -BeGreaterThan 1.99
+            ($wideBackground.Width / $wideBackground.Height) / ($narrowBackground.Width / $narrowBackground.Height) | Should -BeLessThan 2.01
+        }
+
+        It 'Applies A4 millimeter margins without changing portrait notes orientation' {
+            $source = Join-Path $TestDrive 'a4-notes.md'
+            $output = Join-Path $TestDrive 'a4-notes.pdf'
+            Set-Content -Path $source -Value @'
+### A4 Notes
+
+Slide text.
+<!-- [NOTES]
+Near-black notes.
+-->
+'@
+
+            Export-Deck -Format Pdf -Path $source -OutputPath $output -PageSize A4 -Margin 20mm -IncludeNotes -Confirm:$false
+
+            $pdf = Get-PdfStructure -Path $output
+            [Math]::Abs($pdf.Pages[0].Width - 595.276) | Should -BeLessThan 0.5
+            [Math]::Abs($pdf.Pages[0].Height - 841.89) | Should -BeLessThan 0.5
+            $pdf.Pages[0].Height | Should -BeGreaterThan $pdf.Pages[0].Width
+            $background = $pdf.Pages[0].Paths | Select-Object -Last 1
+            $background.X | Should -BeGreaterOrEqual 56.69
+            $background.Y | Should -BeGreaterThan 400
+            $notes = $pdf.Pages[0].TextRuns | Where-Object Text -Match 'Near-black notes' | Select-Object -First 1
+            foreach ($component in $notes.FillColor) {
+                [Math]::Abs($component - 17 / 255) | Should -BeLessThan 0.0001
+            }
+        }
+
+        It 'Binds slide geometry aliases and point margins end to end' {
+            $source = Join-Path $TestDrive 'aliases.md'
+            $aliasOutput = Join-Path $TestDrive 'aliases.pdf'
+            $canonicalOutput = Join-Path $TestDrive 'canonical.pdf'
+            Set-Content -Path $source -Value 'Alias geometry'
+
+            Export-Deck -Format Pdf -Path $source -OutputPath $aliasOutput -SlideWidth 40 -SlideHeight 20 -Margin 36pt -Confirm:$false
+            Export-Deck -Format Pdf -Path $source -OutputPath $canonicalOutput -TerminalWidth 40 -TerminalHeight 20 -Margin 0.5in -Confirm:$false
+
+            $alias = Get-PdfStructure -Path $aliasOutput
+            $canonical = Get-PdfStructure -Path $canonicalOutput
+            $aliasBackground = $alias.Pages[0].Paths | Select-Object -Last 1
+            $canonicalBackground = $canonical.Pages[0].Paths | Select-Object -Last 1
+            [Math]::Abs($aliasBackground.X - $canonicalBackground.X) | Should -BeLessThan 0.01
+            [Math]::Abs($aliasBackground.Y - $canonicalBackground.Y) | Should -BeLessThan 0.01
+            [Math]::Abs($aliasBackground.Width - $canonicalBackground.Width) | Should -BeLessThan 0.01
+            [Math]::Abs($aliasBackground.Height - $canonicalBackground.Height) | Should -BeLessThan 0.01
+        }
+
+        It 'Applies print-friendly contrast in notes layout without changing image pixels' {
+            $source = Join-Path $TestDrive 'print-friendly.md'
+            $colorOutput = Join-Path $TestDrive 'full-color.pdf'
+            $printOutput = Join-Path $TestDrive 'print-friendly.pdf'
+            $png = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+            [IO.File]::WriteAllBytes((Join-Path $TestDrive 'print-pixel.png'), $png)
+            Set-Content -Path $source -Value @'
+---
+background: '#102030'
+foreground: '#f0f0f0'
+---
+### Print Colors
+
+Ordinary text and <yellow>accent text</yellow>.
+
+```powershell
+Get-Process
+```
+
+![Primary pixel](print-pixel.png)
+
+<!-- [NOTES]
+Readable presenter notes.
+-->
+'@
+
+            Export-Deck -Format Pdf -Path $source -OutputPath $colorOutput -Confirm:$false
+            Export-Deck -Format Pdf -Path $source -OutputPath $printOutput -PrintFriendly -IncludeNotes -Confirm:$false
+
+            $color = Get-PdfStructure -Path $colorOutput
+            $print = Get-PdfStructure -Path $printOutput
+            $colorBackground = $color.Pages[0].Paths | Select-Object -Last 1
+            $printBackground = $print.Pages[0].Paths | Select-Object -Last 1
+            ($colorBackground.FillColor -join ',') | Should -Not -Be '1,1,1'
+            ($printBackground.FillColor -join ',') | Should -Be '1,1,1'
+            $print.Pages[0].Height | Should -BeGreaterThan $print.Pages[0].Width
+            $ordinary = $print.Pages[0].TextRuns | Where-Object Text -Match 'Ordinary text' | Select-Object -First 1
+            $accent = $print.Pages[0].TextRuns | Where-Object Text -Match 'accent text' | Select-Object -First 1
+            $syntax = $print.Pages[0].TextRuns | Where-Object Text -Match 'Get' | Select-Object -First 1
+            $notes = $print.Pages[0].TextRuns | Where-Object Text -Match 'Readable presenter' | Select-Object -First 1
+            Get-ContrastRatio -Foreground $ordinary.FillColor -Background @(1, 1, 1) | Should -BeGreaterOrEqual 4.5
+            Get-ContrastRatio -Foreground $accent.FillColor -Background @(1, 1, 1) | Should -BeGreaterOrEqual 4.5
+            Get-ContrastRatio -Foreground $syntax.FillColor -Background @(1, 1, 1) | Should -BeGreaterOrEqual 4.5
+            Get-ContrastRatio -Foreground $notes.FillColor -Background @(1, 1, 1) | Should -BeGreaterOrEqual 4.5
+            [Math]::Abs($accent.FillColor[0] - $accent.FillColor[1]) | Should -BeLessThan 0.01
+            $accent.FillColor[2] | Should -BeLessThan $accent.FillColor[0]
+            $color.Pages[0].Images[0].FirstPixel | Should -Be '#000000'
+            $print.Pages[0].Images[0].FirstPixel | Should -Be $color.Pages[0].Images[0].FirstPixel
+        }
+
+        It 'Fails atomically when any slide overflows its virtual canvas' {
+            $source = Join-Path $TestDrive 'slide-overflow.md'
+            $output = Join-Path $TestDrive 'slide-overflow.pdf'
+            Set-Content -Path $source -Value @'
+Fits.
+
+---
+
+One.
+Two.
+Three.
+Four.
+Five.
+'@
+
+            Export-Deck -Format Pdf -Path $source -OutputPath $output -TerminalWidth 12 -TerminalHeight 3 -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable exportError
+
+            $output | Should -Not -Exist
+            $exportError.Exception.Message | Should -Match 'Slide 2 overflows'
+        }
+
+        It 'Rejects invalid page geometry and margin values before rendering' -ForEach @(
+            @{ Parameters = @{ PageSize = 'Legal' } }
+            @{ Parameters = @{ TerminalWidth = 0 } }
+            @{ Parameters = @{ TerminalHeight = -1 } }
+            @{ Parameters = @{ Margin = '0.5' } }
+            @{ Parameters = @{ Margin = '-1pt' } }
+            @{ Parameters = @{ Margin = '1cm' } }
+        ) {
+            $source = Join-Path $TestDrive 'invalid-geometry.md'
+            Set-Content -Path $source -Value '# Invalid geometry'
+
+            { Export-Deck -Format Pdf -Path $source -WhatIf -ErrorAction Stop @Parameters } | Should -Throw
         }
     }
 
