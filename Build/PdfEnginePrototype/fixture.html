@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Deck PDF engine prototype</title>
+  <link rel="stylesheet" href="fixture.css">
+</head>
+<body class="__LAYOUT__">
+  <section class="slide title-slide">
+    <div class="slide-content">
+      <p class="eyebrow">SEMANTIC HTML FIXTURE</p>
+      <h1>Deck PDF engine prototype</h1>
+      <p class="subtitle">Final-state rendering with <strong>bold</strong>, <em>italic</em>, <del>strikethrough</del>, <code>inline code</code>, and <span class="spectre-color">Spectre color</span>.</p>
+      <pre class="figlet">┌─┐┌─┐┌─┐┬┌─
+├┤ ├┤ │  ├┴┐
+└─┘└─┘└─┘┴ ┴</pre>
+      <p><a href="https://github.com/jakehildreth/Deck">Clickable Deck repository link</a></p>
+    </div>
+    <aside class="notes">Title speaker notes with an <a href="https://example.com/title-notes">inline notes link</a>.</aside>
+  </section>
+
+  <section class="slide content-slide">
+    <div class="slide-content">
+      <h2>Content, table, and TextMate colors</h2>
+      <div class="columns">
+        <div>
+          <ul>
+            <li>Static bullet</li>
+            <li>Progressive bullet: final revealed state</li>
+            <li><strong>Nested <em>formatting</em></strong></li>
+          </ul>
+          <table>
+            <thead><tr><th>Token</th><th>Expected color</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tm-keyword">function</span></td><td>Blue</td></tr>
+              <tr><td><span class="tm-string">'Deck'</span></td><td>Orange</td></tr>
+              <tr><td><span class="tm-comment">// note</span></td><td>Green</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <pre class="code"><span class="tm-keyword">function</span> <span class="tm-function">Show-Deck</span> {
+  <span class="tm-variable">$slides</span> = <span class="tm-string">'final state'</span>
+  <span class="tm-comment">// TextMate token colors</span>
+  <span class="tm-keyword">return</span> <span class="tm-variable">$slides</span>
+}</pre>
+      </div>
+    </div>
+    <aside class="notes">Content notes stay plain and keep their <a href="https://example.com/content-notes">HTTP link</a>.</aside>
+  </section>
+
+  <section class="slide image-slide">
+    <div class="slide-content">
+      <h2>Local, remote, and animated images</h2>
+      <div class="image-grid">
+        <figure><img src="assets/local.png" alt="Local PNG"><figcaption>PNG</figcaption></figure>
+        <figure><img src="assets/local.jpg" alt="Local JPEG"><figcaption>JPEG</figcaption></figure>
+        <figure><img src="assets/local.bmp" alt="Local BMP"><figcaption>BMP</figcaption></figure>
+        <figure><img src="assets/animated.gif" alt="GIF first frame"><figcaption>GIF first frame</figcaption></figure>
+        <figure><img src="__REMOTE_BASE__/remote.png" alt="Remote PNG"><figcaption>Remote PNG</figcaption></figure>
+      </div>
+      <p class="print-panel">Full-color backgrounds must survive print output.</p>
+    </div>
+    <aside class="notes">Image notes: all five images must be present. The GIF must show FRAME 1.</aside>
+  </section>
+</body>
+</html>

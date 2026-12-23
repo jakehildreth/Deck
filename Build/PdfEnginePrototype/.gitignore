@@ -1,0 +1,5 @@
+.tools/
+output/
+__pycache__/
+Browser/bin/
+Browser/obj/

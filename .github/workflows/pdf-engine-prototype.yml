@@ -1,0 +1,38 @@
+name: PDF engine prototype
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - prototype/pdf-engines
+
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            label: windows-x64
+          - os: ubuntu-latest
+            label: linux-x64
+          - os: macos-14
+            label: macos-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run engine comparison
+        working-directory: Build/PdfEnginePrototype
+        run: python run_comparison.py all
+      - name: Upload PDFs and measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdf-engine-prototype-${{ matrix.label }}
+          path: Build/PdfEnginePrototype/output

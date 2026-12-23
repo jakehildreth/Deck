@@ -1,0 +1,72 @@
+@font-face {
+  font-family: "Deck Noto Mono";
+  src: url("assets/NotoSansMono-Regular.ttf") format("truetype");
+}
+
+@page {
+  size: Letter __ORIENTATION__;
+  margin: 0.3in;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: "Deck Noto Mono", monospace;
+  color: #17202a;
+  background: white;
+  font-size: 12pt;
+}
+.slide {
+  height: __SLIDE_HEIGHT__;
+  overflow: visible;
+  break-inside: avoid;
+}
+body.overflow .slide { break-inside: auto; }
+.slide + .slide { break-before: page; }
+.slide-content { height: __CONTENT_HEIGHT__; overflow: visible; }
+.slide-content > :last-child { margin-bottom: 0; }
+.notes { display: none; }
+body.portrait .notes {
+  display: block;
+  height: 3.4in;
+  margin-top: 0.2in;
+  padding: 0.18in;
+  border-top: 2px solid #546e7a;
+  font-size: 10pt;
+  line-height: 1.5;
+}
+h1 { font-size: 30pt; margin: 0.25in 0; }
+h2 { font-size: 20pt; margin: 0 0 0.18in; }
+p, li { line-height: 1.45; }
+a { color: #0645ad; text-decoration: underline; }
+code, pre { font-family: "Deck Noto Mono", monospace; }
+code { background: #eceff1; padding: 0.03in; }
+.eyebrow { color: #546e7a; letter-spacing: 0.08em; }
+.subtitle { font-size: 16pt; max-width: 8.5in; }
+.spectre-color { color: #9c27b0; font-weight: bold; }
+.figlet { color: #00838f; font-size: 24pt; line-height: 1.1; }
+.columns { display: flex; gap: 0.25in; }
+.columns > * { width: 50%; }
+table { border-collapse: collapse; width: 100%; margin-top: 0.15in; }
+th, td { border: 1px solid #78909c; padding: 0.07in; text-align: left; }
+th { background: #cfd8dc; }
+.code {
+  margin: 0;
+  padding: 0.18in;
+  color: #d4d4d4;
+  background: #1e1e1e;
+  font-size: 13pt;
+  line-height: 1.55;
+  white-space: pre-wrap;
+}
+.tm-keyword { color: #569cd6; }
+.tm-function { color: #dcdcaa; }
+.tm-string { color: #ce9178; }
+.tm-comment { color: #6a9955; }
+.tm-variable { color: #9cdcfe; }
+.image-grid { display: flex; flex-wrap: wrap; gap: 0.16in; }
+figure { margin: 0; width: 1.85in; text-align: center; }
+figure img { width: 1.8in; height: 1.0125in; object-fit: contain; }
+figcaption { font-size: 9pt; }
+.print-panel { padding: 0.15in; color: white; background: #00695c; }
+.overflow-marker { color: #c62828; font-weight: bold; }
