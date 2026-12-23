@@ -47,9 +47,10 @@ function Show-DeckSlide {
         Add-Member -InputObject $Slide -NotePropertyName 'SourceFile' -NotePropertyValue $SourceFile -Force
     }
 
-    if ($Slide.Content -match '^\s*#\s+.+$' -and $Slide.Content -notmatch '\n[^#]') {
+    $semanticSlide = ConvertTo-DeckSemanticSlide -Slide $Slide -VisibleBullets $VisibleBullets
+    if ($semanticSlide.Type -eq 'Title') {
         Write-Verbose "Rendering title slide $CurrentSlide/$TotalSlides"
-        Show-TitleSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+        Show-TitleSlide -SemanticSlide $semanticSlide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
     } elseif ($Slide.Content -match '^\s*##\s+.+$' -and $Slide.Content -notmatch '\n[^#]') {
         Write-Verbose "Rendering section slide $CurrentSlide/$TotalSlides"
         Show-SectionSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
