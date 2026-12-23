@@ -137,7 +137,7 @@ function Show-TitleSlide {
             if ($PSCmdlet.ParameterSetName -eq 'Content') {
                 $SemanticSlide = ConvertTo-DeckSemanticSlide -Slide $Slide -VisibleBullets $VisibleBullets
             }
-            if (-not $SemanticSlide) {
+            if (-not $SemanticSlide -or $SemanticSlide.Type -ne 'Title') {
                 throw 'Title slide does not contain a valid # heading'
             }
 
