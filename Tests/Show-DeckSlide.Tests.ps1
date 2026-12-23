@@ -49,6 +49,47 @@ Text with **bold**, *italic*, ~~strike~~, <red>color</red>, `**literal**`, and [
         $script:contentSemanticSlide.RevealState.IsFinal | Should -BeFalse
     }
 
+    It 'Passes image asset, source, surrounding content, and reveal semantics to the image renderer' {
+        $slide = [pscustomobject]@{
+            Content = @'
+### Architecture
+
+* first
+* second
+
+![System overview](images/system.png)
+'@
+            SourceFile = '/repo/decks/demo.md'
+            Overrides = @{}
+        }
+        $script:imageSemanticSlide = $null
+        $script:imageSourceSlide = $null
+        Mock Show-ImageSlide {
+            $script:imageSemanticSlide = $SemanticSlide
+            $script:imageSourceSlide = $Slide
+        }
+
+        Show-DeckSlide -Slide $slide -Settings @{ fadeBullets = $true } -VisibleBullets 1
+
+        $script:imageSourceSlide | Should -Be $slide
+        $script:imageSemanticSlide.Type | Should -Be 'Image'
+        $script:imageSemanticSlide.BodySource | Should -Not -Match '!\['
+        $script:imageSemanticSlide.Blocks[0].Type | Should -Be 'Heading'
+        $textLines = @($script:imageSemanticSlide.Blocks[1].Lines)
+        $textLines[0].IsVisible | Should -BeTrue
+        $textLines[0].IsNewest | Should -BeTrue
+        $textLines[1].IsVisible | Should -BeFalse
+        $image = @($script:imageSemanticSlide.Blocks | Where-Object Type -eq 'Image')[0]
+        $image.AltText | Should -Be 'System overview'
+        $image.IsDecorative | Should -BeFalse
+        $image.Path | Should -Be 'images/system.png'
+        $image.Source | Should -Be '![System overview](images/system.png)'
+        $image.SourceFile | Should -Be '/repo/decks/demo.md'
+        $script:imageSemanticSlide.RevealState.VisibleProgressiveBullets | Should -Be 1
+        $script:imageSemanticSlide.RevealState.TotalProgressiveBullets | Should -Be 2
+        $script:imageSemanticSlide.RevealState.IsFinal | Should -BeFalse
+    }
+
     It 'Passes source metadata to relative image rendering' {
         $slide = [pscustomobject]@{
             Content = "![diagram](images/diagram.png)`nCaption"

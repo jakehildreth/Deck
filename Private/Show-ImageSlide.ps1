@@ -9,12 +9,11 @@ function Show-ImageSlide {
         automatically sized to fill available space while maintaining aspect ratio.
         
         The rendering process:
-        1. Parses content to extract ![alt](path) image reference
-        2. Separates text content from image markdown
-        3. Detects optional ### heading in text content
-        4. Renders left panel with figlet header and body content
-        5. Renders right panel with image (supports both local and web URLs)
-        6. Filters progressive bullets (*) based on VisibleBullets parameter
+        1. Reads the shared semantic image asset and surrounding content blocks
+        2. Detects an optional ### heading in the semantic content
+        3. Renders the left panel with figlet header and semantic body blocks
+        4. Renders the right panel with image (supports both local and web URLs)
+        5. Adapts semantic progressive-bullet reveal and fade state
         
         Images support both local file paths (relative or absolute) and web URLs
         (http/https). Images auto-size to fit the right panel.
@@ -25,6 +24,10 @@ function Show-ImageSlide {
     .PARAMETER Slide
         The slide object containing both text content and an image reference using
         ![alt](path) syntax.
+
+    .PARAMETER SemanticSlide
+        The shared semantic image model to render. Slide may also be supplied to
+        retain navigation measurements.
 
     .PARAMETER Settings
         The presentation settings hashtable containing:
@@ -121,8 +124,12 @@ Key benefits of our solution.
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory = $true, ParameterSetName = 'Content')]
+        [Parameter(ParameterSetName = 'Semantic')]
         [PSCustomObject]$Slide,
+
+        [Parameter(Mandatory = $true, ParameterSetName = 'Semantic')]
+        [PSCustomObject]$SemanticSlide,
 
         [Parameter(Mandatory = $true)]
         [hashtable]$Settings,
@@ -146,55 +153,67 @@ Key benefits of our solution.
 
     process {
         try {
+            if ($PSCmdlet.ParameterSetName -eq 'Content') {
+                $SemanticSlide = ConvertTo-DeckSemanticSlide -Slide $Slide -VisibleBullets $VisibleBullets -Settings $Settings
+            }
+            if (-not $SemanticSlide -or $SemanticSlide.Type -ne 'Image') {
+                throw 'Image slide could not be represented by the semantic model'
+            }
+
             # Get terminal dimensions
             $dimensions = Get-TerminalDimensions
             $windowWidth = $dimensions.Width
             $windowHeight = $dimensions.Height
 
-            # Parse content to separate text from the first real image.
-            $contentSegments = @(ConvertTo-CodeBlockSegments -Content $Slide.Content -IncludeImages)
-            $imageSegment = $contentSegments | Where-Object Type -eq 'Image' | Select-Object -First 1
-            
+            $imageSegment = $SemanticSlide.Blocks | Where-Object Type -eq 'Image' | Select-Object -First 1
             if (-not $imageSegment) {
                 throw "Image slide requires an image using ![alt](path) syntax"
             }
 
             $imagePath = $imageSegment.Path
             $imageAltText = $imageSegment.AltText
+            $bodyContent = $SemanticSlide.BodySource
+            $bodyBlocks = @($SemanticSlide.Blocks | Where-Object { $_.Type -notin @('Heading', 'Image') })
 
-            # Extract text content (everything except the image)
-            $textContent = $Slide.Content.Remove($imageSegment.Index, $imageSegment.Length).Trim()
-
-            # Determine if text has a header
-            $hasHeader = $false
+            $heading = $SemanticSlide.Blocks | Where-Object Type -eq 'Heading' | Select-Object -First 1
+            $hasHeader = $null -ne $heading
             $headerText = $null
-            $bodyContent = $null
-
-            if ($textContent -match '^###\s+(.+?)(?:\r?\n|$)') {
-                $hasHeader = $true
-                $headerText = $Matches[1].Trim()
-                Write-Verbose "  Header: $headerText"
-                
-                # Check for color tags in heading text and extract color
-                $headingColor = $null
-                if ($headerText -match '<(\w+)>.*?</\1>') {
-                    $headingColor = $Matches[1]
-                    Write-Verbose "  Extracted color from tag: $headingColor"
-                } elseif ($headerText -match "<span\s+style=['""]color:(\w+)['""]>.*?</span>") {
-                    $headingColor = $Matches[1]
-                    Write-Verbose "  Extracted color from span: $headingColor"
+            $headingColor = $null
+            if ($hasHeader) {
+                $getHeadingColor = {
+                    param([object[]]$Inlines)
+                    foreach ($inline in $Inlines) {
+                        if ($inline.Type -eq 'Color') {
+                            return $inline.Color
+                        }
+                        $nestedColor = & $getHeadingColor $inline.Inlines
+                        if ($nestedColor) {
+                            return $nestedColor
+                        }
+                    }
+                    $null
                 }
-                
-                # Strip HTML tags from header text
-                $headerText = $headerText -replace "<span\s+style=['""]color:\w+['""]>(.*?)</span>", '$1'
-                $headerText = $headerText -replace '<(\w+)>(.*?)</\1>', '$2'
-                
-                # Extract content after header
-                $bodyContent = $textContent -replace '^###\s+.+?(\r?\n|$)', ''
-                $bodyContent = $bodyContent.Trim()
-            } else {
-                # No header, use all text content
-                $bodyContent = $textContent.Trim()
+                $getHeadingLiteral = {
+                    param([object[]]$Inlines)
+                    $parts = foreach ($inline in $Inlines) {
+                        if ($inline.Type -eq 'Color') {
+                            & $getHeadingLiteral $inline.Inlines
+                        } elseif ($inline.Type -eq 'Code' -or $inline.Type -eq 'Text') {
+                            $inline.Source
+                        } elseif ($inline.Type -eq 'Link') {
+                            '[' + (& $getHeadingLiteral $inline.Inlines) + '](' + $inline.Url + ')'
+                        } else {
+                            $delimiterLength = if ($inline.Type -eq 'Italic') { 1 } else { 2 }
+                            $inline.Source.Substring(0, $delimiterLength) +
+                                (& $getHeadingLiteral $inline.Inlines) +
+                                $inline.Source.Substring($inline.Source.Length - $delimiterLength)
+                        }
+                    }
+                    $parts -join ''
+                }
+                $headerText = & $getHeadingLiteral $heading.Inlines
+                $headingColor = & $getHeadingColor $heading.Inlines
+                Write-Verbose "  Header: $headerText"
             }
 
             # Get border and colors
@@ -238,88 +257,43 @@ Key benefits of our solution.
                 $leftRenderables.Add($figlet)
             }
 
-            # Process body content with code blocks and bullet filtering
+            # Adapt semantic body blocks without reparsing their Markdown source.
             if ($bodyContent) {
-                $segments = @(ConvertTo-CodeBlockSegments -Content $bodyContent)
-                
-                # Filter bullets ONLY in text segments
-                $progressiveBulletCount = 0
-                $visibleBulletCount = 0
-                # Slide-global render reveal index (matches the filter counter), so bullets
-                # in later segments are not mistaken for the newest.
-                $revealIndex = 0
-                
-                # Resolve the fade tone once (validates fadeColor, falls back to dim)
                 $fade = Resolve-FadeStyle -Settings $Settings
 
-                foreach ($segment in $segments) {
+                foreach ($segment in $bodyBlocks) {
                     if ($segment.Type -eq 'Code') {
-                        # Render code block in a panel with syntax highlighting
-                        $codeBlockParams = @{
-                            Content = $segment.Content
-                        }
-                        if ($segment.Language) {
-                            $codeBlockParams['Language'] = $segment.Language
-                        }
-                        $codePanel = New-CodeBlockPanel @codeBlockParams
-                        
+                        $codePanel = New-CodeBlockPanel -SemanticBlock $segment
                         $leftRenderables.Add($codePanel)
                     } elseif ($segment.Type -eq 'Table') {
-                        # Render markdown table via Format-SpectreTable
                         Write-Verbose '  Table detected in image slide left panel'
-                        $tableRenderable = New-TableRenderable -RawTable $segment.RawTable
+                        $tableRenderable = New-TableRenderable -SemanticTable $segment
                         $leftRenderables.Add($tableRenderable)
                     } else {
-                        # Filter bullets in text segments. Lines stay RAW markdown here;
-                        # conversion + fade happen once below.
-                        $lines = $segment.Content -split "`r?`n"
-                        $filteredLines = [System.Collections.Generic.List[string]]::new()
-
-                        foreach ($line in $lines) {
-                            # Check if line is a progressive bullet (*)
-                            if ($line -match '^\s*\*\s+') {
-                                $progressiveBulletCount++
-                                if ($visibleBulletCount -lt $VisibleBullets) {
-                                    $visibleBulletCount++
-                                    $filteredLines.Add($line)
-                                } else {
-                                    # Add blank line placeholder for hidden progressive bullets
-                                    $filteredLines.Add("")
-                                }
-                            } else {
-                                # All other lines (including - bullets) are always shown
-                                $filteredLines.Add($line)
-                            }
-                        }
-
-                        # Single conversion point: visible raw bullets are converted (and faded
-                        # if enabled) by the helper; all other raw lines convert here. $revealIndex
-                        # is slide-global and incremented in a normal foreach loop: pipeline
-                        # scriptblocks use child scopes, which would drop the counter between
-                        # segments. Nothing is converted twice.
                         $convertedLines = [System.Collections.Generic.List[string]]::new()
-                        foreach ($filteredLine in $filteredLines) {
-                            if ($filteredLine -match '^\s*\*\s+') {
-                                $isNewest = ($revealIndex -eq ($VisibleBullets - 1))
-                                $revealIndex++
-                                if ($fade.Enabled -and -not $isNewest) {
-                                    $convertedLines.Add((Format-ProgressiveBulletLine -Line $filteredLine -Fade -FadeColor $fade.Color))
+                        foreach ($line in $segment.Lines) {
+                            if (-not $line.IsVisible) {
+                                $convertedLines.Add('')
+                            } elseif ($line.Bullet -eq 'Progressive') {
+                                if ($line.IsFaded) {
+                                    $convertedLines.Add((Format-ProgressiveBulletLine -SemanticLine $line -Fade -FadeColor $fade.Color))
                                 } else {
-                                    $convertedLines.Add((Format-ProgressiveBulletLine -Line $filteredLine))
+                                    $convertedLines.Add((Format-ProgressiveBulletLine -SemanticLine $line))
                                 }
                             } else {
-                                $convertedLines.Add((ConvertTo-SpectreMarkup -Text $filteredLine))
+                                $prefix = if ($line.Bullet -eq 'Static') { $line.Indentation + '• ' } else { '' }
+                                $convertedLines.Add($prefix + (ConvertTo-SpectreMarkup -Inlines $line.Inlines))
                             }
                         }
-                        
+
                         $textMarkup = [Spectre.Console.Markup]::new(($convertedLines -join "`n"))
                         $leftRenderables.Add($textMarkup)
                     }
                 }
-                
+
                 # Store total progressive bullet count on the slide object for navigation
-                if (-not $Slide.PSObject.Properties['TotalProgressiveBullets']) {
-                    Add-Member -InputObject $Slide -NotePropertyName 'TotalProgressiveBullets' -NotePropertyValue $progressiveBulletCount -Force
+                if ($Slide -and -not $Slide.PSObject.Properties['TotalProgressiveBullets']) {
+                    Add-Member -InputObject $Slide -NotePropertyName 'TotalProgressiveBullets' -NotePropertyValue $SemanticSlide.RevealState.TotalProgressiveBullets -Force
                 }
             }
 
@@ -370,7 +344,7 @@ Key benefits of our solution.
                 # Resolve relative paths for local files
                 $imagePathResolved = $imagePath
                 if (-not $isWebUrl -and -not [System.IO.Path]::IsPathRooted($imagePath)) {
-                    $markdownDir = Split-Path -Parent $Slide.SourceFile
+                    $markdownDir = Split-Path -Parent $imageSegment.SourceFile
                     $imagePathResolved = Join-Path $markdownDir $imagePath
                 }
                 

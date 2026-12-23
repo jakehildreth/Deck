@@ -132,10 +132,10 @@ function ConvertTo-DeckSemanticSlide {
         Converts parsed slide content into a format-neutral semantic model.
 
     .DESCRIPTION
-        Recognizes title, section, and content slides and represents their headings,
-        text, inline formatting, links, content blocks, and progressive-bullet state
-        without terminal or PDF concerns. Returns null for slide types that have not
-        yet migrated.
+        Recognizes title, section, content, and image slides and represents their
+        headings, text, inline formatting, links, content blocks, image assets, and
+        progressive-bullet state without terminal or PDF concerns. Returns null for
+        slide types that have not yet migrated.
 
     .PARAMETER Slide
         The parsed slide containing Markdown content.
@@ -167,17 +167,19 @@ function ConvertTo-DeckSemanticSlide {
         Returns the first progressive bullet as visible and the second as upcoming.
 
     .EXAMPLE
-        ConvertTo-DeckSemanticSlide -Slide ([PSCustomObject]@{ Content = '[Deck](https://example.com)' })
+        ConvertTo-DeckSemanticSlide -Slide ([PSCustomObject]@{ Content = "Caption`n`n![Diagram](images/diagram.png)"; SourceFile = '/repo/deck.md' })
 
-        Returns a content text block containing a link inline.
+        Returns an image slide with its surrounding content, asset reference, alt
+        text, authored source, and source-file metadata.
 
     .OUTPUTS
         PSCustomObject or null.
 
     .NOTES
-        Inline Source values retain authored Markdown so adapters can preserve
-        established literal fallbacks. Markdown inside inline and fenced code is
-        represented as literal code and is never recursively parsed.
+        Inline and image Source values retain authored Markdown so adapters can
+        preserve established literal fallbacks. Empty image alt text sets
+        IsDecorative. Markdown inside inline and fenced code is represented as
+        literal code and is never recursively parsed.
     #>
     [CmdletBinding()]
     param(
@@ -228,18 +230,23 @@ function ConvertTo-DeckSemanticSlide {
     }
 
     $segments = @(ConvertTo-CodeBlockSegments -Content $Slide.Content -IncludeImages)
-    if ($Slide.Content -match '!\[[^\]]*\]\([^)]+\)' -and
+    $imageSegment = $segments | Where-Object Type -eq 'Image' | Select-Object -First 1
+    $isImageSlide = $Slide.Content -match '!\[[^\]]*\]\([^)]+\)' -and
         ($Slide.Content -replace '!\[[^\]]*\]\([^)]+\)', '').Trim().Length -gt 0 -and
-        @($segments | Where-Object Type -eq 'Image').Count -gt 0) {
-        return $null
+        $null -ne $imageSegment
+    $sourceContent = if ($isImageSlide) {
+        $Slide.Content.Remove($imageSegment.Index, $imageSegment.Length).Trim()
+    } else {
+        $Slide.Content
     }
 
     $blocks = [System.Collections.Generic.List[object]]::new()
-    $bodyContent = $Slide.Content.Trim()
-    if ($Slide.Content -match '^(#{1,3})\s+(.+?)(?:\r?\n|$)') {
+    $bodyContent = $sourceContent.Trim()
+    if ($sourceContent -match '^(#{1,3})\s+(.+?)(?:\r?\n|$)' -and
+        (-not $isImageSlide -or $Matches[1].Length -eq 3)) {
         $headingLevel = $Matches[1].Length
         $headingText = $Matches[2].Trim()
-        $bodyContent = ($Slide.Content -replace '^#{1,3}\s+.+?(\r?\n|$)', '').Trim()
+        $bodyContent = ($sourceContent -replace '^#{1,3}\s+.+?(\r?\n|$)', '').Trim()
         [void]$blocks.Add([PSCustomObject]@{
             Type = 'Heading'
             Level = $headingLevel
@@ -248,7 +255,7 @@ function ConvertTo-DeckSemanticSlide {
     }
 
     $segments = if ($bodyContent) {
-        @(ConvertTo-CodeBlockSegments -Content $bodyContent -IncludeImages)
+        @(ConvertTo-CodeBlockSegments -Content $bodyContent -IncludeImages:(-not $isImageSlide))
     } else {
         @()
     }
@@ -424,13 +431,27 @@ function ConvertTo-DeckSemanticSlide {
             [void]$blocks.Add([PSCustomObject]@{
                 Type = 'Image'
                 AltText = $segment.AltText
+                IsDecorative = [string]::IsNullOrEmpty($segment.AltText)
                 Path = $segment.Path
+                Source = $segment.Source
+                SourceFile = $Slide.SourceFile
             })
         }
     }
 
+    if ($isImageSlide) {
+        [void]$blocks.Add([PSCustomObject]@{
+            Type = 'Image'
+            AltText = $imageSegment.AltText
+            IsDecorative = [string]::IsNullOrEmpty($imageSegment.AltText)
+            Path = $imageSegment.Path
+            Source = $imageSegment.Source
+            SourceFile = $Slide.SourceFile
+        })
+    }
+
     [PSCustomObject]@{
-        Type = 'Content'
+        Type = if ($isImageSlide) { 'Image' } else { 'Content' }
         Blocks = [object[]]$blocks.ToArray()
         BodySource = $bodyContent
         RevealState = [PSCustomObject]@{
