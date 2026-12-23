@@ -320,9 +320,13 @@ function ConvertTo-DeckSemanticHtml {
                 $imagePath = $assetPath
                 $imageFailure = $null
                 $mediaType = $null
+                $sourceFile = [string]$Block.SourceFile
+                if ($imagePath -notmatch '^https?://' -and $sourceFile -match '^https?://') {
+                    $imagePath = [System.Uri]::new([System.Uri]$sourceFile, $imagePath).AbsoluteUri
+                }
                 if ($imagePath -notmatch '^https?://') {
                     if (-not [System.IO.Path]::IsPathRooted($imagePath)) {
-                        $sourceDirectory = [System.IO.Path]::GetDirectoryName([string]$Block.SourceFile)
+                        $sourceDirectory = [System.IO.Path]::GetDirectoryName($sourceFile)
                         $imagePath = Join-Path $sourceDirectory $imagePath
                     }
                     $extension = [System.IO.Path]::GetExtension($imagePath).TrimStart('.').ToLowerInvariant()

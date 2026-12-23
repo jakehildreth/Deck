@@ -4,15 +4,15 @@ function Export-Deck {
         Exports a Deck presentation to a document.
 
     .DESCRIPTION
-        Converts a local Markdown presentation to PDF using Deck's semantic slide
-        model. By default, each included slide becomes one landscape Letter page.
-        IncludeSpeakerNotes selects portrait pages with speaker notes.
+        Converts a local or HTTP(S) Markdown presentation to PDF using Deck's
+        semantic slide model. By default, each included slide becomes one landscape
+        Letter page. IncludeSpeakerNotes selects portrait pages with speaker notes.
 
     .PARAMETER Format
         The output format. PDF is the supported format.
 
     .PARAMETER Path
-        The local Markdown presentation to export.
+        The local file path or HTTP(S) URL of the Markdown presentation to export.
 
     .PARAMETER OutputPath
         A PDF file or a directory in which to create the PDF. By default, the PDF
@@ -85,7 +85,15 @@ function Export-Deck {
         [string]$Format,
 
         [Parameter(Mandatory = $true, Position = 0)]
-        [ValidateScript({ Test-Path $_ -PathType Leaf })]
+        [ValidateNotNullOrEmpty()]
+        [ValidateScript({
+            if ($_ -match '^[a-zA-Z][a-zA-Z0-9+.-]*://') {
+                $uri = $null
+                return [System.Uri]::TryCreate($_, [System.UriKind]::Absolute, [ref]$uri) -and
+                    $uri.Scheme -in @('http', 'https')
+            }
+            return $true
+        })]
         [string]$Path,
 
         [Parameter()]
@@ -129,8 +137,17 @@ function Export-Deck {
     )
 
     process {
-        $sourcePath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
-        $sourceBaseName = [System.IO.Path]::GetFileNameWithoutExtension($sourcePath)
+        $sourceUri = $null
+        $isWebSource = [System.Uri]::TryCreate($Path, [System.UriKind]::Absolute, [ref]$sourceUri) -and
+            $sourceUri.Scheme -in @('http', 'https')
+        if ($isWebSource) {
+            $sourcePath = $sourceUri.AbsoluteUri
+            $lastSegment = [System.Uri]::UnescapeDataString($sourceUri.Segments[-1]).TrimEnd('/')
+            $sourceBaseName = [System.IO.Path]::GetFileNameWithoutExtension($lastSegment)
+        } else {
+            $sourcePath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+            $sourceBaseName = [System.IO.Path]::GetFileNameWithoutExtension($sourcePath)
+        }
         if ([string]::IsNullOrWhiteSpace($sourceBaseName)) { $sourceBaseName = 'deck' }
 
         if ($PSBoundParameters.ContainsKey('OutputPath')) {
@@ -161,12 +178,35 @@ function Export-Deck {
         }
         if (-not $PSCmdlet.ShouldProcess($outputFile, 'Export Deck presentation to PDF')) { return }
 
+        $temporarySource = $null
         $temporaryHtml = $null
         $temporaryPdf = $null
+        $errorId = 'DeckOutputWriteFailed'
+        $errorCategory = [System.Management.Automation.ErrorCategory]::WriteError
         try {
             $outputDirectory = [System.IO.Path]::GetDirectoryName($outputFile)
             $null = [System.IO.Directory]::CreateDirectory($outputDirectory)
-            $presentation = ConvertFrom-DeckMarkdown -Path $sourcePath
+            $sourceFile = $sourcePath
+            $errorId = 'DeckSourceReadFailed'
+            $errorCategory = [System.Management.Automation.ErrorCategory]::ReadError
+            if ($isWebSource) {
+                Write-Verbose "Downloading Markdown from $sourcePath"
+                $errorId = 'DeckSourceDownloadFailed'
+                $temporarySource = Join-Path ([System.IO.Path]::GetTempPath()) "deck-$([guid]::NewGuid().ToString('N')).md"
+                $webClient = [System.Net.WebClient]::new()
+                try {
+                    $webClient.DownloadFile($sourcePath, $temporarySource)
+                } finally {
+                    $webClient.Dispose()
+                }
+                $sourceFile = $temporarySource
+                $errorId = 'DeckSourceReadFailed'
+            } elseif (-not [System.IO.File]::Exists($sourcePath)) {
+                throw [System.IO.FileNotFoundException]::new("Presentation source '$sourcePath' was not found.", $sourcePath)
+            }
+            $presentation = ConvertFrom-DeckMarkdown -Path $sourceFile
+            $errorId = 'DeckPdfExportFailed'
+            $errorCategory = [System.Management.Automation.ErrorCategory]::WriteError
             $semanticSlides = [System.Collections.Generic.List[object]]::new()
             foreach ($slide in $presentation.Slides) {
                 if ($slide.IsBlank -and (-not $IncludeSpeakerNotes.IsPresent -or [string]::IsNullOrWhiteSpace($slide.Notes))) { continue }
@@ -212,6 +252,7 @@ function Export-Deck {
                 }
             }
             Export-DeckPdfDocument -HtmlPath $temporaryHtml -OutputPath $temporaryPdf
+            $errorId = 'DeckOutputWriteFailed'
             [System.IO.File]::Move($temporaryPdf, $outputFile, $Force.IsPresent)
             $temporaryPdf = $null
 
@@ -221,13 +262,13 @@ function Export-Deck {
         } catch {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 $_.Exception,
-                'DeckPdfExportFailed',
-                [System.Management.Automation.ErrorCategory]::WriteError,
+                $errorId,
+                $errorCategory,
                 $sourcePath
             )
             $PSCmdlet.WriteError($errorRecord)
         } finally {
-            foreach ($temporaryFile in @($temporaryHtml, $temporaryPdf)) {
+            foreach ($temporaryFile in @($temporarySource, $temporaryHtml, $temporaryPdf)) {
                 if ($temporaryFile -and [System.IO.File]::Exists($temporaryFile)) {
                     Remove-Item -LiteralPath $temporaryFile -Force -ErrorAction SilentlyContinue
                 }
