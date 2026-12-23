@@ -25,6 +25,9 @@ function Show-TitleSlide {
     .PARAMETER Slide
         The slide object containing a # heading. Must match pattern: ^#\s+(.+)$
 
+    .PARAMETER SemanticSlide
+        A title slide previously converted to the shared semantic model.
+
     .PARAMETER Settings
         The presentation settings hashtable containing:
         - foreground: Default text color
@@ -107,8 +110,11 @@ function Show-TitleSlide {
     #>
     [CmdletBinding()]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory = $true, ParameterSetName = 'Content')]
         [PSCustomObject]$Slide,
+
+        [Parameter(Mandatory = $true, ParameterSetName = 'Semantic')]
+        [PSCustomObject]$SemanticSlide,
 
         [Parameter(Mandatory = $true)]
         [hashtable]$Settings,
@@ -128,27 +134,24 @@ function Show-TitleSlide {
 
     process {
         try {
-            # Extract the # heading text
-            if ($Slide.Content -match '^#\s+(.+)$') {
-                $titleText = $Matches[1].Trim()
-                Write-Verbose "  Title: $titleText"
-            } else {
-                throw "Title slide does not contain a valid # heading"
+            if ($PSCmdlet.ParameterSetName -eq 'Content') {
+                $SemanticSlide = ConvertTo-DeckSemanticSlide -Slide $Slide -VisibleBullets $VisibleBullets
+            }
+            if (-not $SemanticSlide) {
+                throw 'Title slide does not contain a valid # heading'
             }
 
-            # Check for color tags in heading text and extract color
-            $headingColor = $null
-            if ($titleText -match '<(\w+)>.*?</\1>') {
-                $headingColor = $Matches[1]
-                Write-Verbose "  Extracted color from tag: $headingColor"
-            } elseif ($titleText -match "<span\s+style=['""]color:(\w+)['""]>.*?</span>") {
-                $headingColor = $Matches[1]
-                Write-Verbose "  Extracted color from span: $headingColor"
+            $heading = $SemanticSlide.Blocks[0]
+            $titleText = ($heading.Inlines | ForEach-Object {
+                if ($_.Type -eq 'Color') { $_.Text } else { $_.Source }
+            }) -join ''
+            $headingColor = ($heading.Inlines |
+                Where-Object Type -eq 'Color' |
+                Select-Object -First 1).Color
+            Write-Verbose "  Title: $titleText"
+            if ($headingColor) {
+                Write-Verbose "  Extracted color from semantic inline: $headingColor"
             }
-            
-            # Strip HTML tags from title text
-            $titleText = $titleText -replace "<span\s+style=['""]color:\w+['""]>(.*?)</span>", '$1'
-            $titleText = $titleText -replace '<(\w+)>(.*?)</\1>', '$2'
 
             # Get colors and styles from settings
             $colorName = if ($headingColor) { 
