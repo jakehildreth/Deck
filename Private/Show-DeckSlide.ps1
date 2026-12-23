@@ -54,15 +54,15 @@ function Show-DeckSlide {
     } elseif ($semanticSlide.Type -eq 'Section') {
         Write-Verbose "Rendering section slide $CurrentSlide/$TotalSlides"
         Show-SectionSlide -SemanticSlide $semanticSlide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+    } elseif ($semanticSlide.Type -eq 'MultiColumn') {
+        Write-Verbose "Rendering multi-column slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
+        Show-MultiColumnSlide -SemanticSlide $semanticSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
     } elseif ($semanticSlide.Type -eq 'Image') {
         Write-Verbose "Rendering image slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
         Show-ImageSlide -SemanticSlide $semanticSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
     } elseif ($semanticSlide.Type -eq 'Content') {
         Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
         Show-ContentSlide -SemanticSlide $semanticSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
-    } elseif (@(Split-DeckColumnContent -Content $Slide.Content).Count -gt 1) {
-        Write-Verbose "Rendering multi-column slide $CurrentSlide/$TotalSlides"
-        Show-MultiColumnSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
     } else {
         Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
         Show-ContentSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
