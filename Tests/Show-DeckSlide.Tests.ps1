@@ -1,6 +1,7 @@
 BeforeAll {
     . "$PSScriptRoot/../Private/ConvertTo-DeckSemanticSlide.ps1"
     . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegments.ps1"
+    . "$PSScriptRoot/../Private/ConvertTo-TableCell.ps1"
     . "$PSScriptRoot/../Private/Show-ImageSlide.ps1"
     . "$PSScriptRoot/../Private/Show-DeckSlide.ps1"
     function Show-SectionSlide { }

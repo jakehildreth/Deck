@@ -90,43 +90,21 @@ function New-TableRenderable {
             $prefix + (ConvertTo-SpectreMarkup -Inlines $Cell.Inlines)
         }
 
-        if ($PSCmdlet.ParameterSetName -eq 'Semantic') {
-            $rawHeaderCells = @($SemanticTable.Columns)
-            $headerCells = @($SemanticTable.Columns | ForEach-Object { & $convertSemanticCell $_ })
-            $alignments = @($SemanticTable.Columns.Alignment)
-            $dataCellRows = [System.Collections.Generic.List[object]]::new()
-            foreach ($semanticRow in $SemanticTable.Rows) {
-                [void]$dataCellRows.Add([object[]]@($semanticRow | ForEach-Object { & $convertSemanticCell $_ }))
-            }
-        } else {
+        if ($PSCmdlet.ParameterSetName -eq 'Text') {
             $lines = $RawTable -split "`r?`n" | Where-Object { $_.Trim() -ne '' }
             if ($lines.Count -lt 2) {
                 Write-Warning 'Table requires at least a header and separator row'
                 return [Spectre.Console.Text]::new($RawTable)
             }
+            $SemanticTable = ConvertTo-DeckSemanticTable -RawTable $RawTable
+        }
 
-            $rawHeaderCells = @($lines[0].Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
-            $headerCells = @($rawHeaderCells | ForEach-Object { ConvertTo-TableCell -Text $_ })
-            $separatorCells = @($lines[1].Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
-            $alignments = @(for ($i = 0; $i -lt $headerCells.Count; $i++) {
-                $alignment = 'Left'
-                if ($i -lt $separatorCells.Count) {
-                    $cell = $separatorCells[$i]
-                    $leftColon = $cell.StartsWith(':')
-                    $rightColon = $cell.EndsWith(':')
-                    if ($leftColon -and $rightColon) {
-                        $alignment = 'Center'
-                    } elseif ($rightColon) {
-                        $alignment = 'Right'
-                    }
-                }
-                $alignment
-            })
-            $dataCellRows = [System.Collections.Generic.List[object]]::new()
-            foreach ($dataLine in ($lines | Select-Object -Skip 2)) {
-                $rawCells = @($dataLine.Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
-                [void]$dataCellRows.Add([object[]]@($rawCells | ForEach-Object { ConvertTo-TableCell -Text $_ }))
-            }
+        $rawHeaderCells = @($SemanticTable.Columns)
+        $headerCells = @($SemanticTable.Columns | ForEach-Object { & $convertSemanticCell $_ })
+        $alignments = @($SemanticTable.Columns.Alignment)
+        $dataCellRows = [System.Collections.Generic.List[object]]::new()
+        foreach ($semanticRow in $SemanticTable.Rows) {
+            [void]$dataCellRows.Add([object[]]@($semanticRow | ForEach-Object { & $convertSemanticCell $_ }))
         }
 
         $columnWidths = @()
@@ -202,7 +180,7 @@ function New-TableRenderable {
         }
 
         # --- pipe to Format-SpectreTable ---
-        # AllowMarkup is required: cells now contain Spectre markup from ConvertTo-TableCell
+        # AllowMarkup is required: semantic cells contain Spectre markup.
         $border = if ($MaxWidth -gt 0) { 'Markdown' } else { 'Rounded' }
         $tableParams = @{
             Data        = $dataObjects

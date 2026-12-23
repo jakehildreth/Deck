@@ -184,39 +184,8 @@ Get-Process | Where-Object CPU -gt 100
             $headingLevel = 3
             if ($hasHeader) {
                 $headingLevel = $heading.Level
-                $getHeadingColor = {
-                    param([object[]]$Inlines)
-                    foreach ($inline in $Inlines) {
-                        if ($inline.Type -eq 'Color') {
-                            return $inline.Color
-                        }
-                        $nestedColor = & $getHeadingColor $inline.Inlines
-                        if ($nestedColor) {
-                            return $nestedColor
-                        }
-                    }
-                    $null
-                }
-                $getHeadingLiteral = {
-                    param([object[]]$Inlines)
-                    $parts = foreach ($inline in $Inlines) {
-                        if ($inline.Type -eq 'Color') {
-                            & $getHeadingLiteral $inline.Inlines
-                        } elseif ($inline.Type -eq 'Code' -or $inline.Type -eq 'Text') {
-                            $inline.Source
-                        } elseif ($inline.Type -eq 'Link') {
-                            '[' + (& $getHeadingLiteral $inline.Inlines) + '](' + $inline.Url + ')'
-                        } else {
-                            $delimiterLength = if ($inline.Type -eq 'Italic') { 1 } else { 2 }
-                            $inline.Source.Substring(0, $delimiterLength) +
-                                (& $getHeadingLiteral $inline.Inlines) +
-                                $inline.Source.Substring($inline.Source.Length - $delimiterLength)
-                        }
-                    }
-                    $parts -join ''
-                }
-                $headerText = & $getHeadingLiteral $heading.Inlines
-                $headingColor = & $getHeadingColor $heading.Inlines
+                $headerText = ConvertTo-DeckSemanticLiteral -Inlines $heading.Inlines
+                $headingColor = Get-DeckSemanticInlineColor -Inlines $heading.Inlines
                 Write-Verbose "  Header (H$headingLevel): $headerText"
             }
 
@@ -303,7 +272,7 @@ Get-Process | Where-Object CPU -gt 100
                 param(
                     [PSCustomObject]$Block,
                     [int]$ColumnIndex,
-                    [bool]$Measure
+                    [switch]$Measure
                 )
 
                 if ($Block.Type -eq 'Code') {
@@ -315,21 +284,7 @@ Get-Process | Where-Object CPU -gt 100
                     $escapedSource = [Spectre.Console.Markup]::Escape($Block.Source)
                     [Spectre.Console.Markup]::new($escapedSource)
                 } else {
-                    $convertedLines = [System.Collections.Generic.List[string]]::new()
-                    foreach ($line in $Block.Lines) {
-                        if (-not $Measure -and -not $line.IsVisible) {
-                            $convertedLines.Add(' ' * $maxColumnWidths[$ColumnIndex])
-                        } elseif (-not $Measure -and $line.Bullet -eq 'Progressive') {
-                            if ($line.IsFaded) {
-                                $convertedLines.Add((Format-ProgressiveBulletLine -SemanticLine $line -Fade -FadeColor $fade.Color))
-                            } else {
-                                $convertedLines.Add((Format-ProgressiveBulletLine -SemanticLine $line))
-                            }
-                        } else {
-                            $prefix = if ($line.Bullet) { $line.Indentation + '• ' } else { '' }
-                            $convertedLines.Add($prefix + (ConvertTo-SpectreMarkup -Inlines $line.Inlines))
-                        }
-                    }
+                    $convertedLines = @(ConvertTo-DeckSemanticTextLine -Lines $Block.Lines -FadeColor $fade.Color -Measure:$Measure -HiddenWidth $maxColumnWidths[$ColumnIndex])
                     [Spectre.Console.Markup]::new(($convertedLines -join "`n"))
                 }
             }
@@ -341,7 +296,7 @@ Get-Process | Where-Object CPU -gt 100
                 if ($column.Blocks.Count -gt 0) {
                     $columnParts = [System.Collections.Generic.List[object]]::new()
                     foreach ($block in $column.Blocks) {
-                        $columnParts.Add((& $convertBlock $block $columnIndex $false))
+                        $columnParts.Add((& $convertBlock -Block $block -ColumnIndex $columnIndex))
                     }
 
                     if ($columnParts.Count -gt 1) {
@@ -392,7 +347,7 @@ Get-Process | Where-Object CPU -gt 100
                     if ($column.Blocks.Count -gt 0) {
                         $measureParts = [System.Collections.Generic.List[object]]::new()
                         foreach ($block in $column.Blocks) {
-                            $measureParts.Add((& $convertBlock $block $columnIndex $true))
+                            $measureParts.Add((& $convertBlock -Block $block -ColumnIndex $columnIndex -Measure))
                         }
                         if ($measureParts.Count -gt 1) {
                             $measureColumns.Add([Spectre.Console.Rows]::new([object[]]$measureParts.ToArray()))

@@ -1,3 +1,66 @@
+function Assert-DeckPdfMargin {
+    <#
+    .SYNOPSIS
+        Validates physical margins against the selected PDF page layout.
+    .DESCRIPTION
+        Rejects margins that leave no printable width or height before source
+        reading, browser launch, or output creation begins.
+    .PARAMETER PageSize
+        The physical paper size, Letter or A4.
+    .PARAMETER Margin
+        The margin applied to every page edge, in in, mm, or pt.
+    .PARAMETER IncludeSpeakerNotes
+        Validates the portrait notes layout instead of landscape slides.
+    .EXAMPLE
+        Assert-DeckPdfMargin -PageSize Letter -Margin 0.5in
+        Validates default landscape Letter margins.
+    .EXAMPLE
+        Assert-DeckPdfMargin -PageSize A4 -Margin 20mm -IncludeSpeakerNotes
+        Validates portrait A4 notes margins.
+    .EXAMPLE
+        Assert-DeckPdfMargin -PageSize Letter -Margin 36pt
+        Validates point-based landscape Letter margins.
+    .OUTPUTS
+        None.
+    .NOTES
+        Invalid printable geometry is an invocation-wide terminating error.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter()]
+        [ValidateSet('Letter', 'A4')]
+        [string]$PageSize = 'Letter',
+
+        [Parameter(Mandatory = $true)]
+        [string]$Margin,
+
+        [Parameter()]
+        [switch]$IncludeSpeakerNotes
+    )
+
+    $marginMatch = [regex]::Match($Margin, '^\s*(?<value>(?:\d+(?:\.\d+)?|\.\d+))\s*(?<unit>in|mm|pt)\s*$')
+    $marginValue = [double]::Parse($marginMatch.Groups['value'].Value, [System.Globalization.CultureInfo]::InvariantCulture)
+    $marginInches = switch ($marginMatch.Groups['unit'].Value) {
+        'mm' { $marginValue / 25.4 }
+        'pt' { $marginValue / 72 }
+        default { $marginValue }
+    }
+    $paperWidth = if ($PageSize -eq 'A4') { 210 / 25.4 } else { 8.5 }
+    $paperHeight = if ($PageSize -eq 'A4') { 297 / 25.4 } else { 11 }
+    $pageWidth = if ($IncludeSpeakerNotes.IsPresent) { $paperWidth } else { $paperHeight }
+    $pageHeight = if ($IncludeSpeakerNotes.IsPresent) { $paperHeight } else { $paperWidth }
+    if ($pageWidth -le 2 * $marginInches -or $pageHeight -le 2 * $marginInches) {
+        $exception = [System.ArgumentException]::new('Margin leaves no printable page area.', 'Margin')
+        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+            $exception,
+            'DeckInvalidMargin',
+            [System.Management.Automation.ErrorCategory]::InvalidArgument,
+            $Margin
+        )
+        $PSCmdlet.ThrowTerminatingError($errorRecord)
+    }
+}
+
 function ConvertTo-DeckSemanticHtml {
     <#
     .SYNOPSIS
@@ -87,12 +150,23 @@ function ConvertTo-DeckSemanticHtml {
         [switch]$IncludeSpeakerNotes
     )
 
+    Import-Module PwshSpectreConsole -ErrorAction Stop
+
     $cssColor = {
         param([object]$Value, [string]$Fallback)
 
         $candidate = [string]$Value
-        if ($candidate -match '^#[0-9a-fA-F]{3,8}$' -or $candidate -match '^[a-zA-Z]+$') {
+        if ($candidate -match '^#[0-9a-fA-F]{3,8}$') {
             return $candidate.ToLowerInvariant()
+        }
+        if (-not [string]::IsNullOrWhiteSpace($candidate)) {
+            $spectreColor = Get-SpectreColorFromSettings -ColorName $candidate -SettingName 'PDF'
+            if ($spectreColor) {
+                return '#{0:x2}{1:x2}{2:x2}' -f $spectreColor.R, $spectreColor.G, $spectreColor.B
+            }
+            if ($candidate -match '^[a-zA-Z]+$') {
+                return $candidate.ToLowerInvariant()
+            }
         }
         $Fallback
     }
@@ -169,9 +243,7 @@ function ConvertTo-DeckSemanticHtml {
     $paperHeight = if ($PageSize -eq 'A4') { 297 / 25.4 } else { 11 }
     $pageWidth = if ($pageOrientation -eq 'landscape') { $paperHeight } else { $paperWidth }
     $pageHeight = if ($pageOrientation -eq 'landscape') { $paperWidth } else { $paperHeight }
-    if ($pageWidth -le 2 * $marginInches -or $pageHeight -le 2 * $marginInches) {
-        throw [System.ArgumentException]::new('Margin leaves no printable page area.', 'Margin')
-    }
+    Assert-DeckPdfMargin -PageSize $PageSize -Margin $Margin -IncludeSpeakerNotes:$IncludeSpeakerNotes
     $invariant = [System.Globalization.CultureInfo]::InvariantCulture
     $pageWidthCss = $pageWidth.ToString('0.########', $invariant)
     $pageHeightCss = $pageHeight.ToString('0.########', $invariant)
@@ -192,7 +264,7 @@ function ConvertTo-DeckSemanticHtml {
     [void]$document.AppendLine('.notes { box-sizing: border-box; min-height: 0; overflow: hidden; color: #111111; font-size: var(--notes-font-size, 11pt); line-height: 1.2; white-space: pre-wrap; } .notes a { color: inherit; }')
     [void]$document.AppendLine('.slide.title, .slide.section { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }')
     [void]$document.AppendLine('.print-friendly .faded, .print-friendly .faded * { color: #666666 !important; }')
-    [void]$document.AppendLine('h1 { font-size: 32pt; } h2 { font-size: 28pt; } h3 { font-size: 22pt; }')
+    [void]$document.AppendLine('h1 { font-size: 32pt; color: var(--h1-color); } h2 { font-size: 28pt; color: var(--h2-color); } h3 { font-size: 22pt; color: var(--h3-color); }')
     [void]$document.AppendLine('.line { min-height: 1.35em; white-space: pre-wrap; } .bullet { padding-left: 1em; }')
     [void]$document.AppendLine('pre { white-space: pre-wrap; } code { font-family: inherit; } a { color: inherit; }')
     [void]$document.AppendLine('table { border-collapse: collapse; } th, td { border: 1px solid currentColor; padding: 0.2em 0.5em; text-align: left; }')
@@ -245,7 +317,7 @@ function ConvertTo-DeckSemanticHtml {
             'Heading' {
                 $level = [Math]::Min(3, [Math]::Max(1, [int]$Block.Level))
                 $content = & $emitInlines $Block.Inlines
-                [void]$html.AppendLine("<h$level>$content</h$level>")
+                [void]$html.AppendLine("<h$level data-accent=`"true`">$content</h$level>")
             }
             'Text' {
                 foreach ($line in $Block.Lines) {
@@ -324,36 +396,45 @@ function ConvertTo-DeckSemanticHtml {
                 if ($imagePath -notmatch '^https?://' -and $sourceFile -match '^https?://') {
                     $imagePath = [System.Uri]::new([System.Uri]$sourceFile, $imagePath).AbsoluteUri
                 }
-                if ($imagePath -notmatch '^https?://') {
-                    if (-not [System.IO.Path]::IsPathRooted($imagePath)) {
-                        $sourceDirectory = [System.IO.Path]::GetDirectoryName($sourceFile)
-                        $imagePath = Join-Path $sourceDirectory $imagePath
-                    }
-                    $extension = [System.IO.Path]::GetExtension($imagePath).TrimStart('.').ToLowerInvariant()
-                    $mediaType = switch ($extension) {
-                        'png' { 'image/png' }
-                        'jpg' { 'image/jpeg' }
-                        'jpeg' { 'image/jpeg' }
-                        'gif' { 'image/gif' }
-                        'svg' { 'image/svg+xml' }
-                        'webp' { 'image/webp' }
-                        'bmp' { 'image/bmp' }
-                        'ico' { 'image/x-icon' }
-                        default { $null }
-                    }
-                    if (-not $mediaType) {
-                        $imageFailure = 'has an unsupported image format'
-                    } else {
-                        try {
-                            $bytes = [System.IO.File]::ReadAllBytes($imagePath)
-                            if (& $testImageSignature $bytes $extension) {
-                                $imagePath = "data:$mediaType;base64,$([Convert]::ToBase64String($bytes))"
-                            } else {
-                                $imageFailure = 'has unsupported or invalid image data'
+                $isRemoteImage = $imagePath -match '^https?://'
+                if (-not $isRemoteImage -and -not [System.IO.Path]::IsPathRooted($imagePath)) {
+                    $sourceDirectory = [System.IO.Path]::GetDirectoryName($sourceFile)
+                    $imagePath = Join-Path $sourceDirectory $imagePath
+                }
+                $extensionPath = if ($isRemoteImage) { ([System.Uri]$imagePath).AbsolutePath } else { $imagePath }
+                $extension = [System.IO.Path]::GetExtension($extensionPath).TrimStart('.').ToLowerInvariant()
+                $mediaType = switch ($extension) {
+                    'png' { 'image/png' }
+                    'jpg' { 'image/jpeg' }
+                    'jpeg' { 'image/jpeg' }
+                    'gif' { 'image/gif' }
+                    'svg' { 'image/svg+xml' }
+                    'webp' { 'image/webp' }
+                    'bmp' { 'image/bmp' }
+                    'ico' { 'image/x-icon' }
+                    default { $null }
+                }
+                if (-not $mediaType) {
+                    $imageFailure = 'has an unsupported image format'
+                } else {
+                    try {
+                        if ($isRemoteImage) {
+                            $webClient = [System.Net.WebClient]::new()
+                            try {
+                                $bytes = $webClient.DownloadData($imagePath)
+                            } finally {
+                                $webClient.Dispose()
                             }
-                        } catch {
-                            $imageFailure = "could not be read: $($_.Exception.Message)"
+                        } else {
+                            $bytes = [System.IO.File]::ReadAllBytes($imagePath)
                         }
+                        if (& $testImageSignature $bytes $extension) {
+                            $imagePath = "data:$mediaType;base64,$([Convert]::ToBase64String($bytes))"
+                        } else {
+                            $imageFailure = 'has unsupported or invalid image data'
+                        }
+                    } catch {
+                        $imageFailure = "could not be read: $($_.Exception.Message)"
                     }
                 }
                 $alt = [System.Net.WebUtility]::HtmlEncode([string]$Block.AltText)
@@ -363,8 +444,9 @@ function ConvertTo-DeckSemanticHtml {
                     [void]$html.AppendLine("<div class=`"image-placeholder`">$placeholder</div>")
                 } else {
                     $source = [System.Net.WebUtility]::HtmlEncode($imagePath)
+                    $assetIdentity = [System.Net.WebUtility]::HtmlEncode($assetPath)
                     $decorative = if ($Block.IsDecorative) { ' aria-hidden="true"' } else { '' }
-                    [void]$html.AppendLine("<img src=`"$source`" alt=`"$alt`"$decorative>")
+                    [void]$html.AppendLine("<img src=`"$source`" alt=`"$alt`" data-slide-number=`"$($Block.SlideNumber)`" data-asset-path=`"$assetIdentity`"$decorative>")
                 }
             }
         }
@@ -383,12 +465,19 @@ function ConvertTo-DeckSemanticHtml {
 
     foreach ($slide in $SemanticSlides) {
         $type = [string]$slide.Type
+        $slideSettings = if ($slide.PSObject.Properties['Settings'] -and $slide.Settings) { $slide.Settings } else { $Settings }
+        $slideForeground = if ($PrintFriendly.IsPresent) { '#111111' } else { & $cssColor $slideSettings.foreground $foreground }
+        $headingStyles = foreach ($level in 1..3) {
+            $configuredColor = $slideSettings["h${level}Color"]
+            $headingColor = if ($configuredColor) { & $cssColor $configuredColor $slideForeground } else { $slideForeground }
+            "--h$level-color`: $headingColor"
+        }
         if ($IncludeSpeakerNotes.IsPresent) {
             [void]$document.AppendLine('<section class="page"><div class="slide-region"><div class="slide-frame">')
         } else {
             [void]$document.AppendLine('<div class="slide-region"><div class="slide-frame">')
         }
-        [void]$document.AppendLine("<section class=`"slide $($type.ToLowerInvariant())`" data-terminal-width=`"$TerminalWidth`" data-terminal-height=`"$TerminalHeight`">")
+        [void]$document.AppendLine("<section class=`"slide $($type.ToLowerInvariant())`" data-terminal-width=`"$TerminalWidth`" data-terminal-height=`"$TerminalHeight`" style=`"$($headingStyles -join '; ')`">")
         if ($type -eq 'MultiColumn') {
             [void]$document.Append((& $emitBlocks $slide.Blocks))
             [void]$document.AppendLine('<div class="columns">')
@@ -476,7 +565,29 @@ function ConvertTo-DeckSemanticHtml {
     }
 
     $layoutScript = @'
-<script>(() => {
+<script>window.deckLayout = (async () => {
+    const imageFailures = [];
+    await Promise.all(Array.from(document.images).map(image => {
+        const validate = () => {
+            if (image.naturalWidth > 0) return;
+            const failure = { slideNumber: image.dataset.slideNumber, assetPath: image.dataset.assetPath };
+            imageFailures.push(failure);
+            const placeholder = document.createElement('div');
+            placeholder.className = 'image-placeholder';
+            placeholder.textContent = image.alt || 'Image unavailable';
+            if (image.getAttribute('aria-hidden') === 'true') placeholder.setAttribute('aria-hidden', 'true');
+            image.replaceWith(placeholder);
+        };
+        if (image.complete) {
+            validate();
+            return Promise.resolve();
+        }
+        return new Promise(resolve => {
+            image.addEventListener('load', () => { validate(); resolve(); }, { once: true });
+            image.addEventListener('error', () => { validate(); resolve(); }, { once: true });
+        });
+    }));
+    document.documentElement.dataset.imageFailures = JSON.stringify(imageFailures);
     const slides = Array.from(document.querySelectorAll('.slide'));
     const context = document.createElement('canvas').getContext('2d');
     for (const slide of slides) {

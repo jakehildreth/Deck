@@ -17,6 +17,7 @@ BeforeAll {
     if ($script:pdfArtifactPath) {
         $null = New-Item -Path $script:pdfArtifactPath -ItemType Directory -Force
     }
+    $script:png = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'Fixtures' 'Pdf' 'pixel.png'))
 
     function Get-PdfStructure {
         param([Parameter(Mandatory = $true)][string]$Path)
@@ -30,7 +31,9 @@ BeforeAll {
         param(
             [Parameter(Mandatory = $true)][string]$Content,
             [Parameter()][byte[]]$Image,
-            [Parameter()][string]$ImagePath
+            [Parameter()][string]$ImagePath,
+            [Parameter()][int]$ImageStatusCode = 200,
+            [Parameter()][string]$ImageContentType = 'image/png'
         )
 
         $tcpListener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
@@ -40,8 +43,8 @@ BeforeAll {
         $listener = [System.Net.HttpListener]::new()
         $listener.Prefixes.Add("http://127.0.0.1:$port/")
         $listener.Start()
-        $job = Start-ThreadJob -ArgumentList $listener, $Content, $Image, $ImagePath -ScriptBlock {
-            param($Listener, $Markdown, $ImageBytes, $RelativeImagePath)
+        $job = Start-ThreadJob -ArgumentList $listener, $Content, $Image, $ImagePath, $ImageStatusCode, $ImageContentType -ScriptBlock {
+            param($Listener, $Markdown, $ImageBytes, $RelativeImagePath, $StatusCode, $MediaType)
             $requestCount = if ($ImageBytes) { 2 } else { 1 }
             for ($requestIndex = 0; $requestIndex -lt $requestCount; $requestIndex++) {
                 $context = $Listener.GetContext()
@@ -51,7 +54,8 @@ BeforeAll {
                 } else {
                     [System.Text.Encoding]::UTF8.GetBytes($Markdown)
                 }
-                $context.Response.ContentType = if ($isImageRequest) { 'image/png' } else { 'text/markdown; charset=utf-8' }
+                $context.Response.ContentType = if ($isImageRequest) { $MediaType } else { 'text/markdown; charset=utf-8' }
+                if ($isImageRequest) { $context.Response.StatusCode = $StatusCode }
                 $context.Response.ContentLength64 = $buffer.Length
                 $context.Response.OutputStream.Write($buffer, 0, $buffer.Length)
                 $context.Response.OutputStream.Close()
@@ -147,6 +151,16 @@ $($notes -join "`n")
 }
 
 Describe 'Export-Deck public contract' {
+    AfterEach {
+        if ($script:pdfArtifactPath) {
+            $testArtifactDirectory = Join-Path $script:pdfArtifactPath ($____Pester.CurrentTest.Name -replace '[^a-zA-Z0-9._-]', '_')
+            foreach ($pdf in @(Get-ChildItem -Path $TestDrive -Filter '*.pdf' -File -Recurse -ErrorAction SilentlyContinue)) {
+                $null = New-Item -Path $testArtifactDirectory -ItemType Directory -Force
+                Copy-Item -LiteralPath $pdf.FullName -Destination (Join-Path $testArtifactDirectory $pdf.Name) -Force
+                Remove-Item -LiteralPath $pdf.FullName -Force
+            }
+        }
+    }
     It 'Exposes mandatory PDF format and positional local Path without pipeline input' {
         $command = Get-Command Export-Deck
         $format = $command.Parameters['Format']
@@ -299,7 +313,7 @@ Still present.
         $null = New-Item -Path $imageDirectory -ItemType Directory -Force
         $source = Join-Path $sourceDirectory 'mixed.md'
         $output = Join-Path $TestDrive 'mixed.pdf'
-        $png = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+        $png = $script:png
         [IO.File]::WriteAllBytes((Join-Path $imageDirectory 'pixel.png'), $png)
         Set-Content -Path $source -Value @'
 ### Image Slide
@@ -337,7 +351,7 @@ Right `code`.
     It 'Treats an image with empty alt text as decorative' {
         $source = Join-Path $TestDrive 'decorative.md'
         $output = Join-Path $TestDrive 'decorative.pdf'
-        $png = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+        $png = $script:png
         [IO.File]::WriteAllBytes((Join-Path $TestDrive 'decorative.png'), $png)
         Set-Content -Path $source -Value '![](decorative.png)'
 
@@ -403,6 +417,57 @@ Final content survives.
         $exportWarnings[0] | Should -Match 'Slide 1.*missing\.png'
         $exportWarnings[1] | Should -Match 'Slide 2.*unreadable\.png'
         $exportWarnings[2] | Should -Match 'Slide 3.*unsupported\.png'
+    }
+
+    It 'Warns with slide and asset identity when a remote image cannot be downloaded' {
+        $server = Start-TestDeckWebServer -Content '![Remote missing](images/missing.png)' -Image $script:png -ImagePath '/images/missing.png' -ImageStatusCode 404
+        $output = Join-Path $TestDrive 'remote-missing.pdf'
+        try {
+            Export-Deck -Format Pdf -Path $server.Url -OutputPath $output -Confirm:$false -WarningAction SilentlyContinue -WarningVariable exportWarnings
+
+            $pdf = Get-PdfStructure -Path $output
+            $pdf.Pages[0].Text | Should -Match 'Remote missing'
+            $imageWarnings = @($exportWarnings | Where-Object { "$_" -match 'Slide 1 image' })
+            $imageWarnings.Count | Should -Be 1
+            $imageWarnings[0] | Should -Match 'Slide 1.*images/missing\.png'
+        } finally {
+            if ($server.Listener.IsListening) { $server.Listener.Stop() }
+            $server.Job | Wait-Job | Remove-Job
+        }
+    }
+
+    It 'Warns with slide and asset identity when remote image data cannot be decoded' {
+        $invalidImage = [System.Text.Encoding]::UTF8.GetBytes('not an image')
+        $server = Start-TestDeckWebServer -Content '![Remote invalid](images/invalid.png)' -Image $invalidImage -ImagePath '/images/invalid.png'
+        $output = Join-Path $TestDrive 'remote-invalid.pdf'
+        try {
+            Export-Deck -Format Pdf -Path $server.Url -OutputPath $output -Confirm:$false -WarningAction SilentlyContinue -WarningVariable exportWarnings
+
+            $pdf = Get-PdfStructure -Path $output
+            $pdf.Pages[0].Text | Should -Match 'Remote invalid'
+            $imageWarnings = @($exportWarnings | Where-Object { "$_" -match 'Slide 1 image' })
+            $imageWarnings.Count | Should -Be 1
+            $imageWarnings[0] | Should -Match 'Slide 1.*images/invalid\.png'
+        } finally {
+            if ($server.Listener.IsListening) { $server.Listener.Stop() }
+            $server.Job | Wait-Job | Remove-Job
+        }
+    }
+
+    It 'Warns and renders a placeholder when a valid local signature contains undecodable data' {
+        $source = Join-Path $TestDrive 'corrupt-image.md'
+        $output = Join-Path $TestDrive 'corrupt-image.pdf'
+        $corruptPng = [byte[]]@(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a) + [System.Text.Encoding]::UTF8.GetBytes('not decodable image data')
+        [IO.File]::WriteAllBytes((Join-Path $TestDrive 'corrupt.png'), $corruptPng)
+        Set-Content -Path $source -Value '![Corrupt diagram](corrupt.png)'
+
+        Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false -WarningAction SilentlyContinue -WarningVariable exportWarnings
+
+        $pdf = Get-PdfStructure -Path $output
+        $pdf.Pages[0].Text | Should -Match 'Corrupt diagram'
+        $imageWarnings = @($exportWarnings | Where-Object { "$_" -match 'Slide 1 image' })
+        $imageWarnings.Count | Should -Be 1
+        $imageWarnings[0] | Should -Match 'Slide 1.*corrupt\.png'
     }
 
     It 'Creates inline HTTP link annotations without linkifying bare URLs' {
@@ -807,7 +872,7 @@ Five.
         }
 
         It 'Resolves relative images against the source Markdown URL' {
-            $png = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+            $png = $script:png
             $server = Start-TestDeckWebServer -Content '![Remote pixel](images/pixel.png)' -Image $png -ImagePath '/decks/images/pixel.png'
             $output = Join-Path $TestDrive 'relative-url-image.pdf'
             try {
@@ -939,7 +1004,7 @@ Near-black notes.
             $source = Join-Path $TestDrive 'print-friendly.md'
             $colorOutput = Join-Path $TestDrive 'full-color.pdf'
             $printOutput = Join-Path $TestDrive 'print-friendly.pdf'
-            $png = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+            $png = $script:png
             [IO.File]::WriteAllBytes((Join-Path $TestDrive 'print-pixel.png'), $png)
             Set-Content -Path $source -Value @'
 ---
@@ -983,6 +1048,90 @@ Readable presenter notes.
             $accent.FillColor[2] | Should -BeLessThan $accent.FillColor[0]
             $color.Pages[0].Images[0].FirstPixel | Should -Be '#000000'
             $print.Pages[0].Images[0].FirstPixel | Should -Be $color.Pages[0].Images[0].FirstPixel
+        }
+
+        It 'Retains numbered Spectre RGB colors in full-color and print-friendly output' {
+            $source = Join-Path $TestDrive 'numbered-colors.md'
+            $colorOutput = Join-Path $TestDrive 'numbered-colors-full.pdf'
+            $printOutput = Join-Path $TestDrive 'numbered-colors-print.pdf'
+            Set-Content -Path $source -Value @'
+### Numbered Colors
+
+<Cyan1>cyan accent</Cyan1> and <Blue1>blue accent</Blue1>.
+'@
+
+            Export-Deck -Format Pdf -Path $source -OutputPath $colorOutput -Confirm:$false
+            Export-Deck -Format Pdf -Path $source -OutputPath $printOutput -PrintFriendly -Confirm:$false
+
+            $color = Get-PdfStructure -Path $colorOutput
+            $print = Get-PdfStructure -Path $printOutput
+            $fullCyan = $color.Pages[0].TextRuns | Where-Object Text -Match 'cyan accent' | Select-Object -First 1
+            $fullBlue = $color.Pages[0].TextRuns | Where-Object Text -Match 'blue accent' | Select-Object -First 1
+            ($fullCyan.FillColor -join ',') | Should -Be '0,1,1'
+            ($fullBlue.FillColor -join ',') | Should -Be '0,0,1'
+            $printCyan = $print.Pages[0].TextRuns | Where-Object Text -Match 'cyan accent' | Select-Object -First 1
+            $printBlue = $print.Pages[0].TextRuns | Where-Object Text -Match 'blue accent' | Select-Object -First 1
+            Get-ContrastRatio -Foreground $printCyan.FillColor -Background @(1, 1, 1) | Should -BeGreaterOrEqual 4.5
+            Get-ContrastRatio -Foreground $printBlue.FillColor -Background @(1, 1, 1) | Should -BeGreaterOrEqual 4.5
+            [Math]::Abs($printCyan.FillColor[1] - $printCyan.FillColor[2]) | Should -BeLessThan 0.01
+            $printCyan.FillColor[0] | Should -BeLessThan $printCyan.FillColor[1]
+            [Math]::Abs($printBlue.FillColor[0] - $printBlue.FillColor[1]) | Should -BeLessThan 0.01
+            $printBlue.FillColor[2] | Should -BeGreaterThan $printBlue.FillColor[0]
+        }
+
+        It 'Applies global and per-slide heading colors with inline precedence' {
+            $source = Join-Path $TestDrive 'heading-colors.md'
+            $output = Join-Path $TestDrive 'heading-colors.pdf'
+            Set-Content -Path $source -Value @'
+---
+h1Color: Red
+h2Color: Green
+h3Color: Blue1
+---
+# Global Title
+
+---
+
+## Global Section
+
+---
+
+### Global Heading
+
+---
+
+<!-- h3Color: Cyan1 -->
+### <Yellow>Inline</Yellow> Override
+'@
+
+            Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false
+
+            $pdf = Get-PdfStructure -Path $output
+            $title = $pdf.Pages[0].TextRuns | Where-Object Text -Match 'Global Title' | Select-Object -First 1
+            $section = $pdf.Pages[1].TextRuns | Where-Object Text -Match 'Global Section' | Select-Object -First 1
+            $heading = $pdf.Pages[2].TextRuns | Where-Object Text -Match 'Global Heading' | Select-Object -First 1
+            $inline = $pdf.Pages[3].TextRuns | Where-Object Text -Match 'Inline' | Select-Object -First 1
+            $override = $pdf.Pages[3].TextRuns | Where-Object Text -Match 'Override' | Select-Object -First 1
+            ($title.FillColor -join ',') | Should -Be '1,0,0'
+            ($section.FillColor[0]) | Should -Be 0
+            [Math]::Abs($section.FillColor[1] - 128 / 255) | Should -BeLessThan 0.0001
+            ($section.FillColor[2]) | Should -Be 0
+            ($heading.FillColor -join ',') | Should -Be '0,0,1'
+            ($inline.FillColor -join ',') | Should -Be '1,1,0'
+            ($override.FillColor -join ',') | Should -Be '0,1,1'
+        }
+
+        It 'Rejects margins that eliminate the printable area for every page and layout boundary' -ForEach @(
+            @{ PageSize = 'Letter'; Margin = '4.25in'; IncludeNotes = $false }
+            @{ PageSize = 'Letter'; Margin = '5.5in'; IncludeNotes = $true }
+            @{ PageSize = 'A4'; Margin = '105mm'; IncludeNotes = $false }
+            @{ PageSize = 'A4'; Margin = '148.5mm'; IncludeNotes = $true }
+        ) {
+            $source = Join-Path $TestDrive 'invalid-printable-area.md'
+            Set-Content -Path $source -Value '# Invalid printable area'
+
+            { Export-Deck -Format Pdf -Path $source -PageSize $PageSize -Margin $Margin -IncludeSpeakerNotes:$IncludeNotes -WhatIf -ErrorAction Stop } |
+                Should -Throw -ExpectedMessage '*Margin leaves no printable page area*' -ErrorId 'DeckInvalidMargin,Assert-DeckPdfMargin'
         }
 
         It 'Fails atomically when any slide overflows its virtual canvas' {
@@ -1130,22 +1279,22 @@ Five.
                 $output = Join-Path $TestDrive 'fallback.pdf'
                 Set-Content -Path $source -Value '# Fallback'
                 Mock New-DeckPlaywright { [pscustomobject]@{} }
-                Mock Launch-DeckPdfBrowser {
+                Mock Start-DeckPdfBrowserCandidate {
                     if ($Channel) { throw 'Branded browser is unavailable.' }
                     [pscustomobject]@{ Version = '161.0.8219.4' }
                 }
                 Mock Install-DeckPlaywrightChromium { }
                 Mock New-DeckPdfPage { [pscustomobject]@{} }
                 Mock Write-DeckPdfPage { [System.IO.File]::WriteAllText($OutputPath, 'pdf') }
-                Mock Close-DeckPdfResources { }
+                Mock Close-DeckPdfResource { }
 
                 Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false
 
-                Should -Invoke Launch-DeckPdfBrowser -Times 1 -Exactly -ParameterFilter { $Channel -eq 'chrome' }
-                Should -Invoke Launch-DeckPdfBrowser -Times 1 -Exactly -ParameterFilter { $Channel -eq 'msedge' }
+                Should -Invoke Start-DeckPdfBrowserCandidate -Times 1 -Exactly -ParameterFilter { $Channel -eq 'chrome' }
+                Should -Invoke Start-DeckPdfBrowserCandidate -Times 1 -Exactly -ParameterFilter { $Channel -eq 'msedge' }
                 Should -Invoke Install-DeckPlaywrightChromium -Times 1 -Exactly
-                Should -Invoke Launch-DeckPdfBrowser -Times 1 -Exactly -ParameterFilter { -not $Channel }
-                Should -Invoke Close-DeckPdfResources -Times 1 -Exactly
+                Should -Invoke Start-DeckPdfBrowserCandidate -Times 1 -Exactly -ParameterFilter { -not $Channel }
+                Should -Invoke Close-DeckPdfResource -Times 1 -Exactly
                 $output | Should -Exist
             } finally {
                 $env:DECK_PDF_BROWSER = $previousBrowserPolicy
