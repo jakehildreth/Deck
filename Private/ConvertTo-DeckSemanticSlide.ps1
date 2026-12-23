@@ -4,9 +4,9 @@ function ConvertTo-DeckSemanticSlide {
         Converts parsed slide content into a format-neutral semantic model.
 
     .DESCRIPTION
-        Recognizes title slides and represents their heading, inline formatting,
-        links, and final progressive-bullet state without terminal or PDF concerns.
-        Returns null for slide types that have not yet migrated to the semantic model.
+        Recognizes title and section slides and represents their headings, inline
+        formatting, links, and final progressive-bullet state without terminal or
+        PDF concerns. Returns null for slide types that have not yet migrated.
 
     .PARAMETER Slide
         The parsed slide containing Markdown content.
@@ -27,15 +27,15 @@ function ConvertTo-DeckSemanticSlide {
     .EXAMPLE
         ConvertTo-DeckSemanticSlide -Slide ([PSCustomObject]@{ Content = '## Section' })
 
-        Returns null because section slides have not yet migrated.
+        Returns a section slide containing one level-two heading block.
 
     .OUTPUTS
         PSCustomObject or null.
 
     .NOTES
         Inline Source values retain authored Markdown so adapters can preserve
-        established literal fallbacks. Title slides have no progressive bullets,
-        so their semantic reveal state is always final.
+        established literal fallbacks. Title and section slides have no progressive
+        bullets, so their semantic reveal state is always final.
     #>
     [CmdletBinding()]
     param(
@@ -47,22 +47,27 @@ function ConvertTo-DeckSemanticSlide {
         [int]$VisibleBullets = 0
     )
 
-    if ($Slide.Content -notmatch '^\s*#\s+.+$' -or $Slide.Content -match '\n[^#]') {
+    $slideType = if ($Slide.Content -match '^\s*#\s+.+$' -and $Slide.Content -notmatch '\n[^#]') {
+        'Title'
+    } elseif ($Slide.Content -match '^\s*##\s+.+$' -and $Slide.Content -notmatch '\n[^#]') {
+        'Section'
+    } else {
         return $null
     }
+    $headingLevel = if ($slideType -eq 'Title') { 1 } else { 2 }
 
-    if ($Slide.Content -notmatch '^#\s+(.+)$') {
-        throw 'Title slide does not contain a valid # heading'
+    if ($Slide.Content -notmatch "^#{$headingLevel}\s+(.+)$") {
+        throw "$slideType slide does not contain a valid $('#' * $headingLevel) heading"
     }
 
-    $titleText = $Matches[1].Trim()
+    $headingText = $Matches[1].Trim()
     $inlinePattern = '`[^`]+`|<span\s+style=[''"]color:\s*\w+[''"]>.*?</span>|<(?<tag>\w+)>.*?</\k<tag>>|\*\*[^*]+\*\*|__[^_]+__|~~[^~]+~~|(?<!\*)\*(?!\*)[^*]+(?<!\*)\*(?!\*)|(?<!_)_(?!_)[^_]+(?<!_)_(?!_)|(?<!!)\[[^\]]+\]\(https?://[^)]+\)'
     $inlines = [System.Collections.Generic.List[object]]::new()
     $position = 0
 
-    foreach ($match in [regex]::Matches($titleText, $inlinePattern)) {
+    foreach ($match in [regex]::Matches($headingText, $inlinePattern)) {
         if ($match.Index -gt $position) {
-            $text = $titleText.Substring($position, $match.Index - $position)
+            $text = $headingText.Substring($position, $match.Index - $position)
             [void]$inlines.Add([PSCustomObject]@{
                 Type = 'Text'
                 Text = $text
@@ -114,8 +119,8 @@ function ConvertTo-DeckSemanticSlide {
         $position = $match.Index + $match.Length
     }
 
-    if ($position -lt $titleText.Length) {
-        $text = $titleText.Substring($position)
+    if ($position -lt $headingText.Length) {
+        $text = $headingText.Substring($position)
         [void]$inlines.Add([PSCustomObject]@{
             Type = 'Text'
             Text = $text
@@ -126,10 +131,10 @@ function ConvertTo-DeckSemanticSlide {
     }
 
     [PSCustomObject]@{
-        Type = 'Title'
+        Type = $slideType
         Blocks = [object[]]@([PSCustomObject]@{
             Type = 'Heading'
-            Level = 1
+            Level = $headingLevel
             Inlines = [object[]]$inlines.ToArray()
         })
         RevealState = [PSCustomObject]@{
