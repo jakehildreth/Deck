@@ -1,5 +1,5 @@
 ---
-border: rounded
+borderStyle: rounded
 foreground: white
 ---
 

@@ -35,7 +35,7 @@ Run the [per-slide override example](../Examples/Features/OverrideTest.md) and [
 
 ## Choose presentation colors
 
-Set the slide background and default text color globally. These two settings have no per-slide overrides. Heading and inline colors can replace the foreground color for specific text.
+`background` is parsed but currently has no rendering effect. `foreground` sets the fallback color for figlet headings; it does not set body-text color. Neither setting has a per-slide override. Heading and inline colors can replace the foreground color for specific text.
 
 ```yaml
 ---
@@ -116,7 +116,7 @@ paginationStyle: fraction
 | `progress` | `█████░░░░░` |
 | `dots` | `○ ○ ○ ○ ● ○ ○ ○ ○ ○` |
 
-The first slide shows `[press ? for help]` instead of pagination. Intentionally blank slides have no pagination. `progress` always uses 10 blocks; `dots` uses one dot per slide and becomes wide in long decks.
+The first slide shows `press ? for help` instead of pagination. `progress` always uses 10 blocks; `dots` uses one dot per slide and becomes wide in long decks.
 
 Run the [pagination example](../Examples/Features/PaginationTest.md).
 
@@ -141,7 +141,7 @@ h3: mini
 | `h2` | `sectionFont`, `h2Font` | `default` or one bundled font | `default` | Yes |
 | `h3` | `headerFont`, `h3Font` | `default` or one bundled font | `default` | Yes |
 
-`default` uses Spectre.Console's built-in font for H1, `small` for H2, and `mini` for H3. Other font values must exactly match one of these 25 bundled fonts; external font files are not part of the supported configuration:
+`default` uses Spectre.Console's built-in font for H1, `small` for heading-only H2 section slides, the built-in font for H2 headings on content and multi-column slides, and `mini` for H3. Other font values may name one of these 25 bundled fonts or, in frontmatter, specify a path to an existing `.flf` file:
 
 | | | | | |
 |---|---|---|---|---|
@@ -179,9 +179,9 @@ Do not set both a canonical key and its alias to different values; use one key f
 
 | Key | Aliases | Accepted values | Default | Per-slide override |
 |-----|---------|-----------------|---------|--------------------|
-| `h1Color` | `titleColor`, `h1FontColor` | Spectre.Console color name or `null` | `null` | Yes |
-| `h2Color` | `sectionColor`, `h2FontColor` | Spectre.Console color name or `null` | `null` | Yes |
-| `h3Color` | `headerColor`, `h3FontColor` | Spectre.Console color name or `null` | `null` | Yes |
+| `h1Color` | `titleColor`, `h1FontColor` | Spectre.Console color name | `null` | Yes |
+| `h2Color` | `sectionColor`, `h2FontColor` | Spectre.Console color name | `null` | Yes |
+| `h3Color` | `headerColor`, `h3FontColor` | Spectre.Console color name | `null` | Yes |
 | `foreground` | None | Spectre.Console color name; fallback when no heading color applies | `white` | No |
 
 Both `<red>text</red>` and `<span style="color:red">text</span>` supply inline colors. See [inline heading markup](formatting.md#headings) and run the [heading color example](../Examples/Features/HeadingColorsTest.md).
@@ -245,7 +245,7 @@ fadeBullets: true
 | Key | Aliases | Accepted values | Default | Per-slide override |
 |-----|---------|-----------------|---------|--------------------|
 | `fadeBullets` | None | `true`, `false` | `false` | Yes |
-| `fadeColor` | None | Spectre.Console color name or `null` | `null` (uses `dim`) | Yes |
+| `fadeColor` | None | Spectre.Console color name | `null` (uses `dim`) | Yes |
 
 With no `fadeColor`, Deck uses `dim`, which preserves each bullet's color hue at lower luminosity. A fixed `fadeColor` replaces inline foreground colors on faded bullets. Bold, italic, strikethrough, underline, backgrounds, and links survive either mode. An invalid `fadeColor` produces a warning and falls back to `dim`.
 

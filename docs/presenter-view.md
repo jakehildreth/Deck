@@ -48,7 +48,7 @@ Show-Deck -AudienceMode
 
 When prompted, enter the four digits shown by the presenter, including any leading zeros. The code is a local connection code, not authentication.
 
-The presenter header shows `Code <dddd>` throughout the session, including while the audience is disconnected. Presenter help and End of Deck also show the code. Explicit `-SessionId` and `-Endpoint` parameters remain supported for compatibility. Session IDs and endpoints are opaque. A presenter restart creates a new session ID, endpoint, and connection code.
+At viable terminal dimensions, the presenter header shows `Code <dddd>`, including while the audience is disconnected. Presenter help and End of Deck also show the code. The below-minimum warning temporarily replaces these code-bearing views. Explicit `-SessionId` and `-Endpoint` parameters remain supported for compatibility. Session IDs and endpoints are opaque. A presenter restart creates a new session ID, endpoint, and connection code.
 
 Both processes must run as the same OS user. On Windows, their elevation must also match. Matching non-elevated processes do not require elevation. Mixed-elevation and different-user connections are rejected before deck content is sent.
 
@@ -110,7 +110,7 @@ A current render acknowledgement marks the audience synchronized. A 10-second re
 
 The presenter requires an interactive terminal with readable dimensions, keyboard input, ANSI cursor control and clearing, UTF-8 and box drawing, and Spectre.Console-compatible rendering.
 
-The minimum presenter size is **77 columns by 17 rows**. Exactly 77x17 is valid. Below that size, Deck shows a warning with current and required dimensions while navigation, auto-advance, the listener, and the audience connection remain active. Restoring a viable size redraws the current view and clamps the notes offset.
+The minimum presenter size is **77 columns by 17 rows**. Exactly 77x17 is valid. Startup below that size fails before endpoint creation. After startup, resizing below that size shows a warning with current and required dimensions while navigation, auto-advance, the listener, and the audience connection remain active. Restoring a viable size redraws the current view and clamps the notes offset.
 
 Synchronized output mode 2026 is optional. Mouse support, image protocols, true color, and a specific terminal brand are not required.
 

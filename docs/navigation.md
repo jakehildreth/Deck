@@ -13,7 +13,7 @@ Use these controls during an ordinary `Show-Deck` presentation. For presenter-on
 | Exit | Escape, `q`, Ctrl+C |
 | Help | `?` |
 
-The first slide shows a `[press ? for help]` hint in place of pagination.
+The first slide shows a `press ? for help` hint in place of pagination.
 
 ## Navigate progressive bullets
 

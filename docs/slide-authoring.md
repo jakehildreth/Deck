@@ -14,9 +14,9 @@ Separate slides with `---` on its own line. For bold, italic, inline code, strik
 | Image slide | Content and a Markdown image | Content left (60%), image right (40%) |
 | Multi-column slide | Columns separated by `\|\|\|` on its own line | Separate columns with progressive-bullet support per column |
 
-Tables, code blocks, and images can appear within any content, image, or multi-column slide.
+Tables and code blocks can appear within content, image, or multi-column slides. Images can appear within content and image slides.
 
-Run [TitleTest.md](../Examples/Features/TitleTest.md) for title and section slides. See [H1H2H3Test.md](../Examples/Features/H1H2H3Test.md) for all three heading levels.
+Run [TitleTest.md](../Examples/Features/TitleTest.md) for a title slide. See [H1H2H3Test.md](../Examples/Features/H1H2H3Test.md) for all three heading levels.
 
 ## Mix headings with body content
 
@@ -25,7 +25,7 @@ An H1 or H2 heading followed by body content renders as figlet text above the bo
 ```markdown
 ## H2 With Progressive Bullets
 
-* First point revealed on entry
+* First point revealed on first forward keypress
 * Second point revealed on next keypress
 ```
 
@@ -123,7 +123,7 @@ Run [SyntaxHighlightTest.md](../Examples/Features/SyntaxHighlightTest.md) for su
 
 ## Create an intentionally blank slide
 
-A slide containing only `<!-- intentionally blank -->` renders with no heading, content, or pagination:
+In presenter view, a slide containing only `<!-- intentionally blank -->` renders with no heading, content, or pagination. Ordinary presentations currently render the comment as content and may show pagination:
 
 ```markdown
 ---
@@ -146,5 +146,5 @@ Show-Deck -Path ./presentation.md -Strict
 The `-Strict` parameter validates:
 
 - Content height doesn't exceed viewport
-- Local image files exist (web image URLs are **not** validated)
+- Local image files on side-by-side image slides exist (web image URLs are **not** validated)
 - Reports all errors before starting

@@ -52,9 +52,10 @@ Colors combine with other inline formatting:
 ```markdown
 **<red>bold red text</red>**
 *<blue>italic blue</blue>*
-`<green>green code</green>`
 ~~<yellow>yellow strikethrough</yellow>~~
 ```
+
+Inline code uses fixed grey styling. Color tags inside inline code remain literal.
 
 Run the [inline color example](../Examples/Features/ColorTest.md) for both color syntaxes and mixed formatting.
 
