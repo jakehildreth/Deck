@@ -58,9 +58,106 @@ jobs:
         ./Build/Build-Module.ps1
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+  pdf-integration:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            platform: windows-x64
+          - os: ubuntu-24.04
+            platform: linux-x64
+          - os: macos-15
+            platform: macos-arm64
+    runs-on: ${{ matrix.os }}
+    env:
+      DECK_PDF_BROWSER: Chromium
+      DECK_PDF_ARTIFACT_PATH: ${{ github.workspace }}/Artefacts/Pdf
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Install required PowerShell modules
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Install-Module -Name Pester -AllowClobber -Scope CurrentUser -SkipPublisherCheck -Force
+        Install-Module -Name TextMate -RequiredVersion 0.3.0 -AllowClobber -Scope CurrentUser -Force
+        Install-Module -Name PwshSpectreConsole -RequiredVersion 2.6.3 -AllowClobber -Scope CurrentUser -Force
+
+    - name: Run pinned-Chromium PDF integration tests
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Import-Module PwshSpectreConsole -ErrorAction Stop
+        $null = New-Item -Path './Artefacts/TestResults' -ItemType Directory -Force
+        $config = New-PesterConfiguration
+        $config.Run.Path = './Tests/Export-Deck.Tests.ps1'
+        $config.Run.PassThru = $true
+        $config.Output.Verbosity = 'Detailed'
+        $config.TestResult.Enabled = $true
+        $config.TestResult.OutputFormat = 'NUnitXml'
+        $config.TestResult.OutputPath = "./Artefacts/TestResults/pdf-integration-${{ matrix.platform }}.xml"
+        $testResults = Invoke-Pester -Configuration $config
+        if ($testResults.FailedCount -gt 0) { exit 1 }
+
+    - name: Upload PDF integration evidence
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: pdf-integration-${{ matrix.platform }}
+        path: |
+          ./Artefacts/TestResults/pdf-integration-${{ matrix.platform }}.xml
+          ./Artefacts/Pdf/comprehensive-landscape.pdf
+          ./Artefacts/Pdf/comprehensive-notes.pdf
+        if-no-files-found: warn
+
+  installed-browser-smoke:
+    runs-on: windows-2025
+    env:
+      DECK_TEST_INSTALLED_BROWSER: 'true'
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Install required PowerShell modules
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Install-Module -Name Pester -AllowClobber -Scope CurrentUser -SkipPublisherCheck -Force
+        Install-Module -Name TextMate -RequiredVersion 0.3.0 -AllowClobber -Scope CurrentUser -Force
+        Install-Module -Name PwshSpectreConsole -RequiredVersion 2.6.3 -AllowClobber -Scope CurrentUser -Force
+
+    - name: Run installed Chrome or Edge smoke test
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        Import-Module PwshSpectreConsole -ErrorAction Stop
+        $null = New-Item -Path './Artefacts/TestResults' -ItemType Directory -Force
+        $config = New-PesterConfiguration
+        $config.Run.Path = './Tests/Export-Deck.Tests.ps1'
+        $config.Run.PassThru = $true
+        $config.Filter.FullName = '*Uses a real installed Chrome or Edge browser for the smoke gate*'
+        $config.Output.Verbosity = 'Detailed'
+        $config.TestResult.Enabled = $true
+        $config.TestResult.OutputFormat = 'NUnitXml'
+        $config.TestResult.OutputPath = './Artefacts/TestResults/pdf-installed-browser-smoke-windows-x64.xml'
+        $testResults = Invoke-Pester -Configuration $config
+        if ($testResults.FailedCount -gt 0 -or $testResults.PassedCount -ne 1) { exit 1 }
+
+    - name: Upload installed-browser smoke results
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: pdf-installed-browser-smoke-windows-x64
+        path: ./Artefacts/TestResults/pdf-installed-browser-smoke-windows-x64.xml
+        if-no-files-found: warn
+
   publish:
     if: github.ref == 'refs/heads/main'
-    needs: build-and-test
+    needs: [build-and-test, pdf-integration, installed-browser-smoke]
     runs-on: ubuntu-latest
     permissions:
       contents: write

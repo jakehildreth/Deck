@@ -157,16 +157,18 @@ function Start-DeckPdfBrowser {
         [object]$Playwright
     )
 
-    foreach ($candidate in @(
-        @{ Channel = 'chrome'; Name = 'Chrome' }
-        @{ Channel = 'msedge'; Name = 'Edge' }
-    )) {
-        try {
-            $browser = Launch-DeckPdfBrowser -Playwright $Playwright -Channel $candidate.Channel
-            Write-Verbose "Using installed $($candidate.Name) $($browser.Version) for PDF export."
-            return [pscustomobject]@{ Browser = $browser; Name = $candidate.Name }
-        } catch {
-            Write-Verbose "Installed $($candidate.Name) could not be launched: $($_.Exception.Message)"
+    if ($env:DECK_PDF_BROWSER -ne 'Chromium') {
+        foreach ($candidate in @(
+            @{ Channel = 'chrome'; Name = 'Chrome' }
+            @{ Channel = 'msedge'; Name = 'Edge' }
+        )) {
+            try {
+                $browser = Launch-DeckPdfBrowser -Playwright $Playwright -Channel $candidate.Channel
+                Write-Verbose "Using installed $($candidate.Name) $($browser.Version) for PDF export."
+                return [pscustomobject]@{ Browser = $browser; Name = $candidate.Name }
+            } catch {
+                Write-Verbose "Installed $($candidate.Name) could not be launched: $($_.Exception.Message)"
+            }
         }
     }
 
