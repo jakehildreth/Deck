@@ -14,11 +14,20 @@ function ConvertTo-DeckSemanticHtml {
     .PARAMETER Settings
         Effective Deck settings used for slide colors.
 
+    .PARAMETER PageSize
+        The physical paper size, Letter or A4.
+
     .PARAMETER TerminalWidth
         The virtual slide width in terminal columns.
 
     .PARAMETER TerminalHeight
         The virtual slide height in terminal rows.
+
+    .PARAMETER Margin
+        The physical margin applied to every page edge, in in, mm, or pt.
+
+    .PARAMETER PrintFriendly
+        Emits white slides with readable print colors.
 
     .PARAMETER IncludeSpeakerNotes
         Emits portrait pages with a slide region and a speaker-notes region.
@@ -55,12 +64,24 @@ function ConvertTo-DeckSemanticHtml {
         [hashtable]$Settings,
 
         [Parameter()]
+        [ValidateSet('Letter', 'A4')]
+        [string]$PageSize = 'Letter',
+
+        [Parameter()]
         [ValidateRange(1, [int]::MaxValue)]
         [int]$TerminalWidth = 100,
 
         [Parameter()]
         [ValidateRange(1, [int]::MaxValue)]
         [int]$TerminalHeight = 30,
+
+        [Parameter()]
+        [ValidateNotNullOrEmpty()]
+        [ValidateScript({ $_ -match '^\s*(?:\d+(?:\.\d+)?|\.\d+)\s*(?:in|mm|pt)\s*$' })]
+        [string]$Margin = '0.5in',
+
+        [Parameter()]
+        [switch]$PrintFriendly,
 
         [Parameter()]
         [switch]$IncludeSpeakerNotes
@@ -77,6 +98,10 @@ function ConvertTo-DeckSemanticHtml {
     }
     $background = & $cssColor $Settings.background 'black'
     $foreground = & $cssColor $Settings.foreground 'white'
+    if ($PrintFriendly.IsPresent) {
+        $background = 'white'
+        $foreground = '#111111'
+    }
 
     $emitInlines = {
         param([object[]]$Inlines)
@@ -95,7 +120,7 @@ function ConvertTo-DeckSemanticHtml {
                 'Strikethrough' { "<s>$children</s>" }
                 'Color' {
                     $color = & $cssColor $inline.Color $foreground
-                    "<span style=`"color:$color`">$children</span>"
+                    "<span data-accent=`"true`" style=`"color:$color`">$children</span>"
                 }
                 'Link' {
                     $url = [System.Net.WebUtility]::HtmlEncode([string]$inline.Url)
@@ -132,15 +157,41 @@ function ConvertTo-DeckSemanticHtml {
     [void]$document.AppendLine('<meta name="viewport" content="width=device-width, initial-scale=1">')
     [void]$document.AppendLine('<title>Deck presentation</title><style>')
     $pageOrientation = if ($IncludeSpeakerNotes.IsPresent) { 'portrait' } else { 'landscape' }
-    [void]$document.AppendLine("@page { size: Letter $pageOrientation; margin: 0.5in; }")
-    [void]$document.AppendLine('html, body { margin: 0; padding: 0; }')
+    $marginMatch = [regex]::Match($Margin, '^\s*(?<value>(?:\d+(?:\.\d+)?|\.\d+))\s*(?<unit>in|mm|pt)\s*$')
+    $marginValue = [double]::Parse($marginMatch.Groups['value'].Value, [System.Globalization.CultureInfo]::InvariantCulture)
+    $marginUnit = $marginMatch.Groups['unit'].Value
+    $marginInches = switch ($marginUnit) {
+        'mm' { $marginValue / 25.4 }
+        'pt' { $marginValue / 72 }
+        default { $marginValue }
+    }
+    $paperWidth = if ($PageSize -eq 'A4') { 210 / 25.4 } else { 8.5 }
+    $paperHeight = if ($PageSize -eq 'A4') { 297 / 25.4 } else { 11 }
+    $pageWidth = if ($pageOrientation -eq 'landscape') { $paperHeight } else { $paperWidth }
+    $pageHeight = if ($pageOrientation -eq 'landscape') { $paperWidth } else { $paperHeight }
+    if ($pageWidth -le 2 * $marginInches -or $pageHeight -le 2 * $marginInches) {
+        throw [System.ArgumentException]::new('Margin leaves no printable page area.', 'Margin')
+    }
+    $invariant = [System.Globalization.CultureInfo]::InvariantCulture
+    $pageWidthCss = $pageWidth.ToString('0.########', $invariant)
+    $pageHeightCss = $pageHeight.ToString('0.########', $invariant)
+    $marginCss = $marginInches.ToString('0.########', $invariant)
+    $normalizedMargin = "$($marginValue.ToString('0.########', $invariant))$marginUnit"
+    $layoutClass = if ($IncludeSpeakerNotes.IsPresent) { 'notes-layout' } else { 'slide-layout' }
+    $printClass = if ($PrintFriendly.IsPresent) { ' print-friendly' } else { '' }
+    [void]$document.AppendLine(":root { --page-width: ${pageWidthCss}in; --page-height: ${pageHeightCss}in; --page-margin: ${marginCss}in; }")
+    [void]$document.AppendLine("@page { size: $PageSize $pageOrientation; margin: $normalizedMargin; }")
+    [void]$document.AppendLine('html, body { margin: 0; padding: 0; background: white; }')
     [void]$document.AppendLine('body { font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace; font-size: 14pt; line-height: 1.35; }')
-    [void]$document.AppendLine(".slide { box-sizing: border-box; width: 10in; height: 7.5in; padding: 0.25in; overflow: hidden; break-after: page; background: $background; color: $foreground; }")
-    [void]$document.AppendLine('.slide:last-child { break-after: auto; }')
-    [void]$document.AppendLine('.page { box-sizing: border-box; display: grid; grid-template-rows: 45fr 55fr; gap: 0.125in; width: 7.5in; height: 10in; break-after: page; }')
-    [void]$document.AppendLine('.page:last-child { break-after: auto; } .slide-region { min-height: 0; } .slide-region > .slide { width: 100%; height: 100%; break-after: auto; }')
+    [void]$document.AppendLine('.slide-region { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: calc(var(--page-width) - 2 * var(--page-margin)); height: calc(var(--page-height) - 2 * var(--page-margin)); min-width: 0; min-height: 0; overflow: hidden; }')
+    [void]$document.AppendLine('.slide-layout > .slide-region { break-after: page; } .slide-layout > .slide-region:last-child { break-after: auto; }')
+    [void]$document.AppendLine('.slide-frame { position: relative; flex: none; }')
+    [void]$document.AppendLine(".slide { box-sizing: border-box; position: absolute; top: 0; left: 0; padding: 0; overflow: visible; transform-origin: top left; background: $background; color: $foreground; }")
+    [void]$document.AppendLine('.page { box-sizing: border-box; display: grid; grid-template-rows: minmax(0, 45fr) minmax(0, 55fr); gap: 0.125in; width: calc(var(--page-width) - 2 * var(--page-margin)); height: calc(var(--page-height) - 2 * var(--page-margin)); break-after: page; }')
+    [void]$document.AppendLine('.page:last-child { break-after: auto; } .page > .slide-region { width: 100%; height: 100%; }')
     [void]$document.AppendLine('.notes { box-sizing: border-box; min-height: 0; overflow: hidden; color: #111111; font-size: var(--notes-font-size, 11pt); line-height: 1.2; white-space: pre-wrap; } .notes a { color: inherit; }')
     [void]$document.AppendLine('.slide.title, .slide.section { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }')
+    [void]$document.AppendLine('.print-friendly .faded, .print-friendly .faded * { color: #666666 !important; }')
     [void]$document.AppendLine('h1 { font-size: 32pt; } h2 { font-size: 28pt; } h3 { font-size: 22pt; }')
     [void]$document.AppendLine('.line { min-height: 1.35em; white-space: pre-wrap; } .bullet { padding-left: 1em; }')
     [void]$document.AppendLine('pre { white-space: pre-wrap; } code { font-family: inherit; } a { color: inherit; }')
@@ -149,7 +200,7 @@ function ConvertTo-DeckSemanticHtml {
     [void]$document.AppendLine('.image-layout { display: grid; grid-template-columns: 3fr 2fr; gap: 1em; align-items: center; }')
     [void]$document.AppendLine('img { display: block; max-width: 100%; max-height: 5in; object-fit: contain; }')
     [void]$document.AppendLine('.image-placeholder { box-sizing: border-box; width: 100%; padding: 1em; border: 1px dashed currentColor; text-align: center; }')
-    [void]$document.AppendLine('</style></head><body>')
+    [void]$document.AppendLine("</style></head><body class=`"$layoutClass$printClass`">")
 
     $testImageSignature = {
         param(
@@ -202,6 +253,7 @@ function ConvertTo-DeckSemanticHtml {
                     $content = & $emitInlines $line.Inlines
                     $prefix = if ($line.Bullet) { '• ' } else { '' }
                     $class = if ($line.Bullet) { 'line bullet' } else { 'line' }
+                    if ($line.IsFaded) { $class += ' faded' }
                     $indentation = [System.Net.WebUtility]::HtmlEncode([string]$line.Indentation)
                     [void]$html.AppendLine("<div class=`"$class`">$indentation$prefix$content</div>")
                 }
@@ -216,7 +268,7 @@ function ConvertTo-DeckSemanticHtml {
                             if ($token.Foreground) {
                                 [void]$styles.Add("color:$(& $cssColor $token.Foreground $foreground)")
                             }
-                            if ($token.Background) {
+                            if ($token.Background -and -not $PrintFriendly.IsPresent) {
                                 [void]$styles.Add("background-color:$(& $cssColor $token.Background 'transparent')")
                             }
                             if ($token.Decoration) {
@@ -224,7 +276,8 @@ function ConvertTo-DeckSemanticHtml {
                                 [void]$styles.Add("text-decoration:$decoration")
                             }
                             if ($styles.Count -gt 0) {
-                                $tokenText = "<span style=`"$($styles -join ';')`">$tokenText</span>"
+                                $accent = if ($token.Foreground) { ' data-accent="true"' } else { '' }
+                                $tokenText = "<span$accent style=`"$($styles -join ';')`">$tokenText</span>"
                             }
                             if ($token.Url) {
                                 $tokenUrl = [System.Net.WebUtility]::HtmlEncode([string]$token.Url)
@@ -327,7 +380,9 @@ function ConvertTo-DeckSemanticHtml {
     foreach ($slide in $SemanticSlides) {
         $type = [string]$slide.Type
         if ($IncludeSpeakerNotes.IsPresent) {
-            [void]$document.AppendLine('<section class="page"><div class="slide-region">')
+            [void]$document.AppendLine('<section class="page"><div class="slide-region"><div class="slide-frame">')
+        } else {
+            [void]$document.AppendLine('<div class="slide-region"><div class="slide-frame">')
         }
         [void]$document.AppendLine("<section class=`"slide $($type.ToLowerInvariant())`" data-terminal-width=`"$TerminalWidth`" data-terminal-height=`"$TerminalHeight`">")
         if ($type -eq 'MultiColumn') {
@@ -351,9 +406,109 @@ function ConvertTo-DeckSemanticHtml {
         [void]$document.AppendLine('</section>')
         if ($IncludeSpeakerNotes.IsPresent) {
             $notes = & $emitNotes ([string]$slide.Notes)
-            [void]$document.AppendLine("</div><div class=`"notes`">$notes</div></section>")
+            [void]$document.AppendLine("</div></div><div class=`"notes`">$notes</div></section>")
+        } else {
+            [void]$document.AppendLine('</div></div>')
         }
     }
+
+    if ($PrintFriendly.IsPresent) {
+        $printFriendlyScript = @'
+<script>(() => {
+    const luminance = rgb => {
+        const channels = rgb.map(channel => {
+            const value = channel / 255;
+            return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+    };
+    const contrast = rgb => 1.05 / (luminance(rgb) + 0.05);
+    const rgbToHsl = rgb => {
+        const values = rgb.map(channel => channel / 255);
+        const maximum = Math.max(...values);
+        const minimum = Math.min(...values);
+        const lightness = (maximum + minimum) / 2;
+        const delta = maximum - minimum;
+        if (delta === 0) return [0, 0, lightness];
+        const saturation = delta / (1 - Math.abs(2 * lightness - 1));
+        let hue;
+        if (maximum === values[0]) hue = 60 * (((values[1] - values[2]) / delta) % 6);
+        else if (maximum === values[1]) hue = 60 * ((values[2] - values[0]) / delta + 2);
+        else hue = 60 * ((values[0] - values[1]) / delta + 4);
+        return [hue < 0 ? hue + 360 : hue, saturation, lightness];
+    };
+    const hslToRgb = hsl => {
+        const [hue, saturation, lightness] = hsl;
+        const chroma = (1 - Math.abs(2 * lightness - 1)) * saturation;
+        const section = hue / 60;
+        const intermediate = chroma * (1 - Math.abs(section % 2 - 1));
+        const values = section < 1 ? [chroma, intermediate, 0]
+            : section < 2 ? [intermediate, chroma, 0]
+            : section < 3 ? [0, chroma, intermediate]
+            : section < 4 ? [0, intermediate, chroma]
+            : section < 5 ? [intermediate, 0, chroma]
+            : [chroma, 0, intermediate];
+        const match = lightness - chroma / 2;
+        return values.map(value => Math.round((value + match) * 255));
+    };
+    for (const element of document.querySelectorAll('[data-accent]')) {
+        const components = getComputedStyle(element).color.match(/[\d.]+/g).map(Number);
+        const alpha = components.length > 3 ? components[3] : 1;
+        const channels = components.slice(0, 3).map(channel => Math.round(channel * alpha + 255 * (1 - alpha)));
+        if (contrast(channels) >= 4.5) continue;
+        const [hue, saturation, lightness] = rgbToHsl(channels);
+        let low = 0;
+        let high = lightness;
+        for (let iteration = 0; iteration < 20; iteration++) {
+            const middle = (low + high) / 2;
+            if (contrast(hslToRgb([hue, saturation, middle])) >= 4.6) low = middle;
+            else high = middle;
+        }
+        element.style.color = `rgb(${hslToRgb([hue, saturation, low]).join(',')})`;
+    }
+})();</script>
+'@
+        [void]$document.AppendLine($printFriendlyScript)
+    }
+
+    $layoutScript = @'
+<script>(() => {
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const context = document.createElement('canvas').getContext('2d');
+    for (const slide of slides) {
+        const style = getComputedStyle(slide);
+        context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const advance = context.measureText('M').width;
+        const lineHeight = parseFloat(style.lineHeight);
+        const width = Number(slide.dataset.terminalWidth) * advance;
+        const height = Number(slide.dataset.terminalHeight) * lineHeight;
+        slide.style.width = `${width}px`;
+        slide.style.height = `${height}px`;
+        slide.dataset.canvasWidth = String(width);
+        slide.dataset.canvasHeight = String(height);
+    }
+    const overflow = slides.flatMap((slide, index) =>
+        slide.scrollWidth > slide.clientWidth + 1 || slide.scrollHeight > slide.clientHeight + 1
+            ? [`Slide ${index + 1} overflows its ${slide.dataset.terminalWidth} by ${slide.dataset.terminalHeight} virtual canvas.`]
+            : []);
+    if (overflow.length > 0) {
+        document.documentElement.dataset.slideOverflow = overflow.join(' ');
+        return;
+    }
+    for (const region of document.querySelectorAll('.slide-region')) {
+        const frame = region.querySelector('.slide-frame');
+        const slide = region.querySelector('.slide');
+        const width = Number(slide.dataset.canvasWidth);
+        const height = Number(slide.dataset.canvasHeight);
+        const scale = Math.min(region.clientWidth / width, region.clientHeight / height);
+        frame.style.width = `${width * scale}px`;
+        frame.style.height = `${height * scale}px`;
+        slide.style.transform = `scale(${scale})`;
+    }
+    document.documentElement.dataset.layoutReady = 'true';
+})();</script>
+'@
+    [void]$document.AppendLine($layoutScript)
 
     if ($IncludeSpeakerNotes.IsPresent) {
         [void]$document.AppendLine('<script>(() => { const regions = Array.from(document.querySelectorAll(".notes")); const fits = size => { document.documentElement.style.setProperty("--notes-font-size", `${size}pt`); return regions.every(region => region.scrollHeight <= region.clientHeight + 1 && region.scrollWidth <= region.clientWidth + 1); }; let low = 0; let high = 110; while (low < high) { const middle = Math.ceil((low + high) / 2); if (fits(middle / 10)) { low = middle; } else { high = middle - 1; } } const size = (low / 10).toFixed(1); fits(Number(size)); document.documentElement.dataset.notesFontSize = size; })();</script>')

@@ -248,6 +248,14 @@ function Write-DeckPdfPage {
 
     $uri = [System.Uri]::new([System.IO.Path]::GetFullPath($HtmlPath)).AbsoluteUri
     $null = $Page.GotoAsync($uri).GetAwaiter().GetResult()
+    $overflow = $Page.EvaluateAsync[string]('document.documentElement.dataset.slideOverflow || ""').GetAwaiter().GetResult()
+    if (-not [string]::IsNullOrWhiteSpace($overflow)) {
+        throw [System.IO.InvalidDataException]::new($overflow)
+    }
+    $layoutReady = $Page.EvaluateAsync[string]('document.documentElement.dataset.layoutReady || ""').GetAwaiter().GetResult()
+    if ($layoutReady -ne 'true') {
+        throw [System.IO.InvalidDataException]::new('Browser slide layout did not complete; PDF export was cancelled.')
+    }
     $options = [Microsoft.Playwright.PagePdfOptions]::new()
     $options.Path = $OutputPath
     $options.PrintBackground = $true
