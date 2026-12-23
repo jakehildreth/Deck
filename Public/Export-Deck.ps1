@@ -5,7 +5,8 @@ function Export-Deck {
 
     .DESCRIPTION
         Converts a local Markdown presentation to PDF using Deck's semantic slide
-        model. Each included slide becomes one landscape Letter page.
+        model. By default, each included slide becomes one landscape Letter page.
+        IncludeSpeakerNotes selects portrait pages with speaker notes.
 
     .PARAMETER Format
         The output format. PDF is the supported format.
@@ -19,6 +20,13 @@ function Export-Deck {
 
     .PARAMETER Force
         Overwrites an existing output file.
+
+    .PARAMETER IncludeSpeakerNotes
+        Exports portrait pages with the slide above its speaker notes. The alias
+        is IncludeNotes. Notes use one document-wide font size.
+
+    .PARAMETER AllowSmallNotes
+        Allows notes text from 4 pt through below 8 pt without interactive approval.
 
     .PARAMETER PassThru
         Returns a FileInfo for the created PDF.
@@ -37,6 +45,11 @@ function Export-Deck {
         Export-Deck -Format Pdf -Path ./presentation.md -OutputPath ./slides.pdf -Force
 
         Exports to slides.pdf, replacing an existing file.
+
+    .EXAMPLE
+        Export-Deck -Format Pdf -Path ./presentation.md -IncludeNotes
+
+        Exports portrait pages with speaker notes.
 
     .EXAMPLE
         Export-Deck -Format Pdf -Path ./presentation.md -PassThru
@@ -66,6 +79,13 @@ function Export-Deck {
 
         [Parameter()]
         [switch]$Force,
+
+        [Parameter()]
+        [Alias('IncludeNotes')]
+        [switch]$IncludeSpeakerNotes,
+
+        [Parameter()]
+        [switch]$AllowSmallNotes,
 
         [Parameter()]
         [switch]$PassThru
@@ -112,21 +132,48 @@ function Export-Deck {
             $presentation = ConvertFrom-DeckMarkdown -Path $sourcePath
             $semanticSlides = [System.Collections.Generic.List[object]]::new()
             foreach ($slide in $presentation.Slides) {
-                if ($slide.IsBlank) { continue }
-                Add-Member -InputObject $slide -NotePropertyName 'SourceFile' -NotePropertyValue $sourcePath -Force
-                $semantic = ConvertTo-DeckSemanticSlide -Slide $slide -VisibleBullets ([int]::MaxValue) -Settings $presentation.Settings
+                if ($slide.IsBlank -and (-not $IncludeSpeakerNotes.IsPresent -or [string]::IsNullOrWhiteSpace($slide.Notes))) { continue }
+                if ($slide.IsBlank) {
+                    $semantic = [PSCustomObject]@{ Type = 'Blank'; Blocks = [object[]]@() }
+                } else {
+                    Add-Member -InputObject $slide -NotePropertyName 'SourceFile' -NotePropertyValue $sourcePath -Force
+                    $semantic = ConvertTo-DeckSemanticSlide -Slide $slide -VisibleBullets ([int]::MaxValue) -Settings $presentation.Settings
+                }
+                Add-Member -InputObject $semantic -NotePropertyName 'Notes' -NotePropertyValue $slide.Notes -Force
                 [void]$semanticSlides.Add($semantic)
             }
             if ($semanticSlides.Count -eq 0) {
-                throw [System.InvalidDataException]::new('The presentation has no slides to export.')
+                throw [System.IO.InvalidDataException]::new('The presentation has no slides to export.')
             }
 
             $htmlSettings = $presentation.Settings.Clone()
             $htmlSettings.fadeBullets = $false
-            $html = ConvertTo-DeckSemanticHtml -SemanticSlides $semanticSlides.ToArray() -Settings $htmlSettings -TerminalWidth 100 -TerminalHeight 30
+            $html = ConvertTo-DeckSemanticHtml -SemanticSlides $semanticSlides.ToArray() -Settings $htmlSettings -TerminalWidth 100 -TerminalHeight 30 -IncludeSpeakerNotes:$IncludeSpeakerNotes
             $temporaryHtml = Join-Path ([System.IO.Path]::GetTempPath()) "deck-$([guid]::NewGuid().ToString('N')).html"
             $temporaryPdf = Join-Path $outputDirectory ".deck-$([guid]::NewGuid().ToString('N')).pdf"
             [System.IO.File]::WriteAllText($temporaryHtml, $html, [System.Text.UTF8Encoding]::new($false))
+            if ($IncludeSpeakerNotes.IsPresent) {
+                $notesFontSize = Measure-DeckPdfNotesFontSize -HtmlPath $temporaryHtml
+                Write-Verbose "Document-wide speaker notes size: $notesFontSize pt"
+                if ($notesFontSize -lt 4) {
+                    throw [System.IO.InvalidDataException]::new("Speaker notes require $notesFontSize pt text; PDF export requires at least 4 pt.")
+                }
+                if ($notesFontSize -lt 8 -and -not $AllowSmallNotes.IsPresent) {
+                    Write-Warning "Speaker notes require $notesFontSize pt text, below the recommended 8 pt minimum."
+                    $choices = [System.Management.Automation.Host.ChoiceDescription[]]@(
+                        [System.Management.Automation.Host.ChoiceDescription]::new('&Yes', 'Export with small speaker notes.'),
+                        [System.Management.Automation.Host.ChoiceDescription]::new('&No', 'Cancel PDF export.')
+                    )
+                    try {
+                        $choice = $Host.UI.PromptForChoice('Small speaker notes', "Export with $notesFontSize pt speaker notes?", $choices, 1)
+                    } catch {
+                        throw [System.InvalidOperationException]::new("Speaker notes require $notesFontSize pt text. Interactive approval or AllowSmallNotes is required below 8 pt.", $_.Exception)
+                    }
+                    if ($choice -ne 0) {
+                        throw [System.OperationCanceledException]::new('PDF export cancelled because small speaker notes were not approved.')
+                    }
+                }
+            }
             Export-DeckPdfDocument -HtmlPath $temporaryHtml -OutputPath $temporaryPdf
             [System.IO.File]::Move($temporaryPdf, $outputFile, $Force.IsPresent)
             $temporaryPdf = $null

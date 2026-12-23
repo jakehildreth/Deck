@@ -212,8 +212,8 @@ function Write-DeckPdfPage {
     .SYNOPSIS
         Renders semantic HTML to a PDF file.
     .DESCRIPTION
-        Navigates to a local HTML document and writes its CSS-defined landscape
-        Letter pages with backgrounds and accessibility tags.
+        Navigates to a local HTML document and writes its CSS-defined pages with
+        backgrounds and accessibility tags.
     .PARAMETER Page
         The browser page used for rendering.
     .PARAMETER HtmlPath
@@ -303,6 +303,47 @@ function Close-DeckPdfResources {
     }
     if ($Playwright) {
         try { $Playwright.Dispose() } catch { Write-Verbose "Playwright cleanup failed: $_" }
+    }
+}
+
+function Measure-DeckPdfNotesFontSize {
+    <#
+    .SYNOPSIS
+        Measures the shared notes font size required by semantic HTML.
+    .DESCRIPTION
+        Uses the browser's actual text layout to evaluate the document-wide size
+        selected by the engine-independent HTML adapter.
+    .PARAMETER HtmlPath
+        The local semantic HTML document to measure.
+    .EXAMPLE
+        Measure-DeckPdfNotesFontSize -HtmlPath ./deck.html
+        Returns the required notes size in points.
+    .OUTPUTS
+        System.Double.
+    .NOTES
+        Browser discovery and cleanup match PDF rendering.
+    #>
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]
+        [string]$HtmlPath
+    )
+
+    Import-DeckPdfEngine
+    $playwright = $null
+    $browser = $null
+    $page = $null
+    try {
+        $playwright = New-DeckPlaywright
+        $session = Start-DeckPdfBrowser -Playwright $playwright
+        $browser = $session.Browser
+        $page = New-DeckPdfPage -Browser $browser
+        $uri = [System.Uri]::new([System.IO.Path]::GetFullPath($HtmlPath)).AbsoluteUri
+        $null = $page.GotoAsync($uri).GetAwaiter().GetResult()
+        $size = $page.EvaluateAsync[string]('document.documentElement.dataset.notesFontSize').GetAwaiter().GetResult()
+        [double]::Parse($size, [System.Globalization.CultureInfo]::InvariantCulture)
+    } finally {
+        Close-DeckPdfResources -Page $page -Browser $browser -Playwright $playwright
     }
 }
 
