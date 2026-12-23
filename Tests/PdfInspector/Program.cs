@@ -70,7 +70,7 @@ internal static class Program
     }
 }
 
-internal sealed record TextRunFact(string Text, float X, float EndX, float Y, float[]? FillColor, string FontName);
+internal sealed record TextRunFact(string Text, float X, float EndX, float Y, float FontSize, float[]? FillColor, string FontName);
 
 internal sealed class TextRunListener : IEventListener
 {
@@ -102,7 +102,8 @@ internal sealed class TextRunListener : IEventListener
             }
         }
 
-        Runs.Add(new TextRunFact(info.GetText(), start.Get(0), end, start.Get(1), fillColor, fontName));
+        var fontSize = info.GetFontSize() * Math.Abs(info.GetGraphicsState().GetCtm().Get(0));
+        Runs.Add(new TextRunFact(info.GetText(), start.Get(0), end, start.Get(1), fontSize, fillColor, fontName));
         lastEnd = end;
     }
 

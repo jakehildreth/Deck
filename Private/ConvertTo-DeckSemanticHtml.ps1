@@ -20,6 +20,9 @@ function ConvertTo-DeckSemanticHtml {
     .PARAMETER TerminalHeight
         The virtual slide height in terminal rows.
 
+    .PARAMETER IncludeSpeakerNotes
+        Emits portrait pages with a slide region and a speaker-notes region.
+
     .EXAMPLE
         ConvertTo-DeckSemanticHtml -SemanticSlides $slides -Settings $settings
 
@@ -57,7 +60,10 @@ function ConvertTo-DeckSemanticHtml {
 
         [Parameter()]
         [ValidateRange(1, [int]::MaxValue)]
-        [int]$TerminalHeight = 30
+        [int]$TerminalHeight = 30,
+
+        [Parameter()]
+        [switch]$IncludeSpeakerNotes
     )
 
     $cssColor = {
@@ -102,16 +108,38 @@ function ConvertTo-DeckSemanticHtml {
         $html.ToString()
     }
 
+    $emitNotes = {
+        param([string]$Notes)
+
+        $html = [System.Text.StringBuilder]::new()
+        $position = 0
+        foreach ($match in [regex]::Matches($Notes, '(?<!!)\[[^\]]+\]\(https?://[^)]+\)')) {
+            [void]$html.Append([System.Net.WebUtility]::HtmlEncode($Notes.Substring($position, $match.Index - $position)))
+            if ($match.Value -match '^\[([^\]]+)\]\((https?://[^)]+)\)$') {
+                $label = [System.Net.WebUtility]::HtmlEncode($Matches[1])
+                $url = [System.Net.WebUtility]::HtmlEncode($Matches[2])
+                [void]$html.Append("<a href=`"$url`">$label</a>")
+            }
+            $position = $match.Index + $match.Length
+        }
+        [void]$html.Append([System.Net.WebUtility]::HtmlEncode($Notes.Substring($position)))
+        $html.ToString()
+    }
+
     $document = [System.Text.StringBuilder]::new()
     [void]$document.AppendLine('<!doctype html>')
     [void]$document.AppendLine('<html lang="en"><head><meta charset="utf-8">')
     [void]$document.AppendLine('<meta name="viewport" content="width=device-width, initial-scale=1">')
     [void]$document.AppendLine('<title>Deck presentation</title><style>')
-    [void]$document.AppendLine('@page { size: Letter landscape; margin: 0.5in; }')
+    $pageOrientation = if ($IncludeSpeakerNotes.IsPresent) { 'portrait' } else { 'landscape' }
+    [void]$document.AppendLine("@page { size: Letter $pageOrientation; margin: 0.5in; }")
     [void]$document.AppendLine('html, body { margin: 0; padding: 0; }')
     [void]$document.AppendLine('body { font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace; font-size: 14pt; line-height: 1.35; }')
     [void]$document.AppendLine(".slide { box-sizing: border-box; width: 10in; height: 7.5in; padding: 0.25in; overflow: hidden; break-after: page; background: $background; color: $foreground; }")
     [void]$document.AppendLine('.slide:last-child { break-after: auto; }')
+    [void]$document.AppendLine('.page { box-sizing: border-box; display: grid; grid-template-rows: 45fr 55fr; gap: 0.125in; width: 7.5in; height: 10in; break-after: page; }')
+    [void]$document.AppendLine('.page:last-child { break-after: auto; } .slide-region { min-height: 0; } .slide-region > .slide { width: 100%; height: 100%; break-after: auto; }')
+    [void]$document.AppendLine('.notes { box-sizing: border-box; min-height: 0; overflow: hidden; color: #111111; font-size: var(--notes-font-size, 11pt); line-height: 1.2; white-space: pre-wrap; } .notes a { color: inherit; }')
     [void]$document.AppendLine('.slide.title, .slide.section { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }')
     [void]$document.AppendLine('h1 { font-size: 32pt; } h2 { font-size: 28pt; } h3 { font-size: 22pt; }')
     [void]$document.AppendLine('.line { min-height: 1.35em; white-space: pre-wrap; } .bullet { padding-left: 1em; }')
@@ -298,6 +326,9 @@ function ConvertTo-DeckSemanticHtml {
 
     foreach ($slide in $SemanticSlides) {
         $type = [string]$slide.Type
+        if ($IncludeSpeakerNotes.IsPresent) {
+            [void]$document.AppendLine('<section class="page"><div class="slide-region">')
+        }
         [void]$document.AppendLine("<section class=`"slide $($type.ToLowerInvariant())`" data-terminal-width=`"$TerminalWidth`" data-terminal-height=`"$TerminalHeight`">")
         if ($type -eq 'MultiColumn') {
             [void]$document.Append((& $emitBlocks $slide.Blocks))
@@ -318,8 +349,15 @@ function ConvertTo-DeckSemanticHtml {
             [void]$document.Append((& $emitBlocks $slide.Blocks))
         }
         [void]$document.AppendLine('</section>')
+        if ($IncludeSpeakerNotes.IsPresent) {
+            $notes = & $emitNotes ([string]$slide.Notes)
+            [void]$document.AppendLine("</div><div class=`"notes`">$notes</div></section>")
+        }
     }
 
+    if ($IncludeSpeakerNotes.IsPresent) {
+        [void]$document.AppendLine('<script>(() => { const regions = Array.from(document.querySelectorAll(".notes")); const fits = size => { document.documentElement.style.setProperty("--notes-font-size", `${size}pt`); return regions.every(region => region.scrollHeight <= region.clientHeight + 1 && region.scrollWidth <= region.clientWidth + 1); }; let low = 0; let high = 110; while (low < high) { const middle = Math.ceil((low + high) / 2); if (fits(middle / 10)) { low = middle; } else { high = middle - 1; } } const size = (low / 10).toFixed(1); fits(Number(size)); document.documentElement.dataset.notesFontSize = size; })();</script>')
+    }
     [void]$document.AppendLine('</body></html>')
     $document.ToString()
 }

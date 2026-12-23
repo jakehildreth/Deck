@@ -19,6 +19,68 @@ BeforeAll {
         if ($LASTEXITCODE -ne 0) { throw "Unable to inspect PDF '$Path'." }
         $json | ConvertFrom-Json
     }
+
+    function Invoke-NotesExportWithAnswer {
+        param(
+            [Parameter(Mandatory = $true)][string]$ModulePath,
+            [Parameter(Mandatory = $true)][string]$SourcePath,
+            [Parameter(Mandatory = $true)][string]$OutputPath,
+            [Parameter(Mandatory = $true)][AllowEmptyString()][string]$Answer
+        )
+
+        $command = @'
+$env:DECK_SHOW_LOGO = 'false'
+Import-Module $env:DECK_TEST_MODULE_PATH -Force
+Export-Deck -Format Pdf -Path $env:DECK_TEST_SOURCE_PATH -OutputPath $env:DECK_TEST_OUTPUT_PATH -IncludeSpeakerNotes -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable exportError
+[PSCustomObject]@{
+    Exists = Test-Path -LiteralPath $env:DECK_TEST_OUTPUT_PATH
+    Message = @($exportError | Where-Object FullyQualifiedErrorId -Match 'DeckPdfExportFailed')[-1].Exception.Message
+} | ConvertTo-Json -Compress
+'@
+        $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
+        $startInfo.FileName = 'pwsh'
+        $startInfo.UseShellExecute = $false
+        $startInfo.RedirectStandardInput = $true
+        $startInfo.RedirectStandardOutput = $true
+        $startInfo.RedirectStandardError = $true
+        foreach ($argument in @('-NoProfile', '-OutputFormat', 'Text', '-Command', $command)) {
+            [void]$startInfo.ArgumentList.Add($argument)
+        }
+        $startInfo.Environment['DECK_TEST_MODULE_PATH'] = $ModulePath
+        $startInfo.Environment['DECK_TEST_SOURCE_PATH'] = $SourcePath
+        $startInfo.Environment['DECK_TEST_OUTPUT_PATH'] = $OutputPath
+        $process = [System.Diagnostics.Process]::new()
+        try {
+            $process.StartInfo = $startInfo
+            [void]$process.Start()
+            $process.StandardInput.WriteLine($Answer)
+            $process.StandardInput.Close()
+            $stdout = $process.StandardOutput.ReadToEnd()
+            $stderr = $process.StandardError.ReadToEnd()
+            $process.WaitForExit()
+            $json = $stdout -split '\r?\n' | Where-Object { $_.StartsWith('{') } | Select-Object -Last 1
+            if (-not $json) { throw "Interactive export returned no result. stdout: $stdout stderr: $stderr" }
+            $json | ConvertFrom-Json
+        } finally {
+            $process.Dispose()
+        }
+    }
+
+    function Set-NotesDeck {
+        param(
+            [Parameter(Mandatory = $true)][string]$Path,
+            [Parameter(Mandatory = $true)][int]$LineCount
+        )
+
+        $notes = 1..$LineCount | ForEach-Object { "Speaker note line $_" }
+        Set-Content -Path $Path -Value @"
+### Notes Threshold
+
+<!-- [NOTES]
+$($notes -join "`n")
+-->
+"@
+    }
 }
 
 Describe 'Export-Deck public contract' {
@@ -33,6 +95,14 @@ Describe 'Export-Deck public contract' {
         $path.Attributes.Position | Should -Contain 0
         @($path.Attributes | Where-Object { $_ -is [System.Management.Automation.ParameterAttribute] })[0].ValueFromPipeline | Should -BeFalse
         @($path.Attributes | Where-Object { $_ -is [System.Management.Automation.ParameterAttribute] })[0].ValueFromPipelineByPropertyName | Should -BeFalse
+    }
+
+    It 'Exposes speaker notes layout and readability switches' {
+        $command = Get-Command Export-Deck
+
+        $command.Parameters['IncludeSpeakerNotes'].Aliases | Should -Contain 'IncludeNotes'
+        $command.Parameters['IncludeSpeakerNotes'].SwitchParameter | Should -BeTrue
+        $command.Parameters['AllowSmallNotes'].SwitchParameter | Should -BeTrue
     }
 
     It 'Renders title section and basic content slides as landscape Letter pages with final text' {
@@ -331,6 +401,288 @@ Unsupported [local asset](files/local.txt) stays literal.
         $pdf.Pages[0].Text | Should -Match 'Unsupported \[local asset\]\(files/local\.txt\) stays literal\.'
         @($pdf.Pages[0].Links).Count | Should -Be 1
         $pdf.Pages[0].Links[0].Uri | Should -Be 'https://example.com/docs'
+    }
+
+    It 'Exports portrait notes pages with ordered plain-text notes links and retained blank slides' {
+        $source = Join-Path $TestDrive 'notes.md'
+        $output = Join-Path $TestDrive 'notes.pdf'
+        Set-Content -Path $source -Value @'
+### Notes Slide
+
+Audience content.
+<!-- [NOTES]
+First **literal** block with [reference](https://example.com/notes).
+-->
+<!-- [NOTES]
+Second block and bare https://bare.example.com.
+-->
+
+---
+
+### No Notes
+
+Only audience text.
+
+---
+
+<!-- intentionally blank -->
+<!-- [NOTES]
+Guidance for a blank slide.
+-->
+
+---
+
+<!-- intentionally blank -->
+'@
+
+        Export-Deck -Format Pdf -Path $source -OutputPath $output -IncludeNotes -Confirm:$false
+
+        $pdf = Get-PdfStructure -Path $output
+        $pdf.NumberOfPages | Should -Be 3
+        foreach ($page in $pdf.Pages) {
+            $page.Width | Should -BeGreaterThan 611
+            $page.Width | Should -BeLessThan 613
+            $page.Height | Should -BeGreaterThan 791
+            $page.Height | Should -BeLessThan 793
+            $page.Height | Should -BeGreaterThan $page.Width
+        }
+        $pdf.Pages[0].Text | Should -Match 'Audience content\.'
+        $pdf.Pages[0].Text | Should -Match 'First \*\*literal\*\* block with reference\.'
+        $pdf.Pages[0].Text | Should -Match 'Second block and bare https://bare\.example\.com\.'
+        @($pdf.Pages[0].Links).Count | Should -Be 1
+        $pdf.Pages[0].Links[0].Uri | Should -Be 'https://example.com/notes'
+        $slideText = $pdf.Pages[0].TextRuns | Where-Object Text -Match 'Audience content' | Select-Object -First 1
+        $notesText = $pdf.Pages[0].TextRuns | Where-Object Text -Match 'First' | Select-Object -First 1
+        $secondNotesText = $pdf.Pages[0].TextRuns | Where-Object Text -Match 'Second block' | Select-Object -First 1
+        $slideText.Y | Should -BeGreaterThan 400
+        $notesText.Y | Should -BeLessThan 435
+        ($notesText.Y - $secondNotesText.Y) | Should -BeGreaterThan 20
+        $pdf.Pages[1].Text | Should -Match 'Only audience text\.'
+        $pdf.Pages[1].Text | Should -Not -Match 'First|Second|Guidance'
+        $pdf.Pages[2].Text | Should -Match 'Guidance for a blank slide\.'
+        $pdf.Pages[2].Text | Should -Not -Match 'intentionally blank'
+    }
+
+    It 'Uses one document-wide notes size that shrinks only for the longest notes' {
+        $source = Join-Path $TestDrive 'shared-notes-size.md'
+        $output = Join-Path $TestDrive 'shared-notes-size.pdf'
+        $longNotes = 1..30 | ForEach-Object { "Long note line $_" }
+        Set-Content -Path $source -Value @"
+### Short Notes
+
+<!-- [NOTES]
+Short note.
+-->
+
+---
+
+### Long Notes
+
+<!-- [NOTES]
+$($longNotes -join "`n")
+-->
+"@
+
+        Export-Deck -Format Pdf -Path $source -OutputPath $output -IncludeSpeakerNotes -Confirm:$false
+
+        $pdf = Get-PdfStructure -Path $output
+        $shortNote = $pdf.Pages[0].TextRuns | Where-Object Text -Match 'Short note\.' | Select-Object -First 1
+        $longNote = $pdf.Pages[1].TextRuns | Where-Object Text -Match 'Long note line 1' | Select-Object -First 1
+        $shortNote.FontSize | Should -BeGreaterThan 8
+        $shortNote.FontSize | Should -BeLessThan 11
+        $shortNote.FontSize | Should -Be $longNote.FontSize
+        $pdf.Pages[1].Text | Should -Match 'Long note line 30'
+    }
+
+    It 'Exports a comprehensive notes deck with every slide type and presenter guidance' {
+        $source = Join-Path $TestDrive 'comprehensive-notes.md'
+        $output = Join-Path $TestDrive 'comprehensive-notes.pdf'
+        $png = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+        [IO.File]::WriteAllBytes((Join-Path $TestDrive 'notes-pixel.png'), $png)
+        Set-Content -Path $source -Value @'
+# Notes Title
+
+<!-- [NOTES]
+Title guidance.
+-->
+
+---
+
+## Notes Section
+
+<!-- [NOTES]
+Section guidance.
+-->
+
+---
+
+### Rich Notes Content
+
+**bold** *italic* ~~strike~~ <red>color</red> `literal` [slide link](https://example.com/slide).
+
+| Name | Value |
+| :--- | ---: |
+| **Alpha** | `42` |
+
+```powershell
+Get-Process
+```
+
+<!-- [NOTES]
+Keep **Markdown literal** and follow [notes link](https://example.com/presenter).
+-->
+
+---
+
+### Notes Image
+
+Image caption.
+
+![Notes pixel](notes-pixel.png)
+
+<!-- [NOTES]
+Image guidance.
+-->
+
+---
+
+### Notes Columns
+
+Left column.
+* final left
+
+|||
+
+Right column.
+* final right
+
+<!-- [NOTES]
+Column guidance.
+-->
+'@
+
+        Export-Deck -Format Pdf -Path $source -OutputPath $output -IncludeSpeakerNotes -Confirm:$false
+
+        $pdf = Get-PdfStructure -Path $output
+        $pdf.NumberOfPages | Should -Be 5
+        foreach ($page in $pdf.Pages) {
+            $page.Height | Should -BeGreaterThan $page.Width
+        }
+        $pdf.Pages[0].Text | Should -Match 'Notes Title'
+        $pdf.Pages[0].Text | Should -Match 'Title guidance\.'
+        $pdf.Pages[1].Text | Should -Match 'Notes Section'
+        $pdf.Pages[1].Text | Should -Match 'Section guidance\.'
+        $pdf.Pages[2].Text | Should -Match 'bold italic strike color literal slide link\.'
+        $pdf.Pages[2].Text | Should -Match 'Get-Process'
+        $pdf.Pages[2].Text | Should -Match 'Keep \*\*Markdown literal\*\* and follow notes link\.'
+        @($pdf.Pages[2].Links).Count | Should -Be 2
+        $pdf.Pages[2].Links.Uri | Should -Contain 'https://example.com/slide'
+        $pdf.Pages[2].Links.Uri | Should -Contain 'https://example.com/presenter'
+        $pdf.Pages[3].Text | Should -Match 'Image guidance\.'
+        @($pdf.Pages[3].Images).Count | Should -Be 1
+        $pdf.Pages[3].AltTexts | Should -Contain 'Notes pixel'
+        $pdf.Pages[4].Text | Should -Match 'final left'
+        $pdf.Pages[4].Text | Should -Match 'final right'
+        $pdf.Pages[4].Text | Should -Match 'Column guidance\.'
+    }
+
+    It 'Keeps short notes at 11 pt and accepts exactly 8 pt without approval' {
+        $shortSource = Join-Path $TestDrive 'eleven-point.md'
+        $shortOutput = Join-Path $TestDrive 'eleven-point.pdf'
+        $thresholdSource = Join-Path $TestDrive 'eight-point.md'
+        $thresholdOutput = Join-Path $TestDrive 'eight-point.pdf'
+        Set-NotesDeck -Path $shortSource -LineCount 1
+        Set-NotesDeck -Path $thresholdSource -LineCount 39
+        $thresholdContent = (Get-Content -Path $thresholdSource -Raw).Replace('-->', "$('x' * 112)`n-->")
+        Set-Content -Path $thresholdSource -Value $thresholdContent
+
+        Export-Deck -Format Pdf -Path $shortSource -OutputPath $shortOutput -IncludeSpeakerNotes -Confirm:$false
+        Export-Deck -Format Pdf -Path $thresholdSource -OutputPath $thresholdOutput -IncludeSpeakerNotes -Confirm:$false
+
+        $shortPdf = Get-PdfStructure -Path $shortOutput
+        $thresholdPdf = Get-PdfStructure -Path $thresholdOutput
+        $shortNote = $shortPdf.Pages[0].TextRuns | Where-Object Text -Match 'Speaker note line 1$' | Select-Object -First 1
+        $thresholdNote = $thresholdPdf.Pages[0].TextRuns | Where-Object Text -Match 'Speaker note line 1$' | Select-Object -First 1
+        [Math]::Abs($shortNote.FontSize - 11) | Should -BeLessThan 0.01
+        [Math]::Abs($thresholdNote.FontSize - 8) | Should -BeLessThan 0.01
+    }
+
+    It 'Fails noninteractive export below 8 pt unless AllowSmallNotes is supplied' {
+        $source = Join-Path $TestDrive 'noninteractive-small-notes.md'
+        $output = Join-Path $TestDrive 'noninteractive-small-notes.pdf'
+        Set-NotesDeck -Path $source -LineCount 41
+        $modulePath = Join-Path $moduleRoot 'Deck.psd1'
+
+        $json = & pwsh -NonInteractive -NoProfile -Command {
+            param($ModulePath, $SourcePath, $OutputPath)
+            $env:DECK_SHOW_LOGO = 'false'
+            Import-Module $ModulePath -Force
+            Export-Deck -Format Pdf -Path $SourcePath -OutputPath $OutputPath -IncludeSpeakerNotes -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable exportError
+            [PSCustomObject]@{
+                Exists = Test-Path -LiteralPath $OutputPath
+                Message = @($exportError | Where-Object FullyQualifiedErrorId -Match 'DeckPdfExportFailed')[-1].Exception.Message
+            } | ConvertTo-Json -Compress
+        } -args $modulePath, $source, $output
+        $result = $json | ConvertFrom-Json
+
+        $result.Exists | Should -BeFalse
+        $result.Message | Should -Match 'AllowSmallNotes'
+        $output | Should -Not -Exist
+    }
+
+    It 'Allows small notes down to exactly 4 pt without prompting when AllowSmallNotes is supplied' {
+        $smallSource = Join-Path $TestDrive 'small-notes.md'
+        $smallOutput = Join-Path $TestDrive 'small-notes.pdf'
+        $minimumSource = Join-Path $TestDrive 'minimum-notes.md'
+        $minimumOutput = Join-Path $TestDrive 'minimum-notes.pdf'
+        Set-NotesDeck -Path $smallSource -LineCount 41
+        Set-NotesDeck -Path $minimumSource -LineCount 81
+
+        Export-Deck -Format Pdf -Path $smallSource -OutputPath $smallOutput -IncludeSpeakerNotes -AllowSmallNotes -Confirm:$false
+        Export-Deck -Format Pdf -Path $minimumSource -OutputPath $minimumOutput -IncludeSpeakerNotes -AllowSmallNotes -Confirm:$false
+
+        $smallPdf = Get-PdfStructure -Path $smallOutput
+        $minimumPdf = Get-PdfStructure -Path $minimumOutput
+        $smallNote = $smallPdf.Pages[0].TextRuns | Where-Object Text -Match 'Speaker note line 1$' | Select-Object -First 1
+        $minimumNote = $minimumPdf.Pages[0].TextRuns | Where-Object Text -Match 'Speaker note line 1$' | Select-Object -First 1
+        $smallNote.FontSize | Should -BeGreaterOrEqual 4
+        $smallNote.FontSize | Should -BeLessThan 8
+        [Math]::Abs($minimumNote.FontSize - 4) | Should -BeLessThan 0.01
+        $minimumPdf.Pages[0].Text | Should -Match 'Speaker note line 81'
+    }
+
+    It 'Prompts interactively with default No and exports only after explicit Yes' {
+        $modulePath = Join-Path $moduleRoot 'Deck.psd1'
+        $defaultSource = Join-Path $TestDrive 'default-no-notes.md'
+        $defaultOutput = Join-Path $TestDrive 'default-no-notes.pdf'
+        $approvedSource = Join-Path $TestDrive 'approved-notes.md'
+        $approvedOutput = Join-Path $TestDrive 'approved-notes.pdf'
+        Set-NotesDeck -Path $defaultSource -LineCount 41
+        Set-NotesDeck -Path $approvedSource -LineCount 41
+
+        $defaultResult = Invoke-NotesExportWithAnswer -ModulePath $modulePath -SourcePath $defaultSource -OutputPath $defaultOutput -Answer ''
+        $approvedResult = Invoke-NotesExportWithAnswer -ModulePath $modulePath -SourcePath $approvedSource -OutputPath $approvedOutput -Answer 'y'
+
+        $defaultResult.Exists | Should -BeFalse
+        $defaultResult.Message | Should -Match 'cancelled'
+        $defaultOutput | Should -Not -Exist
+        $approvedResult.Exists | Should -BeTrue
+        $approvedOutput | Should -Exist
+        $pdf = Get-PdfStructure -Path $approvedOutput
+        $note = $pdf.Pages[0].TextRuns | Where-Object Text -Match 'Speaker note line 1$' | Select-Object -First 1
+        $note.FontSize | Should -BeGreaterOrEqual 4
+        $note.FontSize | Should -BeLessThan 8
+    }
+
+    It 'Fails below 4 pt without leaving a completed PDF' {
+        $source = Join-Path $TestDrive 'unreadable-notes.md'
+        $output = Join-Path $TestDrive 'unreadable-notes.pdf'
+        Set-NotesDeck -Path $source -LineCount 82
+
+        Export-Deck -Format Pdf -Path $source -OutputPath $output -IncludeSpeakerNotes -AllowSmallNotes -Confirm:$false -ErrorAction SilentlyContinue -ErrorVariable exportError
+
+        $output | Should -Not -Exist
+        $exportError.Exception.Message | Should -Match 'at least 4 pt'
     }
 
     It 'Rejects pipeline input instead of exporting an implicit batch' {
