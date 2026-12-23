@@ -90,6 +90,62 @@ Text with **bold**, *italic*, ~~strike~~, <red>color</red>, `**literal**`, and [
         $script:imageSemanticSlide.RevealState.IsFinal | Should -BeFalse
     }
 
+    It 'Passes ordered columns, mixed blocks, and shared reveal semantics to the multi-column renderer' {
+        $slide = [pscustomobject]@{
+            Content = @'
+### Comparison
+
+Left **bold** and [site](https://example.com)
+* first
+
+```text
+Get-Process
+```
+
+|||
+
+* second
+
+| Name | Value |
+| ---- | ---- |
+| A    | 1    |
+
+* third
+
+![Diagram](images/diagram.png)
+'@
+            SourceFile = '/repo/decks/demo.md'
+            Overrides = @{}
+        }
+        $script:multiColumnSemanticSlide = $null
+        $script:multiColumnSourceSlide = $null
+        Mock Show-MultiColumnSlide {
+            $script:multiColumnSemanticSlide = $SemanticSlide
+            $script:multiColumnSourceSlide = $Slide
+        }
+
+        Show-DeckSlide -Slide $slide -Settings @{ fadeBullets = $true } -VisibleBullets 2
+
+        $script:multiColumnSourceSlide | Should -Be $slide
+        $script:multiColumnSemanticSlide.Type | Should -Be 'MultiColumn'
+        $script:multiColumnSemanticSlide.Blocks[0].Type | Should -Be 'Heading'
+        $script:multiColumnSemanticSlide.Columns.Count | Should -Be 2
+        @($script:multiColumnSemanticSlide.Columns[0].Blocks.Type) | Should -Be @('Text', 'Code')
+        @($script:multiColumnSemanticSlide.Columns[1].Blocks.Type) | Should -Be @('Text', 'Table', 'Text', 'Image')
+        ($script:multiColumnSemanticSlide.Columns[0].Blocks[0].Lines[0].Inlines | Where-Object Type -eq 'Bold').Text | Should -Be 'bold'
+        ($script:multiColumnSemanticSlide.Columns[0].Blocks[0].Lines[0].Inlines | Where-Object Type -eq 'Link').Url | Should -Be 'https://example.com'
+        $script:multiColumnSemanticSlide.Columns[0].Blocks[1].Content | Should -Be 'Get-Process'
+        $script:multiColumnSemanticSlide.Columns[1].Blocks[1].Rows[0][1].Inlines[0].Text | Should -Be '1'
+        $script:multiColumnSemanticSlide.Columns[1].Blocks[3].Path | Should -Be 'images/diagram.png'
+        $script:multiColumnSemanticSlide.Columns[1].Blocks[3].SourceFile | Should -Be '/repo/decks/demo.md'
+        $script:multiColumnSemanticSlide.Columns[0].Blocks[0].Lines[1].IsFaded | Should -BeTrue
+        $script:multiColumnSemanticSlide.Columns[1].Blocks[0].Lines[0].IsNewest | Should -BeTrue
+        $script:multiColumnSemanticSlide.Columns[1].Blocks[2].Lines[0].IsVisible | Should -BeFalse
+        $script:multiColumnSemanticSlide.RevealState.VisibleProgressiveBullets | Should -Be 2
+        $script:multiColumnSemanticSlide.RevealState.TotalProgressiveBullets | Should -Be 3
+        $script:multiColumnSemanticSlide.RevealState.IsFinal | Should -BeFalse
+    }
+
     It 'Passes source metadata to relative image rendering' {
         $slide = [pscustomobject]@{
             Content = "![diagram](images/diagram.png)`nCaption"

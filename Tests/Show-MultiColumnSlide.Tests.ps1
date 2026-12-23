@@ -9,6 +9,10 @@ BeforeAll {
     . (Join-Path $modulePath 'Private/Resolve-FadeStyle.ps1')
     . (Join-Path $modulePath 'Private/Format-ProgressiveBulletLine.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegments.ps1')
+    . (Join-Path $modulePath 'Private/New-CodeBlockPanel.ps1')
+    . (Join-Path $modulePath 'Private/New-TableRenderable.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-TableCell.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-DeckSemanticSlide.ps1')
     . (Join-Path $modulePath 'Private/Show-MultiColumnSlide.ps1')
 
     Import-Module PwshSpectreConsole -ErrorAction SilentlyContinue
@@ -18,6 +22,39 @@ BeforeAll {
 }
 
 Describe 'Show-MultiColumnSlide' {
+    It 'Renders semantic mixed columns without reparsing their source' {
+        $slide = [PSCustomObject]@{
+            Number = 1
+            SourceFile = Join-Path $TestDrive 'deck.md'
+            Content = @'
+* first
+
+```text
+Get-Process
+```
+
+|||
+
+| Name | Value |
+| ---- | ---- |
+| A    | 1    |
+
+* second
+
+![Diagram](images/diagram.png)
+'@
+        }
+        $model = ConvertTo-DeckSemanticSlide -Slide $slide -Settings @{ fadeBullets = $true } -VisibleBullets 1
+        Mock ConvertTo-CodeBlockSegments { throw 'Semantic rendering must not reparse source' }
+        Mock Get-SpectreImage { throw 'Multi-column images retain their literal terminal representation' }
+
+        { Show-MultiColumnSlide -SemanticSlide $model -Slide $slide -Settings @{ foreground = 'white'; fadeBullets = $true } } | Should -Not -Throw
+
+        Should -Invoke Out-SpectreHost -Times 1 -Exactly
+        Should -Invoke ConvertTo-CodeBlockSegments -Times 0 -Exactly
+        Should -Invoke Get-SpectreImage -Times 0 -Exactly
+    }
+
     BeforeAll {
         $mockSettings = @{
             background = 'Black'
@@ -68,20 +105,18 @@ Right content
             @{ Name = 'a fenced delimiter'; Content = (@('```text', '|||', '```') -join "`n") }
         ) {
             $slide = [PSCustomObject]@{ Number = 1; Content = $Content }
-            Mock ConvertTo-CodeBlockSegments { @(@{ Type = 'Text'; Content = $Content }) }
 
             Show-MultiColumnSlide -Slide $slide -Settings $mockSettings
 
-            Should -Invoke ConvertTo-CodeBlockSegments -Times 2 -Exactly
+            $slide.MaxColumnWidths.Count | Should -Be 1
         }
 
         It 'Still splits real delimiters' {
             $slide = [PSCustomObject]@{ Number = 1; Content = 'Left|||Right' }
-            Mock ConvertTo-CodeBlockSegments { @(@{ Type = 'Text'; Content = $Content }) }
 
             Show-MultiColumnSlide -Slide $slide -Settings $mockSettings
 
-            Should -Invoke ConvertTo-CodeBlockSegments -Times 4 -Exactly
+            $slide.MaxColumnWidths.Count | Should -Be 2
         }
     }
 
