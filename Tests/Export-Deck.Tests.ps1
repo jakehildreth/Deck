@@ -13,6 +13,11 @@ BeforeAll {
     Import-Module (Join-Path $moduleRoot 'Deck.psd1') -Force
     Import-Module Microsoft.PowerShell.ThreadJob -ErrorAction Stop
 
+    $script:pdfArtifactPath = $env:DECK_PDF_ARTIFACT_PATH
+    if ($script:pdfArtifactPath) {
+        $null = New-Item -Path $script:pdfArtifactPath -ItemType Directory -Force
+    }
+
     function Get-PdfStructure {
         param([Parameter(Mandatory = $true)][string]$Path)
 
@@ -204,52 +209,12 @@ First **bold** line.
     }
 
     It 'Exports a comprehensive landscape deck with every slide type and rich content' {
-        $source = Join-Path $TestDrive 'comprehensive.md'
-        $output = Join-Path $TestDrive 'comprehensive.pdf'
-        $png = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
-        [IO.File]::WriteAllBytes((Join-Path $TestDrive 'landscape.png'), $png)
-        Set-Content -Path $source -Value @'
-# Comprehensive Title
-
----
-
-## Comprehensive Section
-
----
-
-### Rich Content
-
-**bold** *italic* ~~strike~~ <red>color</red> `literal` [link](https://example.com/landscape).
-
-| Name | Value |
-| :--- | ---: |
-| **Alpha** | `42` |
-| - Beta | 43 |
-
-```powershell
-Get-Process
-```
-
----
-
-### Landscape Image
-
-Image caption.
-
-![Landscape pixel](landscape.png)
-
----
-
-### Landscape Columns
-
-Left column with **bold**.
-* final left
-
-|||
-
-Right column with `code`.
-* final right
-'@
+        $source = Join-Path $PSScriptRoot 'Fixtures' 'Pdf' 'Comprehensive.md'
+        $output = if ($script:pdfArtifactPath) {
+            Join-Path $script:pdfArtifactPath 'comprehensive-landscape.pdf'
+        } else {
+            Join-Path $TestDrive 'comprehensive-landscape.pdf'
+        }
 
         Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false
 
@@ -260,7 +225,7 @@ Right column with `code`.
         }
         $pdf.Pages[0].Text | Should -Match 'Comprehensive Title'
         $pdf.Pages[1].Text | Should -Match 'Comprehensive Section'
-        $pdf.Pages[2].Text | Should -Match 'bold italic strike color literal link\.'
+        $pdf.Pages[2].Text | Should -Match 'bold italic strike color literal slide link\.'
         $pdf.Pages[2].Text | Should -Match 'Alpha'
         $pdf.Pages[2].Text | Should -Match '42'
         $pdf.Pages[2].Text | Should -Match '• Beta'
@@ -275,10 +240,10 @@ Right column with `code`.
         $bold.FontName | Should -Match 'Bold'
         $italic.FontName | Should -Match 'Italic|Oblique'
         ($color.FillColor -join ',') | Should -Be '1,0,0'
-        $pdf.Pages[2].Links[0].Uri | Should -Be 'https://example.com/landscape'
+        $pdf.Pages[2].Links[0].Uri | Should -Be 'https://example.com/slide'
         $pdf.Pages[3].Text | Should -Match 'Image caption\.'
         @($pdf.Pages[3].Images).Count | Should -Be 1
-        $pdf.Pages[3].AltTexts | Should -Contain 'Landscape pixel'
+        $pdf.Pages[3].AltTexts | Should -Contain 'Notes pixel'
         $left = $pdf.Pages[4].TextRuns | Where-Object Text -Match 'Left column' | Select-Object -First 1
         $right = $pdf.Pages[4].TextRuns | Where-Object Text -Match 'Right column' | Select-Object -First 1
         $left.X | Should -BeLessThan $right.X
@@ -553,71 +518,12 @@ $($longNotes -join "`n")
     }
 
     It 'Exports a comprehensive notes deck with every slide type and presenter guidance' {
-        $source = Join-Path $TestDrive 'comprehensive-notes.md'
-        $output = Join-Path $TestDrive 'comprehensive-notes.pdf'
-        $png = [Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
-        [IO.File]::WriteAllBytes((Join-Path $TestDrive 'notes-pixel.png'), $png)
-        Set-Content -Path $source -Value @'
-# Notes Title
-
-<!-- [NOTES]
-Title guidance.
--->
-
----
-
-## Notes Section
-
-<!-- [NOTES]
-Section guidance.
--->
-
----
-
-### Rich Notes Content
-
-**bold** *italic* ~~strike~~ <red>color</red> `literal` [slide link](https://example.com/slide).
-
-| Name | Value |
-| :--- | ---: |
-| **Alpha** | `42` |
-
-```powershell
-Get-Process
-```
-
-<!-- [NOTES]
-Keep **Markdown literal** and follow [notes link](https://example.com/presenter).
--->
-
----
-
-### Notes Image
-
-Image caption.
-
-![Notes pixel](notes-pixel.png)
-
-<!-- [NOTES]
-Image guidance.
--->
-
----
-
-### Notes Columns
-
-Left column.
-* final left
-
-|||
-
-Right column.
-* final right
-
-<!-- [NOTES]
-Column guidance.
--->
-'@
+        $source = Join-Path $PSScriptRoot 'Fixtures' 'Pdf' 'Comprehensive.md'
+        $output = if ($script:pdfArtifactPath) {
+            Join-Path $script:pdfArtifactPath 'comprehensive-notes.pdf'
+        } else {
+            Join-Path $TestDrive 'comprehensive-notes.pdf'
+        }
 
         Export-Deck -Format Pdf -Path $source -OutputPath $output -IncludeSpeakerNotes -Confirm:$false
 
@@ -626,9 +532,9 @@ Column guidance.
         foreach ($page in $pdf.Pages) {
             $page.Height | Should -BeGreaterThan $page.Width
         }
-        $pdf.Pages[0].Text | Should -Match 'Notes Title'
+        $pdf.Pages[0].Text | Should -Match 'Comprehensive Title'
         $pdf.Pages[0].Text | Should -Match 'Title guidance\.'
-        $pdf.Pages[1].Text | Should -Match 'Notes Section'
+        $pdf.Pages[1].Text | Should -Match 'Comprehensive Section'
         $pdf.Pages[1].Text | Should -Match 'Section guidance\.'
         $pdf.Pages[2].Text | Should -Match 'bold italic strike color literal slide link\.'
         $pdf.Pages[2].Text | Should -Match 'Get-Process'
@@ -1185,29 +1091,65 @@ Five.
         }
     }
 
+    It 'Uses pinned Chromium when DECK_PDF_BROWSER requires it' {
+        $source = Join-Path $TestDrive 'forced-chromium.md'
+        $output = Join-Path $TestDrive 'forced-chromium.pdf'
+        Set-Content -Path $source -Value '# Forced Chromium'
+        $previousBrowserPolicy = $env:DECK_PDF_BROWSER
+
+        try {
+            $env:DECK_PDF_BROWSER = 'Chromium'
+            $verboseOutput = Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false -Verbose 4>&1 | Out-String
+
+            $verboseOutput | Should -Match 'Using pinned Playwright Chromium'
+            $verboseOutput | Should -Not -Match 'Using installed (Chrome|Edge)'
+            $output | Should -Exist
+        } finally {
+            $env:DECK_PDF_BROWSER = $previousBrowserPolicy
+        }
+    }
+
+    It 'Uses a real installed Chrome or Edge browser for the smoke gate' -Skip:($env:DECK_TEST_INSTALLED_BROWSER -ne 'true') {
+        $source = Join-Path $TestDrive 'installed-browser.md'
+        $output = Join-Path $TestDrive 'installed-browser.pdf'
+        Set-Content -Path $source -Value '# Installed Browser'
+
+        $verboseOutput = Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false -Verbose 4>&1 | Out-String
+
+        $verboseOutput | Should -Match 'Using installed (Chrome|Edge)'
+        $verboseOutput | Should -Not -Match 'Using pinned Playwright Chromium'
+        $output | Should -Exist
+    }
+
     It 'Falls back to matching pinned Chromium only after Chrome and Edge fail launch validation' {
         InModuleScope Deck {
-            $source = Join-Path $TestDrive 'fallback.md'
-            $output = Join-Path $TestDrive 'fallback.pdf'
-            Set-Content -Path $source -Value '# Fallback'
-            Mock New-DeckPlaywright { [pscustomobject]@{} }
-            Mock Launch-DeckPdfBrowser {
-                if ($Channel) { throw 'Branded browser is unavailable.' }
-                [pscustomobject]@{ Version = '161.0.8219.4' }
+            $previousBrowserPolicy = $env:DECK_PDF_BROWSER
+            $env:DECK_PDF_BROWSER = $null
+            try {
+                $source = Join-Path $TestDrive 'fallback.md'
+                $output = Join-Path $TestDrive 'fallback.pdf'
+                Set-Content -Path $source -Value '# Fallback'
+                Mock New-DeckPlaywright { [pscustomobject]@{} }
+                Mock Launch-DeckPdfBrowser {
+                    if ($Channel) { throw 'Branded browser is unavailable.' }
+                    [pscustomobject]@{ Version = '161.0.8219.4' }
+                }
+                Mock Install-DeckPlaywrightChromium { }
+                Mock New-DeckPdfPage { [pscustomobject]@{} }
+                Mock Write-DeckPdfPage { [System.IO.File]::WriteAllText($OutputPath, 'pdf') }
+                Mock Close-DeckPdfResources { }
+
+                Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false
+
+                Should -Invoke Launch-DeckPdfBrowser -Times 1 -Exactly -ParameterFilter { $Channel -eq 'chrome' }
+                Should -Invoke Launch-DeckPdfBrowser -Times 1 -Exactly -ParameterFilter { $Channel -eq 'msedge' }
+                Should -Invoke Install-DeckPlaywrightChromium -Times 1 -Exactly
+                Should -Invoke Launch-DeckPdfBrowser -Times 1 -Exactly -ParameterFilter { -not $Channel }
+                Should -Invoke Close-DeckPdfResources -Times 1 -Exactly
+                $output | Should -Exist
+            } finally {
+                $env:DECK_PDF_BROWSER = $previousBrowserPolicy
             }
-            Mock Install-DeckPlaywrightChromium { }
-            Mock New-DeckPdfPage { [pscustomobject]@{} }
-            Mock Write-DeckPdfPage { [System.IO.File]::WriteAllText($OutputPath, 'pdf') }
-            Mock Close-DeckPdfResources { }
-
-            Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false
-
-            Should -Invoke Launch-DeckPdfBrowser -Times 1 -Exactly -ParameterFilter { $Channel -eq 'chrome' }
-            Should -Invoke Launch-DeckPdfBrowser -Times 1 -Exactly -ParameterFilter { $Channel -eq 'msedge' }
-            Should -Invoke Install-DeckPlaywrightChromium -Times 1 -Exactly
-            Should -Invoke Launch-DeckPdfBrowser -Times 1 -Exactly -ParameterFilter { -not $Channel }
-            Should -Invoke Close-DeckPdfResources -Times 1 -Exactly
-            $output | Should -Exist
         }
     }
 }
