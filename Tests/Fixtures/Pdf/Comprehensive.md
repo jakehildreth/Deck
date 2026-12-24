@@ -37,7 +37,7 @@ Keep **Markdown literal** and follow [notes link](https://example.com/presenter)
 
 Image caption.
 
-![Notes pixel](pixel.png)
+![Notes diagram](diagram.png)
 
 <!-- [NOTES]
 Image guidance.
