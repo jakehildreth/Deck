@@ -266,7 +266,7 @@ function ConvertTo-DeckSemanticHtml {
     [void]$document.AppendLine('.slide.title, .slide.section { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }')
     [void]$document.AppendLine('.print-friendly .faded, .print-friendly .faded * { color: #666666 !important; }')
     [void]$document.AppendLine('h1 { font-size: 32pt; color: var(--h1-color); } h2 { font-size: 28pt; color: var(--h2-color); } h3 { font-size: 22pt; color: var(--h3-color); }')
-    [void]$document.AppendLine('pre.figlet { margin: 0; font-size: 12pt; line-height: 1; white-space: pre; }')
+    [void]$document.AppendLine('pre.figlet { margin: 0; font-size: 12pt; line-height: 1; white-space: pre; text-align: left; }')
     [void]$document.AppendLine('.line { min-height: 1.35em; white-space: pre-wrap; } .bullet { padding-left: 1em; }')
     [void]$document.AppendLine('pre { white-space: pre-wrap; } code { font-family: inherit; } a { color: inherit; }')
     [void]$document.AppendLine('table { border-collapse: collapse; } th, td { border: 1px solid currentColor; padding: 0.2em 0.5em; text-align: left; }')

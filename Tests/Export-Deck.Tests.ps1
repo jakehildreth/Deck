@@ -1357,6 +1357,26 @@ Describe 'Export-Deck visual regressions' {
         Assert-PdfFigletTitle -Page $pdf.Pages[0] -ExpectedRow '/_/   \_\' -MinimumRows 4
     }
 
+    It 'Keeps figlet rows left-aligned as a centered block in the exported PDF' {
+        $source = Join-Path $TestDrive 'aligned-figlet.md'
+        $output = Join-Path $TestDrive 'aligned-figlet.pdf'
+        Set-Content -Path $source -Value '# A'
+
+        Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false
+
+        $page = (Get-PdfStructure -Path $output).Pages[0]
+        $rows = @($page.TextRuns | Where-Object Text -Match '[\\/_|]')
+        @($rows.Y | Select-Object -Unique).Count | Should -BeGreaterOrEqual 4
+
+        # Every row shares one leading edge: rows must not center independently.
+        $leadingEdges = @($rows | ForEach-Object X)
+        [Math]::Round((($leadingEdges | Measure-Object -Maximum).Maximum - ($leadingEdges | Measure-Object -Minimum).Minimum), 2) | Should -BeLessOrEqual 1.0
+
+        # The figlet block as a whole stays centered on the slide.
+        $blockCenter = (($rows | Measure-Object -Property X -Minimum).Minimum + ($rows | Measure-Object -Property EndX -Maximum).Maximum) / 2
+        [Math]::Abs($blockCenter - ($page.Width / 2)) | Should -BeLessOrEqual 2.0
+    }
+
     It 'Renders a representative image with visible geometry and contrast against the slide' {
         $source = Join-Path $TestDrive 'representative-image.md'
         $output = Join-Path $TestDrive 'representative-image.pdf'
