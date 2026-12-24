@@ -177,6 +177,23 @@ function ConvertTo-DeckSemanticHtml {
         $foreground = '#111111'
     }
 
+    $borderColor = & $cssColor $Settings.border 'magenta'
+    if ($PrintFriendly.IsPresent -and $borderColor -in @('white', '#ffffff', '#fff')) {
+        $borderColor = $foreground
+    }
+    $borderStyleName = if ($Settings.borderStyle) { ([string]$Settings.borderStyle).ToLowerInvariant() } else { 'rounded' }
+    $borderWidthCss = switch ($borderStyleName) {
+        'heavy' { '4px' }
+        'double' { '3px' }
+        default { '2px' }
+    }
+    $borderStrokeCss = switch ($borderStyleName) {
+        'none' { 'none' }
+        'double' { 'double' }
+        default { 'solid' }
+    }
+    $borderCss = "$borderWidthCss $borderStrokeCss $borderColor"
+
     $emitInlines = {
         param([object[]]$Inlines)
 
@@ -259,7 +276,9 @@ function ConvertTo-DeckSemanticHtml {
     [void]$document.AppendLine('.slide-region { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: calc(var(--page-width) - 2 * var(--page-margin)); height: calc(var(--page-height) - 2 * var(--page-margin)); min-width: 0; min-height: 0; overflow: hidden; }')
     [void]$document.AppendLine('.slide-layout > .slide-region { break-after: page; } .slide-layout > .slide-region:last-child { break-after: auto; }')
     [void]$document.AppendLine('.slide-frame { position: relative; flex: none; }')
-    [void]$document.AppendLine(".slide { box-sizing: border-box; position: absolute; top: 0; left: 0; padding: 0; overflow: visible; transform-origin: top left; background: $background; color: $foreground; }")
+    # The border is an untransformed inset overlay so print rasterizers keep all four edges visible.
+    [void]$document.AppendLine(".slide-border { position: absolute; top: 0; left: 0; width: 100%; height: 100%; box-sizing: border-box; pointer-events: none; z-index: 2; border: $borderCss; }")
+    [void]$document.AppendLine(".slide { box-sizing: border-box; position: absolute; top: 0; left: 0; display: flex; flex-direction: column; justify-content: center; padding: calc(var(--slide-advance, 0px) * 4); overflow: visible; transform-origin: top left; background: $background; color: $foreground; }")
     [void]$document.AppendLine('.page { box-sizing: border-box; display: grid; grid-template-rows: minmax(0, 45fr) minmax(0, 55fr); gap: 0.125in; width: calc(var(--page-width) - 2 * var(--page-margin)); height: calc(var(--page-height) - 2 * var(--page-margin)); break-after: page; }')
     [void]$document.AppendLine('.page:last-child { break-after: auto; } .page > .slide-region { width: 100%; height: 100%; }')
     [void]$document.AppendLine('.notes { box-sizing: border-box; min-height: 0; overflow: hidden; color: #111111; font-size: var(--notes-font-size, 11pt); line-height: 1.2; white-space: pre-wrap; } .notes a { color: inherit; }')
@@ -522,6 +541,7 @@ function ConvertTo-DeckSemanticHtml {
             [void]$document.Append((& $emitBlocks $slide.Blocks))
         }
         [void]$document.AppendLine('</section>')
+        [void]$document.AppendLine('<div class="slide-border" aria-hidden="true"></div>')
         if ($IncludeSpeakerNotes.IsPresent) {
             $notes = & $emitNotes ([string]$slide.Notes)
             [void]$document.AppendLine("</div></div><div class=`"notes`">$notes</div></section>")
@@ -627,6 +647,11 @@ function ConvertTo-DeckSemanticHtml {
         slide.dataset.canvasWidth = String(width);
         slide.dataset.canvasHeight = String(height);
     }
+    // One uniform four-column inset mirrors the terminal panel padding on every slide type.
+    const paddingReference = slides.length > 0 ? slides[0] : document.body;
+    const referenceStyle = getComputedStyle(paddingReference);
+    context.font = `${referenceStyle.fontStyle} ${referenceStyle.fontWeight} ${referenceStyle.fontSize} ${referenceStyle.fontFamily}`;
+    document.documentElement.style.setProperty('--slide-advance', `${context.measureText('M').width}px`);
     const overflow = slides.flatMap((slide, index) =>
         slide.scrollWidth > slide.clientWidth + 1 || slide.scrollHeight > slide.clientHeight + 1
             ? [`Slide ${index + 1} overflows its ${slide.dataset.terminalWidth} by ${slide.dataset.terminalHeight} virtual canvas.`]

@@ -67,7 +67,7 @@ internal static class Program
 
 internal sealed record TextRunFact(string Text, float X, float EndX, float Y, float FontSize, float[]? FillColor, string FontName);
 
-internal sealed record PathFact(float X, float Y, float Width, float Height, float[]? FillColor);
+internal sealed record PathFact(float X, float Y, float Width, float Height, float[]? FillColor, float[]? StrokeColor, string Operation);
 
 internal sealed record ImageFact(float Width, float Height, string FirstPixel, float X, float Y, float DisplayWidth, float DisplayHeight);
 
@@ -149,7 +149,8 @@ internal sealed class PageContentListener : IEventListener
         var minimumY = points.Min(point => point.Y);
         var maximumY = points.Max(point => point.Y);
         Paths.Add(new PathFact((float)minimumX, (float)minimumY, (float)(maximumX - minimumX),
-            (float)(maximumY - minimumY), info.GetGraphicsState().GetFillColor()?.GetColorValue()));
+            (float)(maximumY - minimumY), info.GetGraphicsState().GetFillColor()?.GetColorValue(),
+            info.GetGraphicsState().GetStrokeColor()?.GetColorValue(), info.GetOperation().ToString()));
     }
 
     // Request text, images, and vector paths so rendered facts remain observable.

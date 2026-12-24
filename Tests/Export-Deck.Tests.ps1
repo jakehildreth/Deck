@@ -156,7 +156,7 @@ Export-Deck -Format Pdf -Path $env:DECK_TEST_SOURCE_PATH -OutputPath $env:DECK_T
         [double[]]$foreground = for ($offset = 0; $offset -lt 6; $offset += 2) {
             [Convert]::ToInt32($hex.Substring($offset, 2), 16) / 255
         }
-        $background = $Page.Paths | Select-Object -Last 1
+        $background = $Page.Paths | Where-Object Operation -eq '2' | Select-Object -Last 1
         Get-ContrastRatio -Foreground $foreground -Background $background.FillColor | Should -BeGreaterThan 1
     }
 
@@ -971,8 +971,8 @@ Five.
 
             $wide = Get-PdfStructure -Path $wideOutput
             $narrow = Get-PdfStructure -Path $narrowOutput
-            $wideBackground = $wide.Pages[0].Paths | Select-Object -Last 1
-            $narrowBackground = $narrow.Pages[0].Paths | Select-Object -Last 1
+            $wideBackground = $wide.Pages[0].Paths | Where-Object Operation -eq '2' | Select-Object -Last 1
+            $narrowBackground = $narrow.Pages[0].Paths | Where-Object Operation -eq '2' | Select-Object -Last 1
             [Math]::Abs(($wideBackground.X + $wideBackground.Width / 2) - 396) | Should -BeLessThan 1
             [Math]::Abs(($wideBackground.Y + $wideBackground.Height / 2) - 306) | Should -BeLessThan 1
             $wideBackground.Width | Should -BeLessThan 721
@@ -999,7 +999,7 @@ Near-black notes.
             [Math]::Abs($pdf.Pages[0].Width - 595.276) | Should -BeLessThan 0.5
             [Math]::Abs($pdf.Pages[0].Height - 841.89) | Should -BeLessThan 0.5
             $pdf.Pages[0].Height | Should -BeGreaterThan $pdf.Pages[0].Width
-            $background = $pdf.Pages[0].Paths | Select-Object -Last 1
+            $background = $pdf.Pages[0].Paths | Where-Object Operation -eq '2' | Select-Object -Last 1
             $background.X | Should -BeGreaterOrEqual 56.69
             $background.Y | Should -BeGreaterThan 400
             $notes = $pdf.Pages[0].TextRuns | Where-Object Text -Match 'Near-black notes' | Select-Object -First 1
@@ -1019,8 +1019,8 @@ Near-black notes.
 
             $alias = Get-PdfStructure -Path $aliasOutput
             $canonical = Get-PdfStructure -Path $canonicalOutput
-            $aliasBackground = $alias.Pages[0].Paths | Select-Object -Last 1
-            $canonicalBackground = $canonical.Pages[0].Paths | Select-Object -Last 1
+            $aliasBackground = $alias.Pages[0].Paths | Where-Object Operation -eq '2' | Select-Object -Last 1
+            $canonicalBackground = $canonical.Pages[0].Paths | Where-Object Operation -eq '2' | Select-Object -Last 1
             [Math]::Abs($aliasBackground.X - $canonicalBackground.X) | Should -BeLessThan 0.01
             [Math]::Abs($aliasBackground.Y - $canonicalBackground.Y) | Should -BeLessThan 0.01
             [Math]::Abs($aliasBackground.Width - $canonicalBackground.Width) | Should -BeLessThan 0.01
@@ -1058,8 +1058,8 @@ Readable presenter notes.
 
             $color = Get-PdfStructure -Path $colorOutput
             $print = Get-PdfStructure -Path $printOutput
-            $colorBackground = $color.Pages[0].Paths | Select-Object -Last 1
-            $printBackground = $print.Pages[0].Paths | Select-Object -Last 1
+            $colorBackground = $color.Pages[0].Paths | Where-Object Operation -eq '2' | Select-Object -Last 1
+            $printBackground = $print.Pages[0].Paths | Where-Object Operation -eq '2' | Select-Object -Last 1
             ($colorBackground.FillColor -join ',') | Should -Not -Be '1,1,1'
             ($printBackground.FillColor -join ',') | Should -Be '1,1,1'
             $print.Pages[0].Height | Should -BeGreaterThan $print.Pages[0].Width
@@ -1388,5 +1388,132 @@ Describe 'Export-Deck visual regressions' {
 
         $pdf = Get-PdfStructure -Path $output
         Assert-PdfVisibleImage -Page $pdf.Pages[0]
+    }
+}
+
+Describe 'Export-Deck slide chrome regressions' {
+    BeforeAll {
+        function Get-DeckSlideBorder {
+            param([Parameter(Mandatory = $true)]$Page)
+
+            # The Deck border is the single stroked rectangle Chrome draws over the slide.
+            @($Page.Paths | Where-Object Operation -eq '1') | Select-Object -First 1
+        }
+
+        function Get-DeckSlideContentBox {
+            param([Parameter(Mandatory = $true)]$Page)
+
+            $runs = @($Page.TextRuns)
+            [pscustomobject]@{
+                Left = ($runs.X | Measure-Object -Minimum).Minimum
+                Right = ($runs.EndX | Measure-Object -Maximum).Maximum
+            }
+        }
+
+        $script:chromeDeckSource = Join-Path $TestDrive 'chrome-deck.md'
+        [IO.File]::WriteAllBytes((Join-Path $TestDrive 'chrome-pixel.png'), $script:png)
+        Set-Content -Path $script:chromeDeckSource -Value @'
+# Chrome Title
+
+---
+
+## Chrome Section
+
+---
+
+### Chrome Content
+
+Body line for the content slide.
+- first bullet
+
+---
+
+### Chrome Image
+
+Image caption.
+
+![Chrome pixel](chrome-pixel.png)
+
+---
+
+### Chrome Columns
+
+Left column body.
+
+|||
+
+Right column body.
+'@
+    }
+
+    It 'Draws a visible Deck border on every slide in the landscape layout' {
+        $output = Join-Path $TestDrive 'chrome-landscape.pdf'
+        Export-Deck -Format Pdf -Path $script:chromeDeckSource -OutputPath $output -Confirm:$false
+
+        $pdf = Get-PdfStructure -Path $output
+        $pdf.NumberOfPages | Should -Be 5
+        for ($index = 0; $index -lt $pdf.NumberOfPages; $index++) {
+            $page = $pdf.Pages[$index]
+            $border = Get-DeckSlideBorder -Page $page
+            $border | Should -Not -BeNullOrEmpty -Because "slide $($index + 1) must carry the Deck border"
+            $border.Width | Should -BeGreaterThan 100
+            $border.Height | Should -BeGreaterThan 100
+            # Default Deck border color is magenta; the stroke must not be the slide background.
+            ($border.StrokeColor -join ',') | Should -Be '1,0,1'
+            # The border spans the slide region inside the printable page.
+            $border.X | Should -BeGreaterOrEqual 30
+            $border.Y | Should -BeGreaterOrEqual 30
+            ($border.X + $border.Width) | Should -BeLessThan ($page.Width - 30)
+            ($border.Y + $border.Height) | Should -BeLessThan ($page.Height - 30)
+        }
+    }
+
+    It 'Draws a visible Deck border on every slide in the notes layout' {
+        $output = Join-Path $TestDrive 'chrome-notes.pdf'
+        Export-Deck -Format Pdf -Path $script:chromeDeckSource -OutputPath $output -IncludeSpeakerNotes -Confirm:$false
+
+        $pdf = Get-PdfStructure -Path $output
+        $pdf.NumberOfPages | Should -Be 5
+        foreach ($page in $pdf.Pages) {
+            $page.Height | Should -BeGreaterThan $page.Width
+            $border = Get-DeckSlideBorder -Page $page
+            $border | Should -Not -BeNullOrEmpty
+            ($border.StrokeColor -join ',') | Should -Be '1,0,1'
+            $border.Width | Should -BeGreaterThan 100
+            $border.Height | Should -BeGreaterThan 100
+        }
+    }
+
+    It 'Uses one consistent content inset across slide types and both layouts' {
+        $landscapeOutput = Join-Path $TestDrive 'chrome-inset-landscape.pdf'
+        $notesOutput = Join-Path $TestDrive 'chrome-inset-notes.pdf'
+        Export-Deck -Format Pdf -Path $script:chromeDeckSource -OutputPath $landscapeOutput -Confirm:$false
+        Export-Deck -Format Pdf -Path $script:chromeDeckSource -OutputPath $notesOutput -IncludeSpeakerNotes -Confirm:$false
+
+        # Left-aligned slide types must share one scale-invariant inset ratio in each layout.
+        $leftAligned = @(2, 3, 4)
+        foreach ($pdf in @((Get-PdfStructure -Path $landscapeOutput), (Get-PdfStructure -Path $notesOutput))) {
+            $ratios = foreach ($index in $leftAligned) {
+                $page = $pdf.Pages[$index]
+                $border = Get-DeckSlideBorder -Page $page
+                $border | Should -Not -BeNullOrEmpty -Because "slide $($index + 1) must carry the Deck border"
+                $content = Get-DeckSlideContentBox -Page $page
+                ($content.Left - $border.X) / $border.Width
+            }
+            ($ratios | Measure-Object -Maximum).Maximum | Should -BeGreaterThan 0
+            (($ratios | Measure-Object -Maximum).Maximum - ($ratios | Measure-Object -Minimum).Minimum) | Should -BeLessThan 0.005
+        }
+
+        # Centered slide types keep their content centered within the same bordered box.
+        foreach ($pdf in @((Get-PdfStructure -Path $landscapeOutput), (Get-PdfStructure -Path $notesOutput))) {
+            foreach ($index in @(0, 1)) {
+                $page = $pdf.Pages[$index]
+                $border = Get-DeckSlideBorder -Page $page
+                $content = Get-DeckSlideContentBox -Page $page
+                $contentCenter = ($content.Left + $content.Right) / 2
+                $borderCenter = $border.X + $border.Width / 2
+                ([Math]::Abs($contentCenter - $borderCenter) / $border.Width) | Should -BeLessThan 0.01
+            }
+        }
     }
 }
