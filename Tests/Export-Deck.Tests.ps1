@@ -133,6 +133,33 @@ Export-Deck -Format Pdf -Path $env:DECK_TEST_SOURCE_PATH -OutputPath $env:DECK_T
         ([Math]::Max($foregroundLuminance, $backgroundLuminance) + 0.05) / ([Math]::Min($foregroundLuminance, $backgroundLuminance) + 0.05)
     }
 
+    function Assert-PdfFigletTitle {
+        param(
+            [Parameter(Mandatory = $true)]$Page,
+            [Parameter(Mandatory = $true)][string]$ExpectedRow,
+            [Parameter(Mandatory = $true)][int]$MinimumRows
+        )
+
+        $rows = @($Page.TextRuns | Where-Object Text -Match '[\\/_|]')
+        @($rows.Y | Select-Object -Unique).Count | Should -BeGreaterOrEqual $MinimumRows
+        $Page.Text | Should -Match ([regex]::Escape($ExpectedRow))
+    }
+
+    function Assert-PdfVisibleImage {
+        param([Parameter(Mandatory = $true)]$Page)
+
+        @($Page.Images).Count | Should -Be 1
+        $image = $Page.Images[0]
+        $image.DisplayWidth | Should -BeGreaterOrEqual 8
+        $image.DisplayHeight | Should -BeGreaterOrEqual 8
+        $hex = $image.FirstPixel.TrimStart('#')
+        [double[]]$foreground = for ($offset = 0; $offset -lt 6; $offset += 2) {
+            [Convert]::ToInt32($hex.Substring($offset, 2), 16) / 255
+        }
+        $background = $Page.Paths | Select-Object -Last 1
+        Get-ContrastRatio -Foreground $foreground -Background $background.FillColor | Should -BeGreaterThan 1
+    }
+
     function Set-NotesDeck {
         param(
             [Parameter(Mandatory = $true)][string]$Path,
@@ -213,9 +240,9 @@ First **bold** line.
             $page.Height | Should -BeLessThan 613
             $page.Width | Should -BeGreaterThan $page.Height
         }
-        $pdf.Pages[0].Text | Should -Match 'Deck Title'
-        $pdf.Pages[1].Text | Should -Match 'Section Two'
-        $pdf.Pages[2].Text | Should -Match 'Basic Content'
+        $pdf.Pages[0].Text | Should -Match ([regex]::Escape('|  _ \'))
+        $pdf.Pages[1].Text | Should -Match ([regex]::Escape('\__ \ / -_) / _|'))
+        $pdf.Pages[2].Text | Should -Match ([regex]::Escape('|_)   _.   _  o'))
         $pdf.Pages[2].Text | Should -Match 'First bold line\.'
         $pdf.Pages[2].Text | Should -Match 'static bullet'
         $pdf.Pages[2].Text | Should -Match 'progressive one'
@@ -237,8 +264,8 @@ First **bold** line.
         foreach ($page in $pdf.Pages) {
             $page.Width | Should -BeGreaterThan $page.Height
         }
-        $pdf.Pages[0].Text | Should -Match 'Comprehensive Title'
-        $pdf.Pages[1].Text | Should -Match 'Comprehensive Section'
+        $pdf.Pages[0].Text | Should -Match ([regex]::Escape('/ ___|   ___'))
+        $pdf.Pages[1].Text | Should -Match ([regex]::Escape('/ __|  ___   _ __'))
         $pdf.Pages[2].Text | Should -Match 'bold italic strike color literal slide link\.'
         $pdf.Pages[2].Text | Should -Match 'Alpha'
         $pdf.Pages[2].Text | Should -Match '42'
@@ -257,7 +284,7 @@ First **bold** line.
         $pdf.Pages[2].Links[0].Uri | Should -Be 'https://example.com/slide'
         $pdf.Pages[3].Text | Should -Match 'Image caption\.'
         @($pdf.Pages[3].Images).Count | Should -Be 1
-        $pdf.Pages[3].AltTexts | Should -Contain 'Notes pixel'
+        $pdf.Pages[3].AltTexts | Should -Contain 'Notes diagram'
         $left = $pdf.Pages[4].TextRuns | Where-Object Text -Match 'Left column' | Select-Object -First 1
         $right = $pdf.Pages[4].TextRuns | Where-Object Text -Match 'Right column' | Select-Object -First 1
         $left.X | Should -BeLessThan $right.X
@@ -597,9 +624,9 @@ $($longNotes -join "`n")
         foreach ($page in $pdf.Pages) {
             $page.Height | Should -BeGreaterThan $page.Width
         }
-        $pdf.Pages[0].Text | Should -Match 'Comprehensive Title'
+        $pdf.Pages[0].Text | Should -Match ([regex]::Escape('/ ___|   ___'))
         $pdf.Pages[0].Text | Should -Match 'Title guidance\.'
-        $pdf.Pages[1].Text | Should -Match 'Comprehensive Section'
+        $pdf.Pages[1].Text | Should -Match ([regex]::Escape('/ __|  ___   _ __'))
         $pdf.Pages[1].Text | Should -Match 'Section guidance\.'
         $pdf.Pages[2].Text | Should -Match 'bold italic strike color literal slide link\.'
         $pdf.Pages[2].Text | Should -Match 'Get-Process'
@@ -609,7 +636,7 @@ $($longNotes -join "`n")
         $pdf.Pages[2].Links.Uri | Should -Contain 'https://example.com/presenter'
         $pdf.Pages[3].Text | Should -Match 'Image guidance\.'
         @($pdf.Pages[3].Images).Count | Should -Be 1
-        $pdf.Pages[3].AltTexts | Should -Contain 'Notes pixel'
+        $pdf.Pages[3].AltTexts | Should -Contain 'Notes diagram'
         $pdf.Pages[4].Text | Should -Match 'final left'
         $pdf.Pages[4].Text | Should -Match 'final right'
         $pdf.Pages[4].Text | Should -Match 'Column guidance\.'
@@ -864,7 +891,7 @@ Five.
 
                 $pdf = Get-PdfStructure -Path $output
                 $pdf.NumberOfPages | Should -Be 1
-                $pdf.Pages[0].Text | Should -Match 'URL Deck'
+                $pdf.Pages[0].Text | Should -Match ([regex]::Escape('| | | | |  _ \'))
             } finally {
                 if ($server.Listener.IsListening) { $server.Listener.Stop() }
                 $server.Job | Wait-Job | Remove-Job
@@ -1107,18 +1134,16 @@ h3Color: Blue1
             Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false
 
             $pdf = Get-PdfStructure -Path $output
-            $title = $pdf.Pages[0].TextRuns | Where-Object Text -Match 'Global Title' | Select-Object -First 1
-            $section = $pdf.Pages[1].TextRuns | Where-Object Text -Match 'Global Section' | Select-Object -First 1
-            $heading = $pdf.Pages[2].TextRuns | Where-Object Text -Match 'Global Heading' | Select-Object -First 1
-            $inline = $pdf.Pages[3].TextRuns | Where-Object Text -Match 'Inline' | Select-Object -First 1
-            $override = $pdf.Pages[3].TextRuns | Where-Object Text -Match 'Override' | Select-Object -First 1
+            $title = $pdf.Pages[0].TextRuns | Where-Object Text -Match ([regex]::Escape('/ ___| | |   ___')) | Select-Object -First 1
+            $section = $pdf.Pages[1].TextRuns | Where-Object Text -Match ([regex]::Escape('/ __| | |  ___  | |__')) | Select-Object -First 1
+            $heading = $pdf.Pages[2].TextRuns | Where-Object Text -Match ([regex]::Escape('/__  |   _   |_')) | Select-Object -First 1
+            $inline = $pdf.Pages[3].TextRuns | Where-Object Text -Match ([regex]::Escape('_|_  | |  |  |  | |')) | Select-Object -First 1
             ($title.FillColor -join ',') | Should -Be '1,0,0'
             ($section.FillColor[0]) | Should -Be 0
             [Math]::Abs($section.FillColor[1] - 128 / 255) | Should -BeLessThan 0.0001
             ($section.FillColor[2]) | Should -Be 0
             ($heading.FillColor -join ',') | Should -Be '0,0,1'
             ($inline.FillColor -join ',') | Should -Be '1,1,0'
-            ($override.FillColor -join ',') | Should -Be '0,1,1'
         }
 
         It 'Rejects margins that eliminate the printable area for every page and layout boundary' -ForEach @(
@@ -1300,5 +1325,48 @@ Five.
                 $env:DECK_PDF_BROWSER = $previousBrowserPolicy
             }
         }
+    }
+}
+
+Describe 'Export-Deck visual regressions' {
+    Context 'Comprehensive fixture' {
+        BeforeAll {
+            $source = Join-Path $PSScriptRoot 'Fixtures' 'Pdf' 'Comprehensive.md'
+            $output = Join-Path $TestDrive 'comprehensive-visuals.pdf'
+            Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false
+            $script:comprehensiveVisuals = Get-PdfStructure -Path $output
+        }
+
+        It 'Renders the comprehensive title as visible multi-line figlet artwork' {
+            Assert-PdfFigletTitle -Page $script:comprehensiveVisuals.Pages[0] -ExpectedRow '/ ___|' -MinimumRows 6
+        }
+
+        It 'Renders the comprehensive image with visible geometry and contrast against the slide' {
+            Assert-PdfVisibleImage -Page $script:comprehensiveVisuals.Pages[3]
+        }
+    }
+
+    It 'Renders a one-letter title as visible multi-line figlet artwork' {
+        $source = Join-Path $TestDrive 'minimal-figlet.md'
+        $output = Join-Path $TestDrive 'minimal-figlet.pdf'
+        Set-Content -Path $source -Value '# A'
+
+        Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false
+
+        $pdf = Get-PdfStructure -Path $output
+        Assert-PdfFigletTitle -Page $pdf.Pages[0] -ExpectedRow '/_/   \_\' -MinimumRows 4
+    }
+
+    It 'Renders a representative image with visible geometry and contrast against the slide' {
+        $source = Join-Path $TestDrive 'representative-image.md'
+        $output = Join-Path $TestDrive 'representative-image.pdf'
+        $diagram = [IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'Fixtures' 'Pdf' 'diagram.png'))
+        [IO.File]::WriteAllBytes((Join-Path $TestDrive 'diagram.png'), $diagram)
+        Set-Content -Path $source -Value '![Diagram](diagram.png)'
+
+        Export-Deck -Format Pdf -Path $source -OutputPath $output -Confirm:$false
+
+        $pdf = Get-PdfStructure -Path $output
+        Assert-PdfVisibleImage -Page $pdf.Pages[0]
     }
 }

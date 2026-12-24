@@ -69,7 +69,7 @@ internal sealed record TextRunFact(string Text, float X, float EndX, float Y, fl
 
 internal sealed record PathFact(float X, float Y, float Width, float Height, float[]? FillColor);
 
-internal sealed record ImageFact(float Width, float Height, string FirstPixel);
+internal sealed record ImageFact(float Width, float Height, string FirstPixel, float X, float Y, float DisplayWidth, float DisplayHeight);
 
 internal sealed class PageContentListener : IEventListener
 {
@@ -87,7 +87,12 @@ internal sealed class PageContentListener : IEventListener
         if (type == EventType.RENDER_IMAGE && data is ImageRenderInfo imageInfo)
         {
             var image = imageInfo.GetImage();
-            Images.Add(new ImageFact(image.GetWidth(), image.GetHeight(), Program.GetFirstPixel(image)));
+            var matrix = imageInfo.GetImageCtm();
+            var displayWidth = Math.Sqrt(Math.Pow(matrix.Get(iText.Kernel.Geom.Matrix.I11), 2) + Math.Pow(matrix.Get(iText.Kernel.Geom.Matrix.I12), 2));
+            var displayHeight = Math.Sqrt(Math.Pow(matrix.Get(iText.Kernel.Geom.Matrix.I21), 2) + Math.Pow(matrix.Get(iText.Kernel.Geom.Matrix.I22), 2));
+            Images.Add(new ImageFact(image.GetWidth(), image.GetHeight(), Program.GetFirstPixel(image),
+                matrix.Get(iText.Kernel.Geom.Matrix.I31), matrix.Get(iText.Kernel.Geom.Matrix.I32),
+                (float)displayWidth, (float)displayHeight));
             return;
         }
         if (type == EventType.RENDER_PATH && data is PathRenderInfo pathInfo)

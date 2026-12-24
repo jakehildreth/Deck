@@ -251,6 +251,7 @@ function ConvertTo-DeckSemanticHtml {
     $normalizedMargin = "$($marginValue.ToString('0.########', $invariant))$marginUnit"
     $layoutClass = if ($IncludeSpeakerNotes.IsPresent) { 'notes-layout' } else { 'slide-layout' }
     $printClass = if ($PrintFriendly.IsPresent) { ' print-friendly' } else { '' }
+    $figletWidth = [Math]::Max(1, $TerminalWidth - 8)
     [void]$document.AppendLine(":root { --page-width: ${pageWidthCss}in; --page-height: ${pageHeightCss}in; --page-margin: ${marginCss}in; }")
     [void]$document.AppendLine("@page { size: $PageSize $pageOrientation; margin: $normalizedMargin; }")
     [void]$document.AppendLine('html, body { margin: 0; padding: 0; background: white; }')
@@ -265,12 +266,15 @@ function ConvertTo-DeckSemanticHtml {
     [void]$document.AppendLine('.slide.title, .slide.section { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }')
     [void]$document.AppendLine('.print-friendly .faded, .print-friendly .faded * { color: #666666 !important; }')
     [void]$document.AppendLine('h1 { font-size: 32pt; color: var(--h1-color); } h2 { font-size: 28pt; color: var(--h2-color); } h3 { font-size: 22pt; color: var(--h3-color); }')
+    [void]$document.AppendLine('pre.figlet { margin: 0; font-size: 12pt; line-height: 1; white-space: pre; }')
     [void]$document.AppendLine('.line { min-height: 1.35em; white-space: pre-wrap; } .bullet { padding-left: 1em; }')
     [void]$document.AppendLine('pre { white-space: pre-wrap; } code { font-family: inherit; } a { color: inherit; }')
     [void]$document.AppendLine('table { border-collapse: collapse; } th, td { border: 1px solid currentColor; padding: 0.2em 0.5em; text-align: left; }')
     [void]$document.AppendLine('.columns { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1em; }')
-    [void]$document.AppendLine('.image-layout { display: grid; grid-template-columns: 3fr 2fr; gap: 1em; align-items: center; }')
-    [void]$document.AppendLine('img { display: block; max-width: 100%; max-height: 5in; object-fit: contain; }')
+    [void]$document.AppendLine('.image-layout { display: grid; grid-template-columns: 3fr 2fr; gap: 1em; align-items: center; height: 100%; }')
+    [void]$document.AppendLine('.image-copy { min-width: 0; }')
+    [void]$document.AppendLine('.image-asset { display: flex; align-items: center; justify-content: center; min-width: 0; height: 100%; }')
+    [void]$document.AppendLine('img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }')
     [void]$document.AppendLine('.image-placeholder { box-sizing: border-box; width: 100%; padding: 1em; border: 1px dashed currentColor; text-align: center; }')
     [void]$document.AppendLine("</style></head><body class=`"$layoutClass$printClass`">")
 
@@ -317,7 +321,28 @@ function ConvertTo-DeckSemanticHtml {
             'Heading' {
                 $level = [Math]::Min(3, [Math]::Max(1, [int]$Block.Level))
                 $content = & $emitInlines $Block.Inlines
-                [void]$html.AppendLine("<h$level data-accent=`"true`">$content</h$level>")
+                $fontPath = Resolve-DeckFigletFontPath -Setting $slideSettings["h$level"] -Level $level
+                $figletRows = if ($fontPath) {
+                    @(New-DeckFigletRows -Text (ConvertTo-DeckSemanticLiteral -Inlines $Block.Inlines) -FontPath $fontPath -MaxWidth $figletWidth)
+                } else {
+                    @()
+                }
+                if ($figletRows.Count -gt 0) {
+                    $inlineColor = Get-DeckSemanticInlineColor -Inlines $Block.Inlines
+                    $colorName = if ($inlineColor) {
+                        $inlineColor
+                    } elseif ($slideSettings["h${level}Color"]) {
+                        $slideSettings["h${level}Color"]
+                    } else {
+                        $slideForeground
+                    }
+                    $headingColor = & $cssColor $colorName $slideForeground
+                    $rows = ($figletRows | ForEach-Object { [System.Net.WebUtility]::HtmlEncode($_) }) -join "`n"
+                    $label = [System.Net.WebUtility]::HtmlEncode((($Block.Inlines | ForEach-Object { $_.Text }) -join ''))
+                    [void]$html.AppendLine("<pre class=`"figlet`" data-accent=`"true`" aria-label=`"$label`" style=`"color:$headingColor`">$rows</pre>")
+                } else {
+                    [void]$html.AppendLine("<h$level data-accent=`"true`">$content</h$level>")
+                }
             }
             'Text' {
                 foreach ($line in $Block.Lines) {
