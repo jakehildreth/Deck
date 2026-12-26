@@ -44,6 +44,12 @@ function Complete-DeckPresenterHandshake {
             $Handshake.PendingWrite = $null
         }
 
+        $writeParameters = @{
+            Stream = $Handshake.Listener
+            SessionId = $Handshake.Session.SessionId
+            Revision = $Handshake.Revision
+        }
+
         switch ($Handshake.Stage) {
             'Hello' {
                 $message = Complete-DeckProtocolRead -Read $Handshake.Read
@@ -81,13 +87,8 @@ function Complete-DeckPresenterHandshake {
                     $Handshake.Stage = 'Reject'
                 } else {
                     Write-Verbose 'Presenter handshake stage: Accepted (writing connectionAccepted)'
-                    $writeParameters = @{
-                        Stream = $Handshake.Listener
-                        MessageType = 'connectionAccepted'
-                        SessionId = $Handshake.Session.SessionId
-                        Revision = $Handshake.Revision
-                        Payload = @{}
-                    }
+                    $writeParameters['MessageType'] = 'connectionAccepted'
+                    $writeParameters['Payload'] = @{}
                     $Handshake.PendingWrite = Write-DeckProtocolMessageAsync @writeParameters
                     $Handshake.Stage = 'Accepted'
                 }
@@ -95,26 +96,16 @@ function Complete-DeckPresenterHandshake {
             }
             'Accepted' {
                 Write-Verbose 'Presenter handshake stage: Presentation (writing sanitized presentation)'
-                $writeParameters = @{
-                    Stream = $Handshake.Listener
-                    MessageType = 'presentation'
-                    SessionId = $Handshake.Session.SessionId
-                    Revision = $Handshake.Revision
-                    Payload = $Handshake.Presentation
-                }
+                $writeParameters['MessageType'] = 'presentation'
+                $writeParameters['Payload'] = $Handshake.Presentation
                 $Handshake.PendingWrite = Write-DeckProtocolMessageAsync @writeParameters
                 $Handshake.Stage = 'Presentation'
                 return $null
             }
             'Presentation' {
                 Write-Verbose 'Presenter handshake stage: Snapshot (writing navigationSnapshot)'
-                $writeParameters = @{
-                    Stream = $Handshake.Listener
-                    MessageType = 'navigationSnapshot'
-                    SessionId = $Handshake.Session.SessionId
-                    Revision = $Handshake.Revision
-                    Payload = $Handshake.Snapshot
-                }
+                $writeParameters['MessageType'] = 'navigationSnapshot'
+                $writeParameters['Payload'] = $Handshake.Snapshot
                 $Handshake.PendingWrite = Write-DeckProtocolMessageAsync @writeParameters
                 $Handshake.SentRevision = $Handshake.Revision
                 $Handshake.Stage = 'Snapshot'
@@ -122,13 +113,8 @@ function Complete-DeckPresenterHandshake {
             }
             'Snapshot' {
                 if ($Handshake.SentRevision -ne $Handshake.Revision) {
-                    $writeParameters = @{
-                        Stream = $Handshake.Listener
-                        MessageType = 'navigationSnapshot'
-                        SessionId = $Handshake.Session.SessionId
-                        Revision = $Handshake.Revision
-                        Payload = $Handshake.Snapshot
-                    }
+                    $writeParameters['MessageType'] = 'navigationSnapshot'
+                    $writeParameters['Payload'] = $Handshake.Snapshot
                     $Handshake.PendingWrite = Write-DeckProtocolMessageAsync @writeParameters
                     $Handshake.SentRevision = $Handshake.Revision
                     return $null

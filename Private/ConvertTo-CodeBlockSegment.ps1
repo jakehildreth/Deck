@@ -153,118 +153,117 @@ console.log("Hello!");
     if (-not $Content) {
         @()
     } else {
+        $codeBlockPattern = '(?s)```(\w+)?\r?\n(.*?)\r?\n```'
+        $tablePattern = '(?m)^(\|.+\|)\r?\n(\|[\s:|\-]+\|)\r?\n((?:\|.+\|\r?\n?)+)'
+        $imagePattern = '!\[([^\]]*)\]\(([^)]+)\)'
+        $segments = [System.Collections.Generic.List[object]]::new()
+        $lastIndex = 0
 
-    $codeBlockPattern = '(?s)```(\w+)?\r?\n(.*?)\r?\n```'
-    $tablePattern = '(?m)^(\|.+\|)\r?\n(\|[\s:|\-]+\|)\r?\n((?:\|.+\|\r?\n?)+)'
-    $imagePattern = '!\[([^\]]*)\]\(([^)]+)\)'
-    $segments = [System.Collections.Generic.List[object]]::new()
-    $lastIndex = 0
+        # Collect all matches (code blocks and tables) and sort by position
+        $allMatches = [System.Collections.Generic.List[object]]::new()
 
-    # Collect all matches (code blocks and tables) and sort by position
-    $allMatches = [System.Collections.Generic.List[object]]::new()
+        foreach ($match in [regex]::Matches($Content, $codeBlockPattern)) {
+            $allMatches.Add(@{
+                Type     = 'Code'
+                Match    = $match
+                Index    = $match.Index
+                Length   = $match.Length
+                Language = $match.Groups[1].Value
+                Content  = $match.Groups[2].Value.Trim()
+            })
+        }
 
-    foreach ($match in [regex]::Matches($Content, $codeBlockPattern)) {
-        $allMatches.Add(@{
-            Type     = 'Code'
-            Match    = $match
-            Index    = $match.Index
-            Length   = $match.Length
-            Language = $match.Groups[1].Value
-            Content  = $match.Groups[2].Value.Trim()
-        })
-    }
+        foreach ($match in [regex]::Matches($Content, $tablePattern)) {
+            $allMatches.Add(@{
+                Type     = 'Table'
+                Match    = $match
+                Index    = $match.Index
+                Length   = $match.Length
+                RawTable = $match.Value
+            })
+        }
 
-    foreach ($match in [regex]::Matches($Content, $tablePattern)) {
-        $allMatches.Add(@{
-            Type     = 'Table'
-            Match    = $match
-            Index    = $match.Index
-            Length   = $match.Length
-            RawTable = $match.Value
-        })
-    }
-
-    if ($IncludeImages.IsPresent) {
-        $inlineCodeMatches = [regex]::Matches($Content, '`[^`\r\n]+`')
-        foreach ($match in [regex]::Matches($Content, $imagePattern)) {
-            $isInlineCode = $false
-            foreach ($inlineCodeMatch in $inlineCodeMatches) {
-                if ($match.Index -ge $inlineCodeMatch.Index -and
-                    $match.Index -lt ($inlineCodeMatch.Index + $inlineCodeMatch.Length)) {
-                    $isInlineCode = $true
-                    break
+        if ($IncludeImages.IsPresent) {
+            $inlineCodeMatches = [regex]::Matches($Content, '`[^`\r\n]+`')
+            foreach ($match in [regex]::Matches($Content, $imagePattern)) {
+                $isInlineCode = $false
+                foreach ($inlineCodeMatch in $inlineCodeMatches) {
+                    if ($match.Index -ge $inlineCodeMatch.Index -and
+                        $match.Index -lt ($inlineCodeMatch.Index + $inlineCodeMatch.Length)) {
+                        $isInlineCode = $true
+                        break
+                    }
                 }
+                if ($isInlineCode) {
+                    continue
+                }
+
+                $allMatches.Add(@{
+                    Type    = 'Image'
+                    Match   = $match
+                    Index   = $match.Index
+                    Length  = $match.Length
+                    AltText = $match.Groups[1].Value
+                    Path    = $match.Groups[2].Value
+                })
             }
-            if ($isInlineCode) {
+        }
+
+        # Code wins if another match starts at the same position.
+        $allMatches = $allMatches |
+            Sort-Object -Property Index, @{ Expression = { if ($_.Type -eq 'Code') { 0 } else { 1 } } }
+
+        foreach ($item in $allMatches) {
+            if ($item.Index -lt $lastIndex) {
                 continue
             }
 
-            $allMatches.Add(@{
-                Type    = 'Image'
-                Match   = $match
-                Index   = $match.Index
-                Length  = $match.Length
-                AltText = $match.Groups[1].Value
-                Path    = $match.Groups[2].Value
-            })
+            # Add text before this item
+            if ($item.Index -gt $lastIndex) {
+                $textBefore = $Content.Substring($lastIndex, $item.Index - $lastIndex).Trim()
+                if ($textBefore) {
+                    $segments.Add(@{ Type = 'Text'; Content = $textBefore })
+                }
+            }
+
+            if ($item.Type -eq 'Code') {
+                $segments.Add(@{
+                    Type     = 'Code'
+                    Language = $item.Language
+                    Content  = $item.Content
+                })
+            } elseif ($item.Type -eq 'Table') {
+                $segments.Add(@{
+                    Type     = 'Table'
+                    RawTable = $item.RawTable
+                })
+            } else {
+                $segments.Add(@{
+                    Type    = 'Image'
+                    AltText = $item.AltText
+                    Path    = $item.Path
+                    Index   = $item.Index
+                    Length  = $item.Length
+                })
+            }
+
+            $lastIndex = $item.Index + $item.Length
         }
-    }
 
-    # Code wins if another match starts at the same position.
-    $allMatches = $allMatches |
-        Sort-Object -Property Index, @{ Expression = { if ($_.Type -eq 'Code') { 0 } else { 1 } } }
-
-    foreach ($item in $allMatches) {
-        if ($item.Index -lt $lastIndex) {
-            continue
-        }
-
-        # Add text before this item
-        if ($item.Index -gt $lastIndex) {
-            $textBefore = $Content.Substring($lastIndex, $item.Index - $lastIndex).Trim()
-            if ($textBefore) {
-                $segments.Add(@{ Type = 'Text'; Content = $textBefore })
+        # Add remaining text after last item
+        if ($lastIndex -lt $Content.Length) {
+            $textAfter = $Content.Substring($lastIndex).Trim()
+            if ($textAfter) {
+                $segments.Add(@{ Type = 'Text'; Content = $textAfter })
             }
         }
 
-        if ($item.Type -eq 'Code') {
-            $segments.Add(@{
-                Type     = 'Code'
-                Language = $item.Language
-                Content  = $item.Content
-            })
-        } elseif ($item.Type -eq 'Table') {
-            $segments.Add(@{
-                Type     = 'Table'
-                RawTable = $item.RawTable
-            })
-        } else {
-            $segments.Add(@{
-                Type    = 'Image'
-                AltText = $item.AltText
-                Path    = $item.Path
-                Index   = $item.Index
-                Length  = $item.Length
-            })
+        # If no code blocks or tables found, treat entire content as text
+        if ($segments.Count -eq 0) {
+            $segments.Add(@{ Type = 'Text'; Content = $Content })
         }
 
-        $lastIndex = $item.Index + $item.Length
-    }
-
-    # Add remaining text after last item
-    if ($lastIndex -lt $Content.Length) {
-        $textAfter = $Content.Substring($lastIndex).Trim()
-        if ($textAfter) {
-            $segments.Add(@{ Type = 'Text'; Content = $textAfter })
-        }
-    }
-
-    # If no code blocks or tables found, treat entire content as text
-    if ($segments.Count -eq 0) {
-        $segments.Add(@{ Type = 'Text'; Content = $Content })
-    }
-
-    $segments.ToArray()
+        $segments.ToArray()
     }
 }
 

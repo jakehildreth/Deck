@@ -111,44 +111,43 @@ function Update-PresenterNavigationState {
         $next.AutoAdvanceDueAt = $null
         $next
     } else {
-
-    $effectiveAction = $Action
-    if ($Action -eq 'None' -and $null -ne $State.AutoAdvanceDueAt -and $Now -ge $State.AutoAdvanceDueAt) {
-        $effectiveAction = 'Next'
-    }
-
-    $changed = $false
-    if ($effectiveAction -eq 'Next') {
-        if ($State.VisibleBullets[$slideIndex] -lt $ProgressiveBulletCounts[$slideIndex]) {
-            $next.VisibleBullets[$slideIndex]++
-            $changed = $true
-        } elseif ($slideIndex -lt $ProgressiveBulletCounts.Count - 1) {
-            $next.SlideIndex++
-            $next.VisibleBullets[$next.SlideIndex] = 0
-            $next.NotesOffset = 0
-            $changed = $true
-        } else {
-            $next.View = 'End'
-            $next.AutoAdvanceDueAt = $null
+        $effectiveAction = $Action
+        if ($Action -eq 'None' -and $null -ne $State.AutoAdvanceDueAt -and $Now -ge $State.AutoAdvanceDueAt) {
+            $effectiveAction = 'Next'
         }
-    } elseif ($effectiveAction -eq 'Previous') {
-        if ($State.VisibleBullets[$slideIndex] -gt 0) {
-            $next.VisibleBullets[$slideIndex]--
-            $changed = $true
-        } elseif ($slideIndex -gt 0) {
-            $next.SlideIndex--
-            $next.VisibleBullets[$next.SlideIndex] = $ProgressiveBulletCounts[$next.SlideIndex]
-            $next.NotesOffset = 0
-            $changed = $true
+
+        $changed = $false
+        if ($effectiveAction -eq 'Next') {
+            if ($State.VisibleBullets[$slideIndex] -lt $ProgressiveBulletCounts[$slideIndex]) {
+                $next.VisibleBullets[$slideIndex]++
+                $changed = $true
+            } elseif ($slideIndex -lt $ProgressiveBulletCounts.Count - 1) {
+                $next.SlideIndex++
+                $next.VisibleBullets[$next.SlideIndex] = 0
+                $next.NotesOffset = 0
+                $changed = $true
+            } else {
+                $next.View = 'End'
+                $next.AutoAdvanceDueAt = $null
+            }
+        } elseif ($effectiveAction -eq 'Previous') {
+            if ($State.VisibleBullets[$slideIndex] -gt 0) {
+                $next.VisibleBullets[$slideIndex]--
+                $changed = $true
+            } elseif ($slideIndex -gt 0) {
+                $next.SlideIndex--
+                $next.VisibleBullets[$next.SlideIndex] = $ProgressiveBulletCounts[$next.SlideIndex]
+                $next.NotesOffset = 0
+                $changed = $true
+            }
         }
-    }
 
-    if ($changed) {
-        $next.Revision = $State.Revision + 1
-        $delay = $AutoAdvanceMilliseconds[$next.SlideIndex]
-        $next.AutoAdvanceDueAt = if ($delay -gt 0) { $Now.AddMilliseconds($delay) } else { $null }
-    }
+        if ($changed) {
+            $next.Revision = $State.Revision + 1
+            $delay = $AutoAdvanceMilliseconds[$next.SlideIndex]
+            $next.AutoAdvanceDueAt = if ($delay -gt 0) { $Now.AddMilliseconds($delay) } else { $null }
+        }
 
-    $next
+        $next
     }
 }

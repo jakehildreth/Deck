@@ -109,14 +109,14 @@
             $capability.BoxDrawing -and $capability.SpectreRendering) {
             $capability
         } else {
-        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.InvalidOperationException]::new(
-                'The terminal could not render the required ANSI cursor, clearing, and box-drawing probe.'),
-            'DeckTerminalRenderingProbeFailed',
-            [System.Management.Automation.ErrorCategory]::InvalidOperation,
-            $capability
-        )
-        $PSCmdlet.ThrowTerminatingError($errorRecord)
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                [System.InvalidOperationException]::new(
+                    'The terminal could not render the required ANSI cursor, clearing, and box-drawing probe.'),
+                'DeckTerminalRenderingProbeFailed',
+                [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                $capability
+            )
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
     } catch {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(

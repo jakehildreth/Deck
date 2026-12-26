@@ -409,10 +409,32 @@
                 $windowHeight = $Host.UI.RawUI.WindowSize.Height - 1
                 $contentWidth = [math]::Floor($windowWidth * 0.6)
                 $validationErrors = [System.Collections.Generic.List[string]]::new()
+                $newStrictFiglet = {
+                    param([string]$Text, [int]$HeadingLevel, [hashtable]$Settings, [switch]$Section)
+
+                    $fontParameters = @{
+                        HeadingLevel = $HeadingLevel
+                        Settings = $Settings
+                        Section = $Section
+                    }
+                    $fontPath = Resolve-DeckHeadingFont @fontParameters
+                    $figletParameters = @{ Text = $Text; Justification = 'Center' }
+                    if ($fontPath) {
+                        $figletParameters['FontPath'] = $fontPath
+                    }
+                    New-FigletText @figletParameters
+                }
 
                 for ($i = 0; $i -lt $presentation.Slides.Count; $i++) {
-                $slide = $presentation.Slides[$i]
+                    $slide = $presentation.Slides[$i]
                     $slideNum = $i + 1
+                    $slideSettings = $presentation.Settings.Clone()
+                    if ($slide.PSObject.Properties['Overrides'] -and $slide.Overrides) {
+                        foreach ($key in $slide.Overrides.Keys) {
+                            $slideSettings[$key] = $slide.Overrides[$key]
+                            Write-Verbose "  Applied override: $key = $($slide.Overrides[$key])"
+                        }
+                    }
 
                     # Detect slide type and validate
                     if ($slide.Content -match '^\s*#\s+.+$' -and $slide.Content -notmatch '\n[^#]') {
@@ -422,12 +444,7 @@
                             [System.Text.RegularExpressions.RegexOptions]::Multiline)
                         if ($titleMatch.Success) {
                             $titleText = $titleMatch.Groups[1].Value.Trim()
-                            $fontPath = Resolve-DeckHeadingFont -HeadingLevel 1 -Settings $presentation.Settings
-                            $figletParams = @{ Text = $titleText; Justification = 'Center' }
-                            if ($fontPath) {
-                                $figletParams['FontPath'] = $fontPath
-                            }
-                            $figlet = New-FigletText @figletParams
+                            $figlet = & $newStrictFiglet -Text $titleText -HeadingLevel 1 -Settings $slideSettings
 
                             $testSize = Get-SpectreRenderableSize -Renderable $figlet -ContainerWidth $windowWidth
                             if ($testSize.Height -gt $windowHeight - 4) {
@@ -443,17 +460,13 @@
                             [System.Text.RegularExpressions.RegexOptions]::Multiline)
                         if ($sectionMatch.Success) {
                             $sectionText = $sectionMatch.Groups[1].Value.Trim()
-                            $fontParameters = @{
+                            $figletParameters = @{
+                                Text = $sectionText
                                 HeadingLevel = 2
-                                Settings = $presentation.Settings
+                                Settings = $slideSettings
                                 Section = $true
                             }
-                            $fontPath = Resolve-DeckHeadingFont @fontParameters
-                            $figletParams = @{ Text = $sectionText; Justification = 'Center' }
-                            if ($fontPath) {
-                                $figletParams['FontPath'] = $fontPath
-                            }
-                            $figlet = New-FigletText @figletParams
+                            $figlet = & $newStrictFiglet @figletParameters
 
                             $testSize = Get-SpectreRenderableSize -Renderable $figlet -ContainerWidth $windowWidth
                             if ($testSize.Height -gt $windowHeight - 4) {
@@ -574,16 +587,12 @@
                         if ($slide.Content -match '^(#{1,3})\s+(.+?)(?:\r?\n|$)') {
                             $headingLevel = $Matches[1].Length
                             $headerText = $Matches[2].Trim()
-                            $fontParameters = @{
+                            $figletParameters = @{
+                                Text = $headerText
                                 HeadingLevel = $headingLevel
-                                Settings = $presentation.Settings
+                                Settings = $slideSettings
                             }
-                            $fontPath = Resolve-DeckHeadingFont @fontParameters
-                            $figletParams = @{ Text = $headerText; Justification = 'Center' }
-                            if ($fontPath) {
-                                $figletParams['FontPath'] = $fontPath
-                            }
-                            $testFiglet = New-FigletText @figletParams
+                            $testFiglet = & $newStrictFiglet @figletParameters
                             $testRenderables.Add($testFiglet)
 
                             $bodyContent = $slide.Content -replace '^#{1,3}\s+.+?(\r?\n|$)', ''

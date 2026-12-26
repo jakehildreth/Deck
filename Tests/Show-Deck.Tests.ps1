@@ -249,6 +249,57 @@ Describe 'Show-Deck' -Tag 'Integration' {
             }
         }
 
+        It 'Uses the slide h<HeadingLevel> font override during Strict validation' -ForEach @(
+            @{ HeadingLevel = 1; Content = '# Title'; Override = 'slide-title-font' }
+            @{ HeadingLevel = 2; Content = '## Section'; Override = 'slide-section-font' }
+            @{ HeadingLevel = 3; Content = "### Header`n`nBody"; Override = 'slide-content-font' }
+        ) {
+            $file = Join-Path $TestDrive "strict-h$HeadingLevel-override.md"
+            Set-Content -Path $file -Value $Content
+            $testHost = [pscustomobject]@{
+                UI = [pscustomobject]@{
+                    RawUI = [pscustomobject]@{
+                        WindowSize = [pscustomobject]@{ Width = 80; Height = 24 }
+                    }
+                }
+            }
+
+            InModuleScope Deck -Parameters @{ File = $file; Host = $testHost; Case = $_ } {
+                param($File, $Host, $Case)
+                $overrides = @{}
+                $overrides["h$($Case.HeadingLevel)"] = $Case.Override
+                $presentation = [pscustomobject]@{
+                    Settings = @{
+                        autoAdvance = 0
+                        h1 = 'global-title-font'
+                        h2 = 'global-section-font'
+                        h3 = 'global-content-font'
+                    }
+                    Slides = @([pscustomobject]@{ Content = $Case.Content; Overrides = $overrides })
+                    SourcePath = $File
+                }
+                $script:strictResolvedFont = $null
+
+                Mock Import-DeckDependency { }
+                Mock ConvertFrom-DeckMarkdown { $presentation }
+                Mock Resolve-DeckHeadingFont {
+                    $script:strictResolvedFont = $Settings["h$($Case.HeadingLevel)"]
+                    $null
+                }
+                Mock Get-SpectreRenderableSize { [pscustomobject]@{ Width = 1; Height = 1 } }
+                Mock Get-TerminalSyncSupport { $false }
+                Mock Show-DeckSlide { }
+                Mock Wait-DeckSlideAction { [pscustomobject]@{ Key = $null; Action = 'Exit' } }
+                Mock Write-Host { }
+                Mock Clear-Host { }
+                Mock Start-Sleep { }
+
+                Show-Deck -Path $File -Strict -Confirm:$false
+
+                $script:strictResolvedFont | Should -Be $Case.Override
+            }
+        }
+
         It 'Resolves Strict heading fonts through the renderer font resolver' {
             $file = Join-Path $TestDrive 'strict-heading-fonts.md'
             Set-Content -Path $file -Value "# Title`n`n---`n`n## Section`n`n---`n`n### Header`n`nBody"

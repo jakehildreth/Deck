@@ -642,6 +642,36 @@ try {
         $result.IsClosed | Should -Be $false
     }
 
+    It 'Closes without endpoint confirmation when the session owns no endpoint' {
+        $command = @"
+. '$PSScriptRoot/../Private/Close-DeckPresenterSession.ps1'
+`$listener = [pscustomobject]@{ Disposed = `$false }
+`$listener | Add-Member -MemberType ScriptMethod -Name Dispose -Value { `$this.Disposed = `$true }
+`$session = [pscustomobject]@{
+    Listener = `$listener
+    IsClosed = `$false
+    Endpoint = `$null
+    OwnsEndpoint = `$false
+    Directory = `$null
+    OwnsDirectory = `$false
+    OwnsDiscovery = `$false
+    DiscoveryPath = `$null
+}
+Close-DeckPresenterSession -Session `$session -Confirm:`$false
+[pscustomobject]@{
+    ListenerDisposed = `$listener.Disposed
+    IsClosed = `$session.IsClosed
+} | ConvertTo-Json -Compress
+"@
+        $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
+
+        $output = 'N' | & (Get-Process -Id $PID).Path -NoProfile -EncodedCommand $encodedCommand
+
+        $result = $output | Select-Object -Last 1 | ConvertFrom-Json
+        $result.ListenerDisposed | Should -Be $true
+        $result.IsClosed | Should -Be $true
+    }
+
     It 'Does not close or delete a presenter session with WhatIf' {
         $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
         $script:sessions += $session

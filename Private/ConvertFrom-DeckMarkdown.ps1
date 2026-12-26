@@ -229,7 +229,8 @@
                 }
                 if (-not $isClosedFence) {
                     $lineNumber = [regex]::Matches(
-                        $markdownContent.Substring(0, $fenceMatch.Index), '\r?\n').Count + 1
+                        $markdownContent.Substring(0, $fenceMatch.Index), '\r?\n').Count + 1 +
+                        ($contentStartLine - 1)
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                         [System.Management.Automation.RuntimeException]::new(
                             "Unclosed code fence at line $lineNumber"),

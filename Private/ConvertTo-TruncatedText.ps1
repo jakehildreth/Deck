@@ -58,21 +58,20 @@ function ConvertTo-TruncatedText {
         } elseif ($Text.Length -le $Width) {
             $Text
         } else {
+            $keep = [Math]::Max(0, $Width - 1)
+            while ($true) {
+                $hidden = $Text.Length - $keep
+                $suffix = if ($Compact.IsPresent) { "...+$hidden" } else { " ... +$hidden chars" }
+                $newKeep = [Math]::Max(0, $Width - $suffix.Length)
+                if ($newKeep -eq $keep) { break }
+                $keep = $newKeep
+            }
 
-        $keep = [Math]::Max(0, $Width - 1)
-        while ($true) {
-            $hidden = $Text.Length - $keep
-            $suffix = if ($Compact.IsPresent) { "...+$hidden" } else { " ... +$hidden chars" }
-            $newKeep = [Math]::Max(0, $Width - $suffix.Length)
-            if ($newKeep -eq $keep) { break }
-            $keep = $newKeep
-        }
-
-        if ($suffix.Length -ge $Width) {
-            $suffix
-        } else {
-            $Text.Substring(0, $keep) + $suffix
-        }
+            if ($suffix.Length -ge $Width) {
+                $suffix
+            } else {
+                $Text.Substring(0, $keep) + $suffix
+            }
         }
     }
 }

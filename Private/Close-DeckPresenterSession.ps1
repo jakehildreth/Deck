@@ -37,11 +37,13 @@ function Close-DeckPresenterSession {
     if ($Session.IsClosed) {
         return
     }
-    $target = if ($Session.Endpoint) { $Session.Endpoint } else { $Session }
+    $target = if ($Session.Endpoint) { $Session.Endpoint } else { 'Deck presenter session' }
     if (-not $PSCmdlet.ShouldProcess($target, 'Close Deck presenter session and delete its owned endpoint')) {
         return
     }
-    if (-not $Force.IsPresent -and
+    $ownsNonemptyEndpoint = $Session.OwnsEndpoint -and
+        -not [string]::IsNullOrWhiteSpace([string]$Session.Endpoint)
+    if ($ownsNonemptyEndpoint -and -not $Force.IsPresent -and
         -not $PSCmdlet.ShouldContinue('Delete the Deck-owned endpoint?', 'Confirm endpoint deletion')) {
         return
     }
