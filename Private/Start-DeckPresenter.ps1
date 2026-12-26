@@ -25,6 +25,7 @@ function Start-DeckPresenter {
         The caller owns source acquisition, strict validation, and temporary-source cleanup. Audience acknowledgement never blocks navigation or auto-advance.
     #>
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [psobject]$Presentation,

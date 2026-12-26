@@ -77,6 +77,7 @@ function Import-DeckDependency {
         - Show-SadFace: Called on installation failure
     #>
     [CmdletBinding(SupportsShouldProcess = $true)]
+    [OutputType([void])]
     param()
 
     begin {

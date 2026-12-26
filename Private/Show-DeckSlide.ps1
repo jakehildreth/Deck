@@ -33,6 +33,7 @@ function Show-DeckSlide {
         Both ordinary and audience rendering use this function; speaker notes are never read here.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)][psobject]$Slide,
         [Parameter(Mandatory)][hashtable]$Settings,

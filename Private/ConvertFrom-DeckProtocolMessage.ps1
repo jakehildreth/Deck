@@ -25,6 +25,7 @@ function ConvertFrom-DeckProtocolMessage {
         The length prefix is validated by the synchronous or asynchronous frame reader.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)][byte[]]$Bytes,
         [Parameter()][string]$SessionId,

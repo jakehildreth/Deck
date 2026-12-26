@@ -109,6 +109,7 @@ function Show-TitleSlide {
         - Border color from settings
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory = $true)]
         [PSCustomObject]$Slide,

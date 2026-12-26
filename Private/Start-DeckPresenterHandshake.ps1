@@ -32,6 +32,7 @@ function Start-DeckPresenterHandshake {
         The function never waits for peer IO. The caller polls completion while continuing presenter navigation.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Constructs pending operation state; the caller owns the state-changing handshake action.')]
     param(
         [Parameter(Mandatory = $true)]

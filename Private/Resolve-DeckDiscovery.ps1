@@ -21,6 +21,7 @@ function Resolve-DeckDiscovery {
         The pairing code must contain exactly four digits. A terminating error is reported when the code is invalid or no matching registration exists.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter()]
         [ValidateScript({ [System.IO.Path]::IsPathRooted($_) })]

@@ -36,6 +36,7 @@ function ConvertTo-DeckSanitizedPresentation {
         The input presentation is not modified.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNull()]

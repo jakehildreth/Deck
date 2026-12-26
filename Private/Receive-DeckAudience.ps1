@@ -32,6 +32,7 @@ function Receive-DeckAudience {
         A rejected or malformed peer is disconnected before any presentation frame is written.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory = $true)]
         [object]$Session,

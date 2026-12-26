@@ -23,6 +23,7 @@
         Detection does not require a terminal brand, synchronized output mode 2026, mouse support, image protocols, or true color. The content probe uses a StringWriter only after actual terminal detection succeeds; forced probe output is never treated as proof of connected-terminal support.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter()]
         [psobject]$DetectedCapability

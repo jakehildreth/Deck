@@ -114,6 +114,7 @@ function Show-SectionSlide {
         - Content: Content slides (###) for detailed information
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory = $true)]
         [PSCustomObject]$Slide,

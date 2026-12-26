@@ -23,6 +23,7 @@ function Show-DeckAudienceSnapshot {
         SourceFile metadata on each sanitized slide preserves local and web image behavior.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)][psobject]$Presentation,
         [Parameter(Mandatory)][psobject]$Snapshot

@@ -20,6 +20,7 @@ function Test-DeckAudienceCapability {
         Audience capability failures do not create a connection and cannot terminate the presenter.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param()
 
     try {

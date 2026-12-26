@@ -119,6 +119,7 @@
         - Updated on each slide transition
     #>
     [CmdletBinding()]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory = $true)]
         [int]$CurrentSlide,

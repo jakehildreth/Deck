@@ -23,6 +23,7 @@ function Get-DeckProtocolDefinition {
         This is the single source for protocol message names and presentation/control size limits.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param()
 
     $presentationLimit = 16MB

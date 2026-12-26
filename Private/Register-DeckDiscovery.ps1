@@ -25,6 +25,7 @@ function Register-DeckDiscovery {
         On Unix, the discovery file is restricted to the current user. Failed registrations remove partially created files; pairing-code collisions leave existing registrations unchanged.
     #>
     [CmdletBinding(SupportsShouldProcess = $true)]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory = $true)]
         [string]$TemporaryRoot,

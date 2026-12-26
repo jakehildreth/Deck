@@ -22,6 +22,7 @@ function Complete-DeckProtocolRead {
         End-of-stream, invalid frames, and protocol failures are terminating errors for the owning connection loop.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)][psobject]$Read
     )

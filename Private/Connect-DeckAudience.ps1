@@ -27,6 +27,7 @@ function Connect-DeckAudience {
         No presentation content is read or rendered by this function.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory = $true)]
         [ValidateNotNullOrEmpty()]

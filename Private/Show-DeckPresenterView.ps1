@@ -33,6 +33,7 @@ function Show-DeckPresenterView {
         Help, End of Deck, and resize emit no navigation revision or audience snapshot.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)][psobject]$Presentation,
         [Parameter(Mandatory)][psobject]$State,

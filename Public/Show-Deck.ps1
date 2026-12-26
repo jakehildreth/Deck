@@ -213,6 +213,9 @@
         https://github.com/ShaunLawrie/PwshSpectreConsole
     #>
     [CmdletBinding(DefaultParameterSetName = 'Ordinary', SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
+    [OutputType([void], ParameterSetName = 'Ordinary')]
+    [OutputType([void], ParameterSetName = 'Presenter')]
+    [OutputType([void], ParameterSetName = 'Audience')]
     param(
         [Parameter(Mandatory = $true, Position = 0, ParameterSetName = 'Ordinary', HelpMessage="Local path or web URL to the Markdown file for the presentation")]
         [Parameter(Mandatory = $true, Position = 0, ParameterSetName = 'Presenter')]

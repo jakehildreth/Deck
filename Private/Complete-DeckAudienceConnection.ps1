@@ -22,6 +22,7 @@ function Complete-DeckAudienceConnection {
         Connection and protocol failures terminate with DeckAudienceConnectionFailed.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
         [psobject]$PendingConnection

@@ -23,6 +23,7 @@ function Start-DeckAudience {
         The audience never reads or parses the Markdown source and never deletes presenter endpoints or sources.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]

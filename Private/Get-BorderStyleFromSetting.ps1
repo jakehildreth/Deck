@@ -67,6 +67,7 @@
         - Style: 'Rounded'
     #>
     [CmdletBinding()]
+    [OutputType([hashtable])]
     param(
         [Parameter(Mandatory = $true)]
         [hashtable]$Settings

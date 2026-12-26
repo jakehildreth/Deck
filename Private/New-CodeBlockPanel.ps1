@@ -46,6 +46,7 @@ function New-CodeBlockPanel {
         Falls back gracefully when TextMate or the requested language grammar is unavailable.
     #>
     [CmdletBinding()]
+    [OutputType('Spectre.Console.IRenderable')]
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Constructs a renderable without changing external state.')]
     param(
         [Parameter(Mandatory)]

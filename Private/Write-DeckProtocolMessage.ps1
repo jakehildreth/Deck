@@ -29,6 +29,7 @@ function Write-DeckProtocolMessage {
         Message names, the protocol version, and frame limits come from Get-DeckProtocolDefinition.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory = $true)]
         [System.IO.Stream]$Stream,

@@ -13,6 +13,7 @@ function Invoke-DeckPresenterHandshakeError {
         None.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [System.Management.Automation.ErrorRecord]$ErrorRecord

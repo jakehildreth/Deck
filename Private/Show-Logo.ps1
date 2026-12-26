@@ -35,6 +35,7 @@ $LowerHalfBlock = [char]0x2584
 $UpperHalfBlock = [char]0x2580
 
 function ConvertTo-ConsoleColor {
+    [OutputType([string])]
     param([int]$R, [int]$G, [int]$B)
     $colorMap = @(
         @{ Color = [System.ConsoleColor]::Black;       R = 0;   G = 0;   B = 0   }
@@ -71,12 +72,14 @@ function ConvertTo-ConsoleColor {
 
 
 function Get-TrueColorFg {
+    [OutputType([string])]
     param([int]$R, [int]$G, [int]$B)
     return "$ESC[38;2;${R};${G};${B}m"
 }
 
 
 function Get-TrueColorBg {
+    [OutputType([string])]
     param([int]$R, [int]$G, [int]$B)
     return "$ESC[48;2;${R};${G};${B}m"
 }

@@ -23,6 +23,7 @@ function Test-DeckPresenterCapability {
         No terminal-brand allowlist or optional terminal feature is required.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [ValidateRange(0, [int]::MaxValue)]
         [int]$Width = 0,

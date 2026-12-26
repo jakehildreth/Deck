@@ -63,6 +63,7 @@
         Code uses Test-TextMate/Format-TextMate when supported and escaped Spectre markup otherwise.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
         [PSCustomObject]$Slide,

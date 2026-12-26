@@ -102,6 +102,7 @@
         ```
     #>
     [CmdletBinding()]
+    [OutputType([Spectre.Console.Color])]
     param(
         [Parameter(Mandatory = $false)]
         [AllowNull()]

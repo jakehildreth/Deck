@@ -22,6 +22,7 @@ function New-DeckPresenterSession {
         Only genuine listener and pre-existing-directory collisions are retried. Collision paths are preserved; other startup errors use guarded rollback.
     #>
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
+    [OutputType([pscustomobject])]
     param(
         [Parameter()]
         [ValidateScript({ [System.IO.Path]::IsPathRooted($_) })]

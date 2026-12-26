@@ -23,6 +23,7 @@ function Complete-DeckPresenterHandshake {
         Protocol and IO failures terminate the pending handshake so the caller can close only that listener and listen again.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory = $true)]
         [object]$Handshake

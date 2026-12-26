@@ -26,6 +26,7 @@ function New-DeckPresenterListener {
         CurrentUserOnly enforces the operating-system same-user boundary. The primary listener uses FirstPipeInstance; an additional same-process listener shares the active endpoint without unlinking it.
     #>
     [CmdletBinding()]
+    [OutputType([System.IO.Pipes.NamedPipeServerStream])]
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Constructs an operation resource; the caller owns the state-changing session action.')]
     param(
         [Parameter(Mandatory = $true)]

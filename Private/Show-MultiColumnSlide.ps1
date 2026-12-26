@@ -136,6 +136,7 @@ Get-Process | Where-Object CPU -gt 100
         - Use 2-3 columns for best readability
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory = $true)]
         [PSCustomObject]$Slide,

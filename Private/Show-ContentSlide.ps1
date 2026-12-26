@@ -100,6 +100,7 @@ Get-Process | Select-Object Name
         - h3, headerFont, h3Font all map to the same font setting
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory = $true)]
         [PSCustomObject]$Slide,

@@ -120,6 +120,7 @@
           with DECK_STRIKETHROUGH=true|false.
     #>
     [CmdletBinding()]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory = $true, ValueFromPipeline = $true)]
         [AllowEmptyString()]

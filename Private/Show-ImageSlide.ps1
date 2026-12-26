@@ -120,6 +120,7 @@ Key benefits of our solution.
         - Terminal must support image rendering (Kitty, iTerm2, WezTerm, etc.)
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory = $true)]
         [PSCustomObject]$Slide,

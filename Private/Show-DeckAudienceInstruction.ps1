@@ -13,6 +13,7 @@ function Show-DeckAudienceInstruction {
         None.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [ValidatePattern('^[0-9]{4}$')]

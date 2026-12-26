@@ -92,6 +92,7 @@
         - No delimiters: Entire file treated as single slide with warning
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
         [ValidateScript({ Test-Path $_ -PathType Leaf })]

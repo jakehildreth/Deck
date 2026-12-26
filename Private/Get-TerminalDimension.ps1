@@ -85,6 +85,7 @@ function Get-TerminalDimension {
         - Used in -Strict validation mode
     #>
     [CmdletBinding()]
+    [OutputType([hashtable])]
     param()
 
     return @{

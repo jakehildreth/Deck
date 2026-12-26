@@ -24,6 +24,7 @@ function Update-DeckPresenterWrite {
         A newer queued snapshot supersedes an older unsent snapshot; no acknowledgement wait occurs.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Advances caller-owned in-memory write state; the caller owns the session action.')]
     param(
         [Parameter(Mandatory)][psobject]$Connection,

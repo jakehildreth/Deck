@@ -26,6 +26,7 @@ function Test-DeckPeerIdentity {
         NamedPipeServerStream with CurrentUserOnly supplies the operating-system same-user boundary.
     #>
     [CmdletBinding()]
+    [OutputType([bool])]
     param(
         [Parameter(Mandatory = $true)]
         [object]$Presenter,

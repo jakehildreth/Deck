@@ -69,6 +69,7 @@
         https://www.powershellgallery.com/packages/PwshSpectreConsole
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param()
 
     process {

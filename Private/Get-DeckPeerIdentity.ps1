@@ -22,6 +22,7 @@ function Get-DeckPeerIdentity {
         The audience sends this identity in its hello envelope before receiving presentation content.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param()
 
     if ($IsWindows) {

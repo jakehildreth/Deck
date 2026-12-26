@@ -141,6 +141,7 @@ console.log("Hello!");
         - Unclosed code blocks may cause unexpected parsing
     #>
     [CmdletBinding()]
+    [OutputType([hashtable])]
     param(
         [Parameter(Mandatory = $true)]
         [AllowEmptyString()]
@@ -267,6 +268,7 @@ console.log("Hello!");
 
 function Split-DeckColumnContent {
     [CmdletBinding()]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory)]
         [AllowEmptyString()]

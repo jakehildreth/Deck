@@ -41,6 +41,7 @@
         is a single line, the leading-marker regex applies at the start of the cell.
     #>
     [CmdletBinding()]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory = $true)]
         [AllowEmptyString()]

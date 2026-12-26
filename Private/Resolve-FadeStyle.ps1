@@ -28,6 +28,7 @@ function Resolve-FadeStyle {
         skip all fade work cheaply.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory = $true)]
         [hashtable]$Settings

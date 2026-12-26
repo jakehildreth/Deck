@@ -11,6 +11,7 @@ function Show-DeckAudienceGoodbye {
         None.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param()
 
     Write-Host "$([char]27)[H" -NoNewline

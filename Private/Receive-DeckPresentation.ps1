@@ -35,6 +35,7 @@ function Receive-DeckPresentation {
         No acknowledgement is sent when validation or rendering fails. A render failure sends renderError and leaves the connection available for later snapshots.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory = $true)]
         [object]$Connection,

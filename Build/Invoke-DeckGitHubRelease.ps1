@@ -41,6 +41,7 @@ function Invoke-DeckGitHubRelease {
     None. Writes host messages only.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param (
         [Parameter(Mandatory)]
         [string]$ArtefactRoot,
@@ -179,6 +180,7 @@ function Invoke-DeckGitHubRelease {
 function Get-DeckPrereleaseRelease {
     # Walks every page of the releases endpoint and returns only prereleases.
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param (
         [Parameter(Mandatory)]
         [string]$Uri,
@@ -203,6 +205,7 @@ function Get-DeckPrereleaseRelease {
 function Get-DeckNextPageUri {
     # Extracts the rel="next" URL from a GitHub Link header; $null when absent.
     [CmdletBinding()]
+    [OutputType([string])]
     param (
         [Parameter()]
         [AllowNull()]
@@ -223,6 +226,7 @@ function Get-DeckNextPageUri {
 function Remove-DeckRelease {
     # Deletes one release and its git tag.
     [CmdletBinding()]
+    [OutputType([void])]
     param (
         [Parameter(Mandatory)]
         [object]$Release,

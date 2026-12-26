@@ -23,6 +23,7 @@ function Close-DeckPresenterSession {
         Every cleanup operation is guarded. Cleanup failures report non-terminating errors without replacing the presentation outcome.
     #>
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory = $true)]
         [object]$Session,

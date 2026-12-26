@@ -57,6 +57,7 @@
         are untouched, so markup stays balanced.
     #>
     [CmdletBinding()]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory = $true)]
         [AllowEmptyString()]
