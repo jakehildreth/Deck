@@ -348,7 +348,17 @@ function Start-DeckPresenter {
         }
     } finally {
         if ($null -ne $secondaryListener) {
-            try { $secondaryListener.Dispose() } catch { Write-Warning "Failed to dispose the additional Deck audience listener: $_" -WarningAction Continue }
+            try {
+                $secondaryListener.Dispose()
+            } catch {
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new("Failed to dispose the additional Deck audience listener: $($_.Exception.Message)", $_.Exception),
+                    'DeckAudienceListenerDisposeFailed',
+                    [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                    $secondaryListener
+                )
+                $PSCmdlet.WriteError($errorRecord)
+            }
         }
         if ($null -ne $session) {
             Close-DeckPresenterSession -Session $session

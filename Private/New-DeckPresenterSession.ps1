@@ -134,7 +134,13 @@ function New-DeckPresenterSession {
                 try {
                     $listener.Dispose()
                 } catch {
-                    Write-Warning -Message "Failed to dispose a partial Deck presenter listener: $_" -WarningAction Continue
+                    $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                        [System.InvalidOperationException]::new("Failed to dispose a partial Deck presenter listener: $($_.Exception.Message)", $_.Exception),
+                        'DeckPresenterPartialListenerDisposeFailed',
+                        [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                        $listener
+                    )
+                    $PSCmdlet.WriteError($errorRecord)
                 }
             }
             if ($ownsDiscovery -and $discoveryPath) {
@@ -143,7 +149,13 @@ function New-DeckPresenterSession {
                         [System.IO.File]::Delete($discoveryPath)
                     }
                 } catch {
-                    Write-Warning -Message "Failed to remove partial Deck discovery ${discoveryPath}: $_" -WarningAction Continue
+                    $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                        [System.InvalidOperationException]::new("Failed to remove partial Deck discovery ${discoveryPath}: $($_.Exception.Message)", $_.Exception),
+                        'DeckDiscoveryRollbackFailed',
+                        [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                        $discoveryPath
+                    )
+                    $PSCmdlet.WriteError($errorRecord)
                 }
             }
             if ($ownsEndpoint -and $endpoint) {
@@ -152,7 +164,13 @@ function New-DeckPresenterSession {
                         [System.IO.File]::Delete($endpoint)
                     }
                 } catch {
-                    Write-Warning -Message "Failed to remove partial Deck presenter endpoint ${endpoint}: $_" -WarningAction Continue
+                    $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                        [System.InvalidOperationException]::new("Failed to remove partial Deck presenter endpoint ${endpoint}: $($_.Exception.Message)", $_.Exception),
+                        'DeckPresenterEndpointRollbackFailed',
+                        [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                        $endpoint
+                    )
+                    $PSCmdlet.WriteError($errorRecord)
                 }
             }
             if ($ownsDirectory -and $directory) {
@@ -161,7 +179,13 @@ function New-DeckPresenterSession {
                         [System.IO.Directory]::Delete($directory, $false)
                     }
                 } catch {
-                    Write-Warning -Message "Failed to remove partial Deck session directory ${directory}: $_" -WarningAction Continue
+                    $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                        [System.InvalidOperationException]::new("Failed to remove partial Deck session directory ${directory}: $($_.Exception.Message)", $_.Exception),
+                        'DeckPresenterSessionDirectoryRollbackFailed',
+                        [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                        $directory
+                    )
+                    $PSCmdlet.WriteError($errorRecord)
                 }
             }
 

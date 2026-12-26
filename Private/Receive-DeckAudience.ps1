@@ -96,7 +96,13 @@ function Receive-DeckAudience {
         try {
             $listener.Dispose()
         } catch {
-            Write-Warning -Message "Failed to dispose the rejected Deck audience listener: $_" -WarningAction Continue
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                [System.InvalidOperationException]::new("Failed to dispose the rejected Deck audience listener: $($_.Exception.Message)", $_.Exception),
+                'DeckRejectedAudienceListenerDisposeFailed',
+                [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                $listener
+            )
+            $PSCmdlet.WriteError($errorRecord)
         }
         $PSCmdlet.ThrowTerminatingError($operationError)
     }

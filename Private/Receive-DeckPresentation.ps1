@@ -74,7 +74,13 @@ function Receive-DeckPresentation {
         try {
             $Connection.Stream.Dispose()
         } catch {
-            Write-Warning -Message "Failed to dispose the Deck audience connection: $_" -WarningAction Continue
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                [System.InvalidOperationException]::new("Failed to dispose the Deck audience connection: $($_.Exception.Message)", $_.Exception),
+                'DeckAudienceConnectionDisposeFailed',
+                [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                $Connection.Stream
+            )
+            $PSCmdlet.WriteError($errorRecord)
         }
         $PSCmdlet.ThrowTerminatingError($operationError)
     }

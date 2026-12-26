@@ -377,7 +377,7 @@ Describe 'Show-Deck presenter startup integration' -Tag 'Integration' {
         }
     }
 
-    It 'Warns on temporary source cleanup failures without replacing the primary outcome' {
+    It 'Reports temporary source cleanup failures without replacing the primary outcome' {
         $server = Start-TestDeckWebServer -Content '# Web slide'
         InModuleScope Deck -Parameters @{ Server = $server } {
             param($Server)
@@ -398,22 +398,21 @@ Describe 'Show-Deck presenter startup integration' -Tag 'Integration' {
                 throw [System.InvalidOperationException]::new('Primary presenter failure')
             }
             Mock Remove-Item { throw 'Injected cleanup failure' }
-            Mock Write-Warning { }
             Mock Write-Host { }
 
             try {
                 $thrown = $null
                 try {
-                    Show-Deck -Path $Server.Url -PresenterMode
+                    Show-Deck -Path $Server.Url -PresenterMode -ErrorVariable script:cleanupErrors -ErrorAction SilentlyContinue
                 } catch {
                     $thrown = $_
                 }
 
                 $thrown.FullyQualifiedErrorId | Should -Be 'PresentationFailed,Show-Deck'
                 $thrown.Exception.Message | Should -Match 'Primary presenter failure'
-                Should -Invoke Write-Warning -ParameterFilter {
-                    $Message -match 'Failed to clean up Deck temporary source'
-                }
+                $script:cleanupErrors.FullyQualifiedErrorId | Should -Contain 'DeckTemporarySourceCleanupFailed,Show-Deck'
+                $cleanupError = $script:cleanupErrors | Where-Object FullyQualifiedErrorId -EQ 'DeckTemporarySourceCleanupFailed,Show-Deck'
+                $cleanupError.Exception.Message | Should -Match 'Failed to clean up Deck temporary source'
             } finally {
                 if ($Server.Listener.IsListening) {
                     $Server.Listener.Stop()

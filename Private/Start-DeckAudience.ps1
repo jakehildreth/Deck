@@ -325,10 +325,30 @@ function Start-DeckAudience {
     } finally {
         Write-Verbose 'Audience cleanup started'
         if ($null -ne $pendingConnection) {
-            try { $pendingConnection.Client.Dispose() } catch { Write-Warning "Failed to dispose the pending Deck audience connection: $_" -WarningAction Continue }
+            try {
+                $pendingConnection.Client.Dispose()
+            } catch {
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new("Failed to dispose the pending Deck audience connection: $($_.Exception.Message)", $_.Exception),
+                    'DeckPendingAudienceConnectionDisposeFailed',
+                    [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                    $pendingConnection.Client
+                )
+                $PSCmdlet.WriteError($errorRecord)
+            }
         }
         if ($null -ne $connection) {
-            try { $connection.Stream.Dispose() } catch { Write-Warning "Failed to dispose the Deck audience connection: $_" -WarningAction Continue }
+            try {
+                $connection.Stream.Dispose()
+            } catch {
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new("Failed to dispose the Deck audience connection: $($_.Exception.Message)", $_.Exception),
+                    'DeckAudienceConnectionDisposeFailed',
+                    [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                    $connection.Stream
+                )
+                $PSCmdlet.WriteError($errorRecord)
+            }
         }
         [System.Console]::TreatControlCAsInput = $previousTreatControlCAsInput
         Write-Host "`e[?25h" -NoNewline

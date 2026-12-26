@@ -65,18 +65,18 @@ $FoundErrors = @(
             Add-Type -Path $Import.Fullname -ErrorAction Stop
             #  }
         } catch [System.Reflection.ReflectionTypeLoadException] {
-            Write-Warning "Processing $($Import.Name) Exception: $($_.Exception.Message)"
+            Write-Error -ErrorRecord $_
             $LoaderExceptions = $($_.Exception.LoaderExceptions) | Sort-Object -Unique
             foreach ($E in $LoaderExceptions) {
-                Write-Warning "Processing $($Import.Name) LoaderExceptions: $($E.Message)"
+                Write-Error -Exception $E -ErrorId 'DeckAssemblyLoaderException' -Category InvalidOperation -TargetObject $Import.FullName
             }
             $true
             #Write-Error -Message "StackTrace: $($_.Exception.StackTrace)"
         } catch {
-            Write-Warning "Processing $($Import.Name) Exception: $($_.Exception.Message)"
+            Write-Error -ErrorRecord $_
             $LoaderExceptions = $($_.Exception.LoaderExceptions) | Sort-Object -Unique
             foreach ($E in $LoaderExceptions) {
-                Write-Warning "Processing $($Import.Name) LoaderExceptions: $($E.Message)"
+                Write-Error -Exception $E -ErrorId 'DeckAssemblyLoaderException' -Category InvalidOperation -TargetObject $Import.FullName
             }
             $true
             #Write-Error -Message "StackTrace: $($_.Exception.StackTrace)"

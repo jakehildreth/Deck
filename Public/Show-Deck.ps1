@@ -306,7 +306,13 @@
                             Write-Verbose "Cleaning up temporary file: $temporarySource"
                             Remove-Item -LiteralPath $temporarySource -Force -ErrorAction Stop
                         } catch {
-                            Write-Warning "Failed to clean up Deck temporary source ${temporarySource}: $_" -WarningAction Continue
+                            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                                [System.InvalidOperationException]::new("Failed to clean up Deck temporary source ${temporarySource}: $($_.Exception.Message)", $_.Exception),
+                                'DeckTemporarySourceCleanupFailed',
+                                [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                                $temporarySource
+                            )
+                            $PSCmdlet.WriteError($errorRecord)
                         }
                     }
                 } elseif ($tempFile -and (Test-Path $tempFile)) {

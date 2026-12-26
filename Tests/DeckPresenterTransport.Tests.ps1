@@ -240,7 +240,7 @@ Describe 'Deck presenter transport' -Tag 'Integration' {
         }
     }
 
-    It 'Warns without throwing when controlled cleanup fails' {
+    It 'Reports a non-terminating error when controlled cleanup fails' {
         $listener = [pscustomobject]@{}
         $listener | Add-Member -MemberType ScriptMethod -Name Dispose -Value { throw 'Injected disposal failure' }
         $session = [pscustomobject]@{
@@ -251,11 +251,28 @@ Describe 'Deck presenter transport' -Tag 'Integration' {
             IsClosed = $false
         }
 
-        $script:cleanupWarnings = $null
-        { Close-DeckPresenterSession -Session $session -Force -WarningVariable script:cleanupWarnings -WarningAction SilentlyContinue } |
+        $script:cleanupErrors = $null
+        { Close-DeckPresenterSession -Session $session -Force -ErrorVariable script:cleanupErrors -ErrorAction SilentlyContinue } |
             Should -Not -Throw
-        $script:cleanupWarnings | Should -Match 'Failed to dispose the Deck presenter listener'
+        $script:cleanupErrors.FullyQualifiedErrorId | Should -Contain 'DeckPresenterListenerDisposeFailed,Close-DeckPresenterSession'
+        $cleanupError = $script:cleanupErrors | Where-Object FullyQualifiedErrorId -EQ 'DeckPresenterListenerDisposeFailed,Close-DeckPresenterSession'
+        $cleanupError.Exception.Message | Should -Match 'Failed to dispose the Deck presenter listener'
         $session.IsClosed | Should -Be $true
+    }
+
+    It 'Honors ErrorAction Stop for controlled cleanup failures' {
+        $listener = [pscustomobject]@{}
+        $listener | Add-Member -MemberType ScriptMethod -Name Dispose -Value { throw 'Injected disposal failure' }
+        $session = [pscustomobject]@{
+            SessionId = 'session-1'
+            Endpoint = 'unused'
+            Directory = $null
+            Listener = $listener
+            IsClosed = $false
+        }
+
+        { Close-DeckPresenterSession -Session $session -Force -ErrorAction Stop } |
+            Should -Throw -ErrorId 'DeckPresenterListenerDisposeFailed,Close-DeckPresenterSession'
     }
 
     It 'Generates a different endpoint after a collision without reclaiming the first path' {
@@ -540,11 +557,13 @@ try {
             Set-Content -Path (Join-Path $Session.Directory 'unexpected.txt') -Value 'Do not delete'
             throw [System.IO.IOException]::new('Primary listener failure')
         }
-        $script:cleanupWarnings = $null
+        $script:cleanupErrors = $null
         try {
-            { New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot -WarningVariable script:cleanupWarnings -WarningAction SilentlyContinue } |
+            { New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot -ErrorVariable script:cleanupErrors -ErrorAction SilentlyContinue } |
                 Should -Throw '*Primary listener failure*'
-            $script:cleanupWarnings | Should -Match 'partial Deck session directory'
+            $script:cleanupErrors.FullyQualifiedErrorId | Should -Contain 'DeckPresenterSessionDirectoryRollbackFailed,New-DeckPresenterSession'
+            $cleanupError = $script:cleanupErrors | Where-Object FullyQualifiedErrorId -EQ 'DeckPresenterSessionDirectoryRollbackFailed,New-DeckPresenterSession'
+            $cleanupError.Exception.Message | Should -Match 'partial Deck session directory'
         } finally {
             if ($script:partialDirectory -and [System.IO.Directory]::Exists($script:partialDirectory)) {
                 Remove-Item -Path $script:partialDirectory -Recurse -Force
