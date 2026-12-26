@@ -122,7 +122,7 @@ function Import-DeckDependency {
         # Now import the module (it was installed but not loaded)
         try {
             if ($PSCmdlet.ShouldProcess('TextMate', 'Import module')) {
-                Import-Module TextMate -ErrorAction Stop
+                Import-Module -Name TextMate -ErrorAction Stop
                 Write-Verbose 'TextMate loaded successfully'
             }
         } catch {

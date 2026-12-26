@@ -66,7 +66,7 @@ $CopyrightYear = if ($Calver) { $CalVer.Split('.')[0] } else { (Get-Date -Format
 # Pre-build: explicitly remove the target artefact directory so PSPublishModule
 # does not nest output inside a stale folder. The built-in -DeleteTargetModuleBeforeBuild
 # flag uses backslash paths that fail silently on macOS.
-$cleanTarget = Join-Path $PSScriptRoot '..' 'Artefacts' 'Unpacked' 'Deck'
+$cleanTarget = Join-Path -Path $PSScriptRoot -ChildPath '..' 'Artefacts' 'Unpacked' 'Deck'
 if (Test-Path $cleanTarget) {
     Write-Host "Cleaning $cleanTarget..." -ForegroundColor Cyan
     Remove-Item $cleanTarget -Recurse -Force
@@ -155,10 +155,10 @@ Build-Module -ModuleName 'Deck' {
 }
 
 # ── Post-build: copy fonts into artefact and optionally publish ───────────────
-$artefactPath = Join-Path $PSScriptRoot '..' 'Artefacts' 'Unpacked' 'Deck'
+$artefactPath = Join-Path -Path $PSScriptRoot -ChildPath '..' 'Artefacts' 'Unpacked' 'Deck'
 
 Write-Host "Copying Fonts/ into build artefact..." -ForegroundColor Cyan
-Copy-Item -Path (Join-Path $PSScriptRoot '..' 'Fonts') -Destination $artefactPath -Recurse -Force
+Copy-Item -Path (Join-Path -Path $PSScriptRoot -ChildPath '..' 'Fonts') -Destination $artefactPath -Recurse -Force
 Write-Host "Fonts copied." -ForegroundColor Green
 
 if ($PublishToPSGallery) {
@@ -173,7 +173,7 @@ if ($PublishToPSGallery) {
 }
 
 if ($PublishToGitHub) {
-    . (Join-Path $PSScriptRoot 'Invoke-DeckGitHubRelease.ps1')
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Invoke-DeckGitHubRelease.ps1')
     $releaseParams = @{
         ArtefactRoot = $artefactPath
         Prerelease   = $Prerelease

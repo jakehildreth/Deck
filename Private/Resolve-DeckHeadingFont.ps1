@@ -41,7 +41,7 @@ function Resolve-DeckHeadingFont {
         return $fontName
     }
 
-    $fontPath = Join-Path ($PSScriptRoot -replace '[/\\]Private$') "Fonts/$fontName.flf"
+    $fontPath = Join-Path -Path ($PSScriptRoot -replace '[/\\]Private$') -ChildPath "Fonts/$fontName.flf"
     if (Test-Path $fontPath) {
         return $fontPath
     }

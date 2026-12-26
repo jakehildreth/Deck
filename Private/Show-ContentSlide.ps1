@@ -301,7 +301,7 @@ Get-Process | Select-Object Name
                             $imagePath = $segment.Path
                             if (-not [System.IO.Path]::IsPathRooted($imagePath)) {
                                 $markdownDir = Split-Path -Parent $Slide.SourceFile
-                                $imagePath = Join-Path $markdownDir $imagePath
+                                $imagePath = Join-Path -Path $markdownDir -ChildPath $imagePath
                             }
 
                             # Auto-size to 80% of available width (account for panel padding)

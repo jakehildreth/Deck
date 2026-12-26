@@ -239,7 +239,7 @@ Get-Process | Where-Object CPU -gt 100
                 $fontPath = if (Test-Path $fontName) {
                     $fontName
                 } else {
-                    Join-Path ($PSScriptRoot -replace '[/\\]Private$') "Fonts/$fontName.flf"
+                    Join-Path -Path ($PSScriptRoot -replace '[/\\]Private$') -ChildPath "Fonts/$fontName.flf"
                 }
                 if (Test-Path $fontPath) {
                     $figletParams['FontPath'] = $fontPath

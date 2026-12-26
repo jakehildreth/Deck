@@ -465,7 +465,7 @@
                                 $imagePathResolved = $imagePath
                                 if (-not [System.IO.Path]::IsPathRooted($imagePath)) {
                                     $markdownDir = Split-Path -Parent $Path
-                                    $imagePathResolved = Join-Path $markdownDir $imagePath
+                                    $imagePathResolved = Join-Path -Path $markdownDir -ChildPath $imagePath
                                 }
 
                                 if (-not (Test-Path $imagePathResolved)) {
@@ -485,7 +485,7 @@
                             $testRenderables = [System.Collections.Generic.List[object]]::new()
 
                             if ($hasHeader) {
-                                $miniFontPath = Join-Path $PSScriptRoot '../Fonts/mini.flf'
+                                $miniFontPath = Join-Path -Path $PSScriptRoot -ChildPath '../Fonts/mini.flf'
                                 if (Test-Path $miniFontPath) {
                                     $font = [Spectre.Console.FigletFont]::Load($miniFontPath)
                                     $testFiglet = [Spectre.Console.FigletText]::new($font, $headerText)

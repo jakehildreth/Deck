@@ -235,7 +235,7 @@ Key benefits of our solution.
                 $fontPath = if (Test-Path $fontName) {
                     $fontName
                 } else {
-                    Join-Path ($PSScriptRoot -replace '[/\\]Private$') "Fonts/$fontName.flf"
+                    Join-Path -Path ($PSScriptRoot -replace '[/\\]Private$') -ChildPath "Fonts/$fontName.flf"
                 }
                 if (Test-Path $fontPath) {
                     $figletParams['FontPath'] = $fontPath
@@ -378,7 +378,7 @@ Key benefits of our solution.
                 $imagePathResolved = $imagePath
                 if (-not $isWebUrl -and -not [System.IO.Path]::IsPathRooted($imagePath)) {
                     $markdownDir = Split-Path -Parent $Slide.SourceFile
-                    $imagePathResolved = Join-Path $markdownDir $imagePath
+                    $imagePathResolved = Join-Path -Path $markdownDir -ChildPath $imagePath
                 }
 
                 # Calculate max width for image (allow for panel padding and border)

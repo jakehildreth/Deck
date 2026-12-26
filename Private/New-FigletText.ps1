@@ -44,7 +44,7 @@ function New-FigletText {
 
     .EXAMPLE
         $color = [Spectre.Console.Color]::Cyan1
-        $fontPath = Join-Path $PSScriptRoot '../Fonts/mini.flf'
+        $fontPath = Join-Path -Path $PSScriptRoot -ChildPath '../Fonts/mini.flf'
         $figlet = New-FigletText -Text "Hello" -FontPath $fontPath -Color $color
 
         Creates figlet text with 'mini' font and cyan color.
@@ -56,7 +56,7 @@ function New-FigletText {
 
     .EXAMPLE
         $settings = @{ h1 = 'small' }
-        $fontPath = Join-Path $PSScriptRoot "../Fonts/$($settings.h1).flf"
+        $fontPath = Join-Path -Path $PSScriptRoot -ChildPath "../Fonts/$($settings.h1).flf"
         $figlet = New-FigletText -Text "Title" -FontPath $fontPath -Justification Center
 
         Loads font dynamically based on settings, commonly used in slide renderers.

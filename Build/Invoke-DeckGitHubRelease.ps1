@@ -118,7 +118,7 @@ function Invoke-DeckGitHubRelease {
     $releaseTag = if ($Prerelease) { "$moduleVersion-$Prerelease" } else { $moduleVersion }
     $releaseName = "Deck $releaseTag"
     $zipName = "Deck-$releaseTag.zip"
-    $zipPath = Join-Path (Split-Path $moduleRoot -Parent) $zipName
+    $zipPath = Join-Path -Path (Split-Path $moduleRoot -Parent) -ChildPath $zipName
     $releasesUri = "https://api.github.com/repos/$GitHubOwner/$GitHubRepository/releases"
 
     if (-not $PSCmdlet.ShouldProcess($releasesUri, 'Create GitHub release')) {
@@ -129,8 +129,8 @@ function Invoke-DeckGitHubRelease {
         Remove-Item -Path $zipPath -Force
     }
 
-    $stagingRoot = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString())
-    $stagingPath = Join-Path $stagingRoot 'Deck'
+    $stagingRoot = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath ([System.Guid]::NewGuid().ToString())
+    $stagingPath = Join-Path -Path $stagingRoot -ChildPath 'Deck'
     New-Item -ItemType Directory -Path $stagingPath -Force | Out-Null
     Get-ChildItem -Path $moduleRoot | Copy-Item -Destination $stagingPath -Recurse -Force
 
