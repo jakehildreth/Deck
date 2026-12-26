@@ -504,6 +504,28 @@ Get-Process
                 Should -Throw @throwParameters
         }
 
+        It 'Counts a blank line consumed after YAML frontmatter in the unclosed fence source line' {
+            $testFile = Join-Path $script:testDir 'unclosed-code-fence-after-frontmatter-blank-line.md'
+            $content = @'
+---
+background: black
+---
+
+# Deck
+
+```powershell
+Get-Process
+'@
+            Set-Content -Path $testFile -Value $content
+
+            $throwParameters = @{
+                ExpectedMessage = 'Unclosed code fence at line 7'
+                ErrorId = 'UnclosedCodeFence,ConvertFrom-DeckMarkdown'
+            }
+            { ConvertFrom-DeckMarkdown -Path $testFile } |
+                Should -Throw @throwParameters
+        }
+
         It 'Requires a closing fence with the same number of backticks' {
             $testFile = Join-Path $script:testDir 'matched-length-code-fence.md'
             $content = @'

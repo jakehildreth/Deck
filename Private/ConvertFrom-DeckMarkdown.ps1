@@ -142,9 +142,9 @@
                 $yamlContent = $Matches[1]
                 $markdownContent = $Matches[2]
 
-                # Calculate how many lines the frontmatter takes
-                $frontmatterLines = ($yamlContent -split '\r?\n').Count + 2  # +2 for the --- delimiters
-                $contentStartLine = $frontmatterLines + 1
+                $removedPrefixLength = $Matches[0].Length - $markdownContent.Length
+                $contentStartLine = [regex]::Matches(
+                    $content.Substring(0, $removedPrefixLength), '\r?\n').Count + 1
 
                 Write-Verbose "Found YAML frontmatter, parsing settings"
 
