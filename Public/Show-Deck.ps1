@@ -253,13 +253,11 @@
 
     begin {
         Write-Verbose "Starting presentation from: $Path at slide $StartSlide with strict mode: $Strict"
-
-        if ($PSCmdlet.ShouldProcess('Deck runtime dependencies', 'Import Deck dependencies')) {
-            Import-DeckDependency
-        }
     }
 
     process {
+        Import-DeckDependency
+
         try {
             if ($AudienceMode) {
                 $hasSessionId = $PSBoundParameters.ContainsKey('SessionId')

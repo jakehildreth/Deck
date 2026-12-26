@@ -141,7 +141,7 @@ Describe 'Show-Deck presenter startup integration' -Tag 'Integration' {
             Show-Deck -Path $file -PresenterMode -WhatIf
 
             Should -Invoke Test-DeckPresenterCapability -Times 1 -Exactly
-            Should -Invoke Import-DeckDependency -Times 0 -Exactly
+            Should -Invoke Import-DeckDependency -Times 1 -Exactly
             Should -Invoke Start-DeckPresenter -Times 0 -Exactly
         }
     }
@@ -162,7 +162,7 @@ Describe 'Show-Deck presenter startup integration' -Tag 'Integration' {
 
             { Show-Deck -Path $file -WhatIf } | Should -Not -Throw
 
-            Should -Invoke Import-DeckDependency -Times 0 -Exactly
+            Should -Invoke Import-DeckDependency -Times 1 -Exactly
             Should -Invoke Show-DeckSlide -Times 0 -Exactly
         }
     }
@@ -178,7 +178,7 @@ Describe 'Show-Deck presenter startup integration' -Tag 'Integration' {
 
             $tempFilesAfter = @(Get-ChildItem -Path ([System.IO.Path]::GetTempPath()) -File | Select-Object -ExpandProperty FullName)
             @($tempFilesAfter | Where-Object { $_ -notin $tempFilesBefore }) | Should -BeNullOrEmpty
-            Should -Invoke Import-DeckDependency -Times 0 -Exactly
+            Should -Invoke Import-DeckDependency -Times 1 -Exactly
             Should -Invoke ConvertFrom-DeckMarkdown -Times 0 -Exactly
             Should -Invoke Show-DeckSlide -Times 0 -Exactly
         }
@@ -196,7 +196,7 @@ Describe 'Show-Deck presenter startup integration' -Tag 'Integration' {
 
             $tempFilesAfter = @(Get-ChildItem -Path ([System.IO.Path]::GetTempPath()) -File | Select-Object -ExpandProperty FullName)
             @($tempFilesAfter | Where-Object { $_ -notin $tempFilesBefore }) | Should -BeNullOrEmpty
-            Should -Invoke Import-DeckDependency -Times 0 -Exactly
+            Should -Invoke Import-DeckDependency -Times 1 -Exactly
             Should -Invoke ConvertFrom-DeckMarkdown -Times 0 -Exactly
             Should -Invoke Test-DeckPresenterCapability -Times 0 -Exactly
             Should -Invoke Start-DeckPresenter -Times 0 -Exactly
@@ -210,7 +210,7 @@ Describe 'Show-Deck presenter startup integration' -Tag 'Integration' {
 
             { Show-Deck -AudienceMode -SessionId 'opaque-session' -Endpoint 'opaque-endpoint' -WhatIf } | Should -Not -Throw
 
-            Should -Invoke Import-DeckDependency -Times 0 -Exactly
+            Should -Invoke Import-DeckDependency -Times 1 -Exactly
             Should -Invoke Start-DeckAudience -Times 0 -Exactly
         }
     }
