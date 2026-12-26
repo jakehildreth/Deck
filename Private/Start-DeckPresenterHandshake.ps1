@@ -56,8 +56,7 @@ function Start-DeckPresenterHandshake {
     [OutputType([pscustomobject])]
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
         'PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Constructs pending operation state; ' +
-            'the caller owns the state-changing handshake action.')]
+        Justification = 'Only constructs pending state; the caller owns the handshake action.')]
     param(
         [Parameter(Mandatory = $true)]
         [object]$Session,

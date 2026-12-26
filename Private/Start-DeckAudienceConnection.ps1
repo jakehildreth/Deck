@@ -29,8 +29,7 @@ function Start-DeckAudienceConnection {
     [OutputType([pscustomobject])]
     [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
         'PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Constructs pending operation state; ' +
-            'the caller owns the state-changing connection action.')]
+        Justification = 'Only constructs pending state; the caller owns the connection action.')]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]

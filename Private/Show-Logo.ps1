@@ -3,6 +3,11 @@
 # Source: Deck (2).px (66x21)
 # Generated: 2026-05-25 11:05:16
 
+[System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+    'PSAvoidUsingWriteHost', '',
+    Justification = 'Renders the interactive logo directly to the terminal.')]
+param()
+
 # Enable Virtual Terminal Processing for ANSI colors (Windows PowerShell 5.1 compatibility)
 if ($PSVersionTable.PSVersion.Major -le 5 -and $env:OS -eq 'Windows_NT' -and
     $Host.Name -ne 'Windows PowerShell ISE Host') {
@@ -27,7 +32,7 @@ public class VTConsole {
 "@ -ErrorAction SilentlyContinue
         [VTConsole]::EnableVT()
     } catch {
-        # VT processing may already be enabled or not available
+        Write-Warning "Virtual terminal processing could not be enabled: $_"
     }
 }
 

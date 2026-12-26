@@ -570,6 +570,9 @@ function Update-PresenterNotesOffset {
         Bullet-only navigation, help, and End of Deck preserve the offset. Viable resizes clamp it.
     #>
     [CmdletBinding()]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Returns a reduced notes offset without changing external state.')]
     [OutputType([int])]
     param(
         [Parameter()]

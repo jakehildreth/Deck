@@ -6,6 +6,9 @@ function Read-DeckPairingCode {
         System.String. The entered code without validation.
     #>
     [CmdletBinding()]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSAvoidUsingWriteHost', '',
+        Justification = 'Writes an interactive pairing-code prompt directly to the terminal.')]
     [OutputType([string])]
     param()
 

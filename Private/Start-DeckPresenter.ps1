@@ -27,6 +27,9 @@ function Start-DeckPresenter {
         acknowledgement never blocks navigation or auto-advance.
     #>
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSAvoidUsingWriteHost', '',
+        Justification = 'Writes terminal control sequences for the interactive presenter UI.')]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]

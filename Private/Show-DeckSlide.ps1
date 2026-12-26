@@ -52,7 +52,6 @@ function Show-DeckSlide {
         Slide = $Slide
         Settings = $Settings
         IsFirstSlide = $IsFirstSlide
-        VisibleBullets = $VisibleBullets
         CurrentSlide = $CurrentSlide
         TotalSlides = $TotalSlides
     }
@@ -65,7 +64,7 @@ function Show-DeckSlide {
         Show-SectionSlide @slideParameters
     } elseif (@(Split-DeckColumnContent -Content $Slide.Content).Count -gt 1) {
         Write-Verbose "Rendering multi-column slide $CurrentSlide/$TotalSlides"
-        Show-MultiColumnSlide @slideParameters
+        Show-MultiColumnSlide @slideParameters -VisibleBullets $VisibleBullets
     } elseif ($Slide.Content -match '!\[[^\]]*\]\([^)]+\)' -and
         ($Slide.Content -replace '!\[[^\]]*\]\([^)]+\)', '').Trim().Length -gt 0) {
         $imageSegment = ConvertTo-CodeBlockSegment -Content $Slide.Content -IncludeImages |
@@ -73,13 +72,13 @@ function Show-DeckSlide {
             Select-Object -First 1
         if ($imageSegment) {
             Write-Verbose "Rendering image slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-            Show-ImageSlide @slideParameters
+            Show-ImageSlide @slideParameters -VisibleBullets $VisibleBullets
         } else {
             Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-            Show-ContentSlide @slideParameters
+            Show-ContentSlide @slideParameters -VisibleBullets $VisibleBullets
         }
     } else {
         Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-        Show-ContentSlide @slideParameters
+        Show-ContentSlide @slideParameters -VisibleBullets $VisibleBullets
     }
 }

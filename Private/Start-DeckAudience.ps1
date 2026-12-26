@@ -24,7 +24,10 @@ function Start-DeckAudience {
     .NOTES
         The audience never reads or parses the Markdown source and never deletes presenter endpoints or sources.
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSAvoidUsingWriteHost', '',
+        Justification = 'Writes terminal control sequences for the interactive audience UI.')]
     [OutputType([void])]
     param(
         [Parameter(Mandatory)]
@@ -37,6 +40,9 @@ function Start-DeckAudience {
     )
 
     Test-DeckAudienceCapability
+    if (-not $PSCmdlet.ShouldProcess($Endpoint, 'Connect Deck audience and render presentations')) {
+        return
+    }
 
     $pendingConnection = $null
     $connection = $null

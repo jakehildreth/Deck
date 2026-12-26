@@ -34,6 +34,18 @@ Describe 'Audience CLI integration' -Tag 'Integration' {
         Should -Invoke Start-DeckAudienceConnection -Times 0 -Exactly
     }
 
+    It 'Previews audience startup without connecting or processing input' {
+        Mock Start-DeckAudienceConnection { }
+        Mock Get-DeckAudienceAction { }
+        Mock Write-Host { }
+
+        Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint' -WhatIf
+
+        Should -Invoke Start-DeckAudienceConnection -Times 0 -Exactly
+        Should -Invoke Get-DeckAudienceAction -Times 0 -Exactly
+        Should -Invoke Write-Host -Times 0 -Exactly
+    }
+
     It 'Ignores navigation, help, and notes input but accepts local exit' {
         Mock Get-DeckPresenterAction { 'Next' }
         Get-DeckAudienceAction | Should -Be 'None'
