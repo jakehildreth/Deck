@@ -179,7 +179,7 @@ function Start-DeckAudience {
             $initialReportError = $_
         }
         if ($null -ne $initialRenderError) {
-            Write-Host "Audience render error: $($initialRenderError.Exception.Message)"
+            Write-Warning "Audience render error: $($initialRenderError.Exception.Message)"
             if ($initialRenderError.Exception -is [System.IO.IOException]) {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                     $initialRenderError.Exception,
@@ -242,7 +242,7 @@ function Start-DeckAudience {
                             $resizeReportError = $_
                         }
                         if ($null -ne $resizeRenderError) {
-                            Write-Host "Audience render error: $($resizeRenderError.Exception.Message)"
+                            Write-Warning "Audience render error: $($resizeRenderError.Exception.Message)"
                             if ($resizeRenderError.Exception -is [System.IO.IOException]) {
                                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                                     $resizeRenderError.Exception,
@@ -291,7 +291,7 @@ function Start-DeckAudience {
                 } catch {
                     $reportError = $_
                 }
-                Write-Host "Audience render error: $($renderError.Exception.Message)"
+                Write-Warning "Audience render error: $($renderError.Exception.Message)"
                 if ($renderError.Exception -is [System.IO.IOException]) {
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                         $renderError.Exception,

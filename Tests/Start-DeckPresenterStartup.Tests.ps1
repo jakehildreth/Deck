@@ -248,12 +248,13 @@ Describe 'Presenter startup' -Tag 'Integration' {
         Mock Show-DeckPresenterView { $null }
         Mock Update-PresenterNavigationState { if ($Action -eq 'Exit') { $State.Exiting = $true }; $State }
         Mock Write-Host { }
+        Mock Write-Warning { }
 
         { Start-DeckPresenter -Presentation $presentation -StartSlide 1 } | Should -Not -Throw
 
         $script:receiveCalls | Should -Be 2
         $script:listenerCount | Should -Be 1
-        Should -Invoke Write-Host -ParameterFilter { $Object -eq 'Run Show-Deck -AudienceMode and enter code 0042 to connect.' }
+        Should -Invoke Write-Warning -ParameterFilter { $Message -eq 'Run Show-Deck -AudienceMode and enter code 0042 to connect.' }
         Should -Invoke Close-DeckPresenterSession -Exactly 1
     }
 
@@ -309,13 +310,14 @@ Describe 'Presenter startup' -Tag 'Integration' {
             $State
         }
         Mock Write-Host { }
+        Mock Write-Warning { }
 
         { Start-DeckPresenter -Presentation $presentation -StartSlide 1 } | Should -Not -Throw
 
         $state.Revision | Should -Be 2
         $script:handshakeCalls | Should -Be 2
         $script:receiveCalls | Should -Be 0
-        Should -Invoke Write-Host -ParameterFilter { $Object -eq 'Run Show-Deck -AudienceMode and enter code 0042 to reconnect.' }
+        Should -Invoke Write-Warning -ParameterFilter { $Message -eq 'Run Show-Deck -AudienceMode and enter code 0042 to reconnect.' }
     }
 
     It 'Preserves unexpected initial handshake failures' {

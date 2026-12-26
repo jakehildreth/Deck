@@ -103,8 +103,8 @@ function Start-DeckPresenter {
                 if (-not $isExpectedHandshakeError) {
                     $PSCmdlet.ThrowTerminatingError($handshakeError)
                 }
-                Write-Host 'Audience handshake rejected. The presenter remains available.'
-                Write-Host "Run Show-Deck -AudienceMode and enter code $($session.PairingCode) to connect."
+                Write-Warning 'Audience handshake rejected. The presenter remains available.'
+                Write-Warning "Run Show-Deck -AudienceMode and enter code $($session.PairingCode) to connect."
                 try { $session.Listener.Dispose() } catch { Write-Verbose "Rejected audience listener disposal failed: $_" }
                 $session.Listener = New-DeckPresenterListener -Session $session
             }
@@ -212,8 +212,8 @@ function Start-DeckPresenter {
                 $connection.PendingWrite = $null
                 $connection.QueuedWrite = $null
                 $needsRender = $true
-                Write-Host $disconnectReason
-                Write-Host "Run Show-Deck -AudienceMode and enter code $($session.PairingCode) to reconnect."
+                Write-Warning $disconnectReason
+                Write-Warning "Run Show-Deck -AudienceMode and enter code $($session.PairingCode) to reconnect."
             }
 
             if (-not $active) {

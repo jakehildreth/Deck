@@ -252,10 +252,12 @@ Describe 'Audience CLI integration' -Tag 'Integration' {
             [System.Threading.Tasks.Task]::CompletedTask
         }
         Mock Write-Host { }
+        Mock Write-Warning { }
 
         { Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint' } |
             Should -Throw '*Fatal render failure*'
         $script:renderErrorSent | Should -Be $true
+        Should -Invoke Write-Warning -ParameterFilter { $Message -eq 'Audience render error: Fatal render failure' }
     }
 
     It 'Reports a nonfatal render error and recovers on a later snapshot' {
@@ -288,6 +290,7 @@ Describe 'Audience CLI integration' -Tag 'Integration' {
             [System.Threading.Tasks.Task]::CompletedTask
         }
         Mock Write-Host { }
+        Mock Write-Warning { }
 
         Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint'
 
@@ -295,6 +298,7 @@ Describe 'Audience CLI integration' -Tag 'Integration' {
         $script:frames[0].Revision | Should -Be 0
         $script:frames[1].Revision | Should -Be 4
         $script:renderCalls | Should -Be 2
+        Should -Invoke Write-Warning -ParameterFilter { $Message -eq 'Audience render error: Recoverable render failure' }
     }
 
     It 'Acknowledges a later absolute snapshot only after its render completes' {
@@ -447,11 +451,13 @@ Describe 'Audience CLI integration' -Tag 'Integration' {
             [System.Threading.Tasks.Task]::CompletedTask
         }
         Mock Write-Host { }
+        Mock Write-Warning { }
 
         Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint'
 
         $script:renderCalls | Should -Be 2
         $script:frames.Type | Should -Be @('renderComplete', 'renderError')
         $script:frames.Revision | Should -Be @(4, 4)
+        Should -Invoke Write-Warning -ParameterFilter { $Message -eq 'Audience render error: Resize render failed' }
     }
 }
