@@ -7,7 +7,7 @@ function Show-TitleSlide {
         Displays a full-screen title slide containing a # heading rendered as large
         figlet text. Title slides are the opening slides of a presentation, designed
         to make a strong visual impact with large, centered text.
-        
+
         The rendering process:
         1. Extracts # heading text from slide content
         2. Detects inline color tags for color override
@@ -15,10 +15,10 @@ function Show-TitleSlide {
         4. Creates centered figlet text with specified color
         5. Calculates padding to vertically center content
         6. Renders in bordered panel filling terminal height
-        
+
         Title slides use the h1 font setting (also accepts aliases: titleFont, h1Font).
         Font files must be in .flf (FIGlet) format and located in the Fonts directory.
-        
+
         Title slides should contain ONLY a # heading with no other content. Additional
         content will not be displayed.
 
@@ -83,22 +83,22 @@ function Show-TitleSlide {
         - Fonts loaded from ../Fonts/ directory relative to script
         - 'default' uses Spectre.Console's built-in font
         - Custom fonts must be valid FIGlet (.flf) format
-        
+
         Font Aliases:
         - h1, titleFont, h1Font all map to the same setting
         - Normalized by ConvertFrom-DeckMarkdown during parsing
-        
+
         Color Priority:
         - Inline tags: <color>text</color> or <span style="color:name">text</span>
         - h1Color setting in frontmatter
         - foreground setting as fallback
-        
+
         Content Rules:
         - MUST contain exactly one # heading
         - NO additional content after heading
         - Use ## for section slides instead
         - Use ### for content slides with headers
-        
+
         Visual Design:
         - Content vertically centered in panel
         - Figlet text horizontally centered
@@ -145,18 +145,18 @@ function Show-TitleSlide {
                 $headingColor = $Matches[1]
                 Write-Verbose "  Extracted color from span: $headingColor"
             }
-            
+
             # Strip HTML tags from title text
             $titleText = $titleText -replace "<span\s+style=['""]color:\w+['""]>(.*?)</span>", '$1'
             $titleText = $titleText -replace '<(\w+)>(.*?)</\1>', '$2'
 
             # Get colors and styles from settings
-            $colorName = if ($headingColor) { 
-                $headingColor 
-            } elseif ($Settings.h1Color) { 
-                $Settings.h1Color 
-            } else { 
-                $Settings.foreground 
+            $colorName = if ($headingColor) {
+                $headingColor
+            } elseif ($Settings.h1Color) {
+                $Settings.h1Color
+            } else {
+                $Settings.foreground
             }
             $figletColor = Get-SpectreColorFromSettings -ColorName $colorName -SettingName 'Figlet'
             $borderInfo = Get-BorderStyleFromSettings -Settings $Settings
@@ -182,41 +182,41 @@ function Show-TitleSlide {
             $dimensions = Get-TerminalDimensions
             $windowHeight = $dimensions.Height
             $windowWidth = $dimensions.Width
-            
+
             # Set panel to expand and measure what we need to fill
             $panel = [Spectre.Console.Panel]::new($figlet)
             $panel.Expand = $true
-            
+
             # Add border style first
             if ($borderInfo.Style) {
                 $panel.Border = [Spectre.Console.BoxBorder]::$($borderInfo.Style)
             }
-            
+
             # Measure figlet with horizontal padding already applied
             # Horizontal padding is 4 on each side = 8 total
             $contentWidth = $windowWidth - 8
             $figletSize = Get-SpectreRenderableSize -Renderable $figlet -ContainerWidth $contentWidth
             $actualFigletHeight = $figletSize.Height
-            
+
             # Calculate vertical padding needed
             # Total height = border (2) + top padding + content + bottom padding
             $borderHeight = 2
             $remainingSpace = $windowHeight - $actualFigletHeight - $borderHeight
             $topPadding = [math]::Max(0, [math]::Ceiling($remainingSpace / 2.0))
             $bottomPadding = [math]::Max(0, $remainingSpace - $topPadding)
-            
+
             $panel.Padding = [Spectre.Console.Padding]::new(4, $topPadding, 4, $bottomPadding)
-            
+
             # Border style already added above
             if ($borderInfo.Style) {
                 $panel.Border = [Spectre.Console.BoxBorder]::$($borderInfo.Style)
             }
-            
+
             # Add border color
             if ($borderInfo.Color) {
                 $panel.BorderStyle = [Spectre.Console.Style]::new($borderInfo.Color)
             }
-            
+
             # Add help text header for first slide, otherwise pagination
             if ($IsFirstSlide) {
                 $panel.Header = [Spectre.Console.PanelHeader]::new("[grey39]press ? for help[/]")
@@ -233,7 +233,7 @@ function Show-TitleSlide {
                 $panel.Header = [Spectre.Console.PanelHeader]::new($paginationText)
                 $panel.Header.Justification = [Spectre.Console.Justify]::Right
             }
-            
+
             # Render panel
             Out-SpectreHost $panel
         } catch {

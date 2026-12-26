@@ -7,16 +7,16 @@
         Shows a friendly sad face ASCII art along with clear, helpful instructions
         for manually installing PwshSpectreConsole. Called when automatic dependency
         loading fails in Import-DeckDependency.
-        
+
         Uses Write-Host with colors for visual appeal since PwshSpectreConsole
         (the normal rendering engine) is unavailable at this point.
-        
+
         Provides installation commands for both PSResourceGet (modern) and
         PowerShellGet v2 (legacy) to support different PowerShell versions.
 
     .EXAMPLE
         Show-SadFace
-        
+
         Displays the sad face ASCII art and installation help to console.
 
     .OUTPUTS
@@ -30,36 +30,36 @@
         - Primary installation command (green, for PSResourceGet)
         - Alternative installation command (green, for PowerShellGet v2)
         - Encouragement to try again (white)
-        
+
         Color Scheme:
         - Red: ASCII art (sad face)
         - Yellow: Error header
         - White: Explanatory text
         - Cyan: Section headers
         - Green: Command examples
-        
+
         Installation Commands:
         Primary (PSResourceGet):
         Install-PSResource -Name PwshSpectreConsole -Repository PSGallery
-        
+
         Alternative (PowerShellGet v2):
         Install-Module -Name PwshSpectreConsole -Repository PSGallery
-        
+
         Why Write-Host:
         - Cannot use PwshSpectreConsole (the module we're trying to install!)
         - Cannot use standard output streams (would interfere with error handling)
         - Write-Host ensures message displays regardless of redirections
         - Color support for better user experience
-        
+
         Called By:
         - Import-DeckDependency on installation failure
-        
+
         User Experience:
         - Friendly, non-threatening error message
         - Clear actionable steps
         - Multiple installation options for compatibility
         - Positive tone ("try running Deck again!")
-        
+
         Terminal Compatibility:
         - Works in any PowerShell host (Windows PowerShell, PowerShell Core)
         - Color support detected automatically by Write-Host

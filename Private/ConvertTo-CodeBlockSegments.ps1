@@ -7,19 +7,19 @@ function ConvertTo-CodeBlockSegments {
         Splits content into an ordered array of segments, each identified as either
         'Text' or 'Code'. This enables separate rendering logic for prose content
         versus code examples.
-        
+
         The parser identifies fenced code blocks using the ``` delimiter and extracts:
         - Language identifier (optional, for syntax highlighting)
         - Code content (preserving whitespace and formatting)
         - Surrounding text segments
-        
+
         This segmentation allows slide renderers to:
         - Apply syntax highlighting to code blocks
         - Escape special characters in code
         - Preserve code formatting (indentation, newlines)
         - Apply markdown conversion only to text segments
         - Filter bullets without affecting code examples
-        
+
         If no code blocks are found, the entire content is returned as a single
         text segment.
 
@@ -85,12 +85,12 @@ console.log("Hello!");
 
     .OUTPUTS
         System.Object[]
-        
+
         Returns an array of hashtables, each containing:
         - Type: 'Text' or 'Code'
         - Content: The text or code content
         - Language: (Code segments only) Optional language identifier
-        
+
         Segments are ordered by appearance in source content.
 
     .NOTES
@@ -99,38 +99,38 @@ console.log("Hello!");
         - Content: Everything between delimiters (whitespace preserved)
         - Closing: ```
         - Language is optional, used for syntax highlighting hints
-        
+
         Regex Pattern:
         - Pattern: (?s)```(\w+)?\r?\n(.*?)\r?\n```
         - (?s): Dot matches newlines (DOTALL mode)
         - (\w+)?: Optional word characters for language
         - \r?\n: Flexible line ending handling (LF or CRLF)
         - (.*?): Non-greedy content capture
-        
+
         Segment Structure:
         Text segment:
         @{
             Type = 'Text'
             Content = 'Text content'
         }
-        
+
         Code segment:
         @{
             Type = 'Code'
             Language = 'powershell'  # Optional, may be empty
             Content = 'Code content'
         }
-        
+
         Empty Content Handling:
         - Null or empty string: Returns empty array
         - Whitespace only: Returns single text segment with whitespace
-        
+
         Use Cases:
         - Content slide rendering with mixed prose and code
         - Image slide left panel content parsing
         - Multi-column content with code examples
         - Bullet filtering while preserving code blocks
-        
+
         Limitations:
         - Does not handle nested code blocks
         - Does not validate code block syntax
@@ -155,10 +155,10 @@ console.log("Hello!");
     $imagePattern = '!\[([^\]]*)\]\(([^)]+)\)'
     $segments = [System.Collections.Generic.List[object]]::new()
     $lastIndex = 0
-    
+
     # Collect all matches (code blocks and tables) and sort by position
     $allMatches = [System.Collections.Generic.List[object]]::new()
-    
+
     foreach ($match in [regex]::Matches($Content, $codeBlockPattern)) {
         $allMatches.Add(@{
             Type     = 'Code'
@@ -169,7 +169,7 @@ console.log("Hello!");
             Content  = $match.Groups[2].Value.Trim()
         })
     }
-    
+
     foreach ($match in [regex]::Matches($Content, $tablePattern)) {
         $allMatches.Add(@{
             Type     = 'Table'
@@ -204,10 +204,10 @@ console.log("Hello!");
             })
         }
     }
-    
+
     # Code wins if another match starts at the same position.
     $allMatches = $allMatches | Sort-Object -Property Index, @{ Expression = { if ($_.Type -eq 'Code') { 0 } else { 1 } } }
-    
+
     foreach ($item in $allMatches) {
         if ($item.Index -lt $lastIndex) {
             continue
@@ -220,7 +220,7 @@ console.log("Hello!");
                 $segments.Add(@{ Type = 'Text'; Content = $textBefore })
             }
         }
-        
+
         if ($item.Type -eq 'Code') {
             $segments.Add(@{
                 Type     = 'Code'
@@ -241,10 +241,10 @@ console.log("Hello!");
                 Length  = $item.Length
             })
         }
-        
+
         $lastIndex = $item.Index + $item.Length
     }
-    
+
     # Add remaining text after last item
     if ($lastIndex -lt $Content.Length) {
         $textAfter = $Content.Substring($lastIndex).Trim()
@@ -252,12 +252,12 @@ console.log("Hello!");
             $segments.Add(@{ Type = 'Text'; Content = $textAfter })
         }
     }
-    
+
     # If no code blocks or tables found, treat entire content as text
     if ($segments.Count -eq 0) {
         $segments.Add(@{ Type = 'Text'; Content = $Content })
     }
-    
+
     return $segments.ToArray()
 }
 

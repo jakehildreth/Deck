@@ -7,17 +7,17 @@ function Show-MultiColumnSlide {
         Displays a slide split into 2, 3, 4, or more columns arranged side-by-side.
         Content is divided using the ||| delimiter (three pipe characters). Each column
         can contain text, code blocks, and markdown formatting.
-        
+
         The rendering process:
         1. Detects optional ### heading and renders as centered figlet text
         2. Splits body content at each ||| delimiter
         3. Parses code blocks in each column independently
         4. Converts markdown formatting to Spectre markup
         5. Renders columns with equal width distribution
-        
+
         Columns are automatically sized to evenly divide the terminal width. For example,
         2 columns get 50% each, 3 columns get 33% each, etc.
-        
+
         The optional ### heading appears above all columns as centered figlet text.
         Heading color can be overridden using HTML color tags.
 
@@ -107,12 +107,12 @@ Get-Process | Where-Object CPU -gt 100
         - 2 columns: 50% width each
         - 3 columns: 33% width each
         - 4+ columns: Evenly divided (may be tight on narrow terminals)
-        
+
         Column Delimiter:
         - Use exactly three pipe characters: |||
         - Must be on its own line
         - Whitespace around delimiter is trimmed
-        
+
         Column Content:
         - Markdown formatting supported (bold, italic, code, strikethrough)
         - Code blocks with syntax highlighting
@@ -125,7 +125,7 @@ Get-Process | Where-Object CPU -gt 100
         - Heading font and color follow the h1/h2/h3 and h1Color/h2Color/h3Color settings
         - Heading centered across full slide width
         - Color override via <color>text</color> or <span style="color:name">text</span>
-        
+
         Best Practices:
         - Keep column content balanced for visual appeal
         - Avoid excessive text in narrow columns
@@ -199,7 +199,7 @@ Get-Process | Where-Object CPU -gt 100
 
             # Split only at delimiters outside fenced and inline code.
             $columns = Split-DeckColumnContent -Content $bodyContent | ForEach-Object { $_.Trim() }
-            
+
             Write-Verbose "  Detected $($columns.Count) columns"
 
             # Get border color and style
@@ -207,7 +207,7 @@ Get-Process | Where-Object CPU -gt 100
 
             # Build the renderable content
             $renderables = [System.Collections.Generic.List[object]]::new()
-            
+
             # Add header figlet if present
             if ($hasHeader) {
                 # Convert color name to Spectre.Console.Color
@@ -270,17 +270,17 @@ Get-Process | Where-Object CPU -gt 100
 
             # Create column renderables
             $columnRenderables = [System.Collections.Generic.List[object]]::new()
-            
+
             $columnIndex = -1
             foreach ($columnContent in $columns) {
                 $columnIndex++
                 if ($columnContent) {
                     # Parse code blocks in this column
                     $columnSegments = ConvertTo-CodeBlockSegments -Content $columnContent
-                    
+
                     # Build renderables for this column
                     $columnParts = [System.Collections.Generic.List[object]]::new()
-                    
+
                     foreach ($segment in $columnSegments) {
                         if ($segment.Type -eq 'Code') {
                             # Render code block in a panel with syntax highlighting
@@ -291,7 +291,7 @@ Get-Process | Where-Object CPU -gt 100
                                 $codeBlockParams['Language'] = $segment.Language
                             }
                             $codePanel = New-CodeBlockPanel @codeBlockParams
-                            
+
                             $columnParts.Add($codePanel)
                         } elseif ($segment.Type -eq 'Table') {
                             # Render markdown table via Format-SpectreTable
@@ -327,14 +327,14 @@ Get-Process | Where-Object CPU -gt 100
                             $columnParts.Add($textMarkup)
                         }
                     }
-                    
+
                     # Combine column parts into Rows if multiple, otherwise use single part
                     if ($columnParts.Count -gt 1) {
                         $columnRenderable = [Spectre.Console.Rows]::new([object[]]$columnParts.ToArray())
                     } else {
                         $columnRenderable = $columnParts[0]
                     }
-                    
+
                     $columnRenderables.Add($columnRenderable)
                 } else {
                     # Empty column
@@ -434,7 +434,7 @@ Get-Process | Where-Object CPU -gt 100
             $panel = [Spectre.Console.Panel]::new($rows)
             $panel.Expand = $true
             $panel.Padding = [Spectre.Console.Padding]::new(4, $topPadding, 4, $bottomPadding)
-            
+
             # Add border style and color
             if ($borderInfo.Style) {
                 $panel.Border = [Spectre.Console.BoxBorder]::$($borderInfo.Style)
@@ -442,7 +442,7 @@ Get-Process | Where-Object CPU -gt 100
             if ($borderInfo.Color) {
                 $panel.BorderStyle = [Spectre.Console.Style]::new($borderInfo.Color)
             }
-            
+
             # Add help text header for first slide, otherwise pagination
             if ($IsFirstSlide) {
                 $panel.Header = [Spectre.Console.PanelHeader]::new("[grey39]press ? for help[/]")
@@ -459,7 +459,7 @@ Get-Process | Where-Object CPU -gt 100
                 $panel.Header = [Spectre.Console.PanelHeader]::new($paginationText)
                 $panel.Header.Justification = [Spectre.Console.Justify]::Right
             }
-            
+
             # Render panel
             Out-SpectreHost $panel
         } catch {

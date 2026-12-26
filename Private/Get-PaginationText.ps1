@@ -7,7 +7,7 @@
         Creates formatted pagination text based on the current slide number, total
         slides, and configured pagination style. Supports multiple visual styles
         from minimal numeric display to progress bars and dot indicators.
-        
+
         Pagination text appears in slide footers when pagination is enabled,
         providing visual feedback about presentation progress and position.
 
@@ -19,7 +19,7 @@
 
     .PARAMETER Style
         The pagination style to use. Default: 'minimal'
-        
+
         Valid values:
         - minimal: Just the slide number (e.g., "3")
         - fraction: Fraction format (e.g., "3/10")
@@ -70,35 +70,35 @@
 
     .OUTPUTS
         System.String
-        
+
         Returns formatted pagination text, optionally wrapped in Spectre Console
         color markup tags.
 
     .NOTES
         Style Details:
-        
+
         minimal:
         - Format: "{CurrentSlide}"
         - Example: "5"
         - Most compact, ideal for minimalist presentations
-        
+
         fraction:
         - Format: "{CurrentSlide}/{TotalSlides}"
         - Example: "5/10"
         - Shows progress at a glance
-        
+
         text:
         - Format: "Slide {CurrentSlide} of {TotalSlides}"
         - Example: "Slide 5 of 10"
         - Most explicit, good for accessibility
-        
+
         progress:
         - Format: 10-character bar with filled/empty blocks
         - Filled: █ (U+2588 Full Block)
         - Empty: ░ (U+2591 Light Shade)
         - Example: "█████░░░░░" (5/10 = 50%)
         - Visual progress indication
-        
+
         dots:
         - Format: Dots for each slide, filled dot for current
         - Filled: ● (U+25CF Black Circle)
@@ -106,12 +106,12 @@
         - Example: "○ ○ ● ○ ○" (slide 3 of 5)
         - Best for shorter presentations (<=20 slides)
         - Can become wide with many slides
-        
+
         Color Application:
         - Applied to entire pagination text
         - Uses Spectre Console markup: [color]text[/]
         - Color must be valid Spectre.Console.Color
-        
+
         Usage in Presentations:
         - Enabled via 'pagination: true' in frontmatter
         - Style set via 'paginationStyle: style' in frontmatter

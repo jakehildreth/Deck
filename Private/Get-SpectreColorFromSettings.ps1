@@ -6,11 +6,11 @@
     .DESCRIPTION
         Resolves color name strings from presentation settings into Spectre.Console.Color
         enum values. Handles case-insensitive matching, validation, and fallback behavior.
-        
+
         Color names are normalized to TitleCase to match Spectre.Console.Color enum
         format (e.g., 'cyan' → 'Cyan', 'magenta1' → 'Magenta1'). Invalid color names
         trigger a warning and return $null for graceful degradation.
-        
+
         This defensive approach ensures presentations continue even with typos or
         invalid color configurations.
 
@@ -57,39 +57,39 @@
 
     .OUTPUTS
         Spectre.Console.Color or $null
-        
+
         Returns a Spectre.Console.Color enum value if valid, otherwise $null.
 
     .NOTES
         Supported Colors:
         Spectre.Console supports a wide palette including:
-        - Basic colors: Black, White, Red, Green, Blue, Yellow, Aqua, Fuchsia, Grey, 
+        - Basic colors: Black, White, Red, Green, Blue, Yellow, Aqua, Fuchsia, Grey,
           Lime, Maroon, Navy, Olive, Purple, Silver, Teal, Violet
         - Mapped colors: Cyan → Cyan1, Magenta → Magenta1 (plain versions don't exist)
         - Extended: Grey0-Grey100, Red1-Red3, Green1-Green4, Blue1-Blue3, etc.
         - Dark variants: DarkRed, DarkGreen, DarkBlue, DarkCyan, DarkMagenta, etc.
         - Named: CornflowerBlue, DeepPink, HotPink, IndianRed, LightCoral, etc.
-        
+
         Color Mapping:
-        Cyan and Magenta are special cases - Spectre.Console doesn't have plain "Cyan" 
+        Cyan and Magenta are special cases - Spectre.Console doesn't have plain "Cyan"
         or "Magenta", only numbered variants (Cyan1-3, Magenta1-3) and Dark variants.
         These are automatically mapped to their brightest numbered equivalents with
         verbose logging showing the mapping.
-        
+
         Case Handling:
         - Input: Any case (cyan, CYAN, Cyan)
         - Normalized: TitleCase (Cyan)
         - Matching: Case-sensitive against Spectre.Console.Color enum
-        
+
         Error Handling:
         - Null/empty input: Returns $null silently
         - Invalid name: Writes warning, returns $null
         - Caller should provide fallback color when $null returned
-        
+
         Verbose Output:
         - Logs normalized color name when verbose enabled
         - Format: "  {SettingName} color: {NormalizedName}"
-        
+
         Common Usage Pattern:
         ```powershell
         $color = Get-SpectreColorFromSettings -ColorName $Settings.border -SettingName 'border'
@@ -116,14 +116,14 @@
     }
 
     $titleCaseName = (Get-Culture).TextInfo.ToTitleCase($ColorName.ToLower())
-    
+
     # Map common color names that don't exist in Spectre.Console to closest equivalents
     # Only Cyan and Magenta need mapping - most basic colors (Red, Green, Blue, Yellow, etc.) exist natively
     $colorMap = @{
         'Magenta' = 'Magenta1'
         'Cyan'    = 'Cyan1'
     }
-    
+
     if ($colorMap.ContainsKey($titleCaseName)) {
         $mappedName = $colorMap[$titleCaseName]
         Write-Verbose "  $SettingName color: $titleCaseName → $mappedName (mapped)"
@@ -131,7 +131,7 @@
     } else {
         Write-Verbose "  $SettingName color: $titleCaseName"
     }
-    
+
     try {
         return [Spectre.Console.Color]::$titleCaseName
     } catch {

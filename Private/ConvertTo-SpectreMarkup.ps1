@@ -7,7 +7,7 @@
         Transforms common markdown inline formatting into Spectre Console markup tags
         for rich terminal rendering. This enables markdown text to display with colors,
         bold, italic, and other formatting in the terminal.
-        
+
         The conversion process handles:
         1. Protection of inline code blocks (backticks) from markup conversion
         2. HTML color tags (<color>text</color> and <span style="color:name">text</span>)
@@ -16,11 +16,11 @@
         5. Strikethrough formatting (~~text~~)
         6. Clickable links ([text](https://url) → OSC 8)
         7. Inline code styling with grey on grey15 background
-        
+
         Conversion order matters to prevent conflicts between overlapping patterns.
         Code blocks are protected first using placeholders, then restored after all
         other conversions to prevent markdown inside code examples from being parsed.
-        
+
         Image markdown syntax ![alt](url) is escaped to prevent Spectre.Console from
         attempting to parse it.
 
@@ -66,7 +66,7 @@
 
     .OUTPUTS
         System.String
-        
+
         Returns the input text with markdown formatting converted to Spectre Console
         markup tags ([bold], [italic], [color], etc.).
 
@@ -80,7 +80,7 @@
         6. Convert italic (*text* and _text_)
         7. Convert strikethrough (~~text~~)
         8. Restore protected code blocks
-        
+
         Markdown Patterns Supported:
         - Bullets: - text or * text → • text (leading whitespace preserved)
         - Bold: **text** or __text__ → [bold]text[/]
@@ -89,23 +89,23 @@
         - Strikethrough: ~~text~~ → [strikethrough]text[/]
         - HTML color: <color>text</color> → [color]text[/]
         - Span color: <span style="color:name">text</span> → [name]text[/]
-        
+
         Code Block Protection:
         - Inline code content is escaped using [Spectre.Console.Markup]::Escape()
         - Prevents special characters in code from being interpreted as markup
         - Temporarily replaced with placeholders during other conversions
         - Restored after all pattern matching complete
-        
+
         Image Syntax Escaping:
         - ![alt](url) → ![[alt]](url)
         - Prevents Spectre.Console from parsing image references
         - Preserves image syntax for display as text
-        
+
         Color Names:
         - Must match Spectre.Console.Color names (case-insensitive)
         - Examples: Red, Green, Blue, Cyan1, Magenta1, Yellow, White, Black
         - Invalid colors may cause rendering issues
-        
+
         Not Supported:
         - Nested formatting (e.g., ***bold italic***)
         - Per-character coloring
@@ -164,7 +164,7 @@
         # Convert HTML color tags to Spectre markup
         # <span style="color:colorname">text</span> -> [colorname]text[/]
         $result = $result -replace '<span\s+style=[''"]color:\s*([a-zA-Z][a-zA-Z0-9]*)[''"]>(.*?)</span>', '[$1]$2[/]'
-        
+
         # Convert simple color tags: <colorname>text</colorname> -> [colorname]text[/]
         $result = $result -replace '<([a-zA-Z][a-zA-Z0-9]*)>(.*?)</\1>', '[$1]$2[/]'
 

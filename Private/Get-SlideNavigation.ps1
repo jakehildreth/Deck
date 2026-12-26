@@ -7,12 +7,12 @@ function Get-SlideNavigation {
         Reads a ConsoleKeyInfo object from keyboard input and determines the appropriate
         navigation action for presentation control. Maps multiple keys to standard actions
         for intuitive navigation.
-        
+
         This function implements the navigation state machine for Deck presentations,
         translating physical key presses into logical navigation commands. It supports
         multiple keys for each action to accommodate different user preferences and
         keyboard layouts.
-        
+
         The function is called in the main presentation loop after each ReadKey() call
         to determine what action to take (advance slide, go back, exit, etc.).
 
@@ -61,7 +61,7 @@ function Get-SlideNavigation {
 
     .OUTPUTS
         System.String
-        
+
         Returns a navigation action:
         - 'Next': Advance to next slide or reveal next bullet
         - 'Previous': Return to previous slide
@@ -73,7 +73,7 @@ function Get-SlideNavigation {
 
     .NOTES
         Navigation Key Mapping:
-        
+
         Next (Forward) - VirtualKeyCode or Character:
         - Right Arrow (39)
         - Down Arrow (40)
@@ -81,19 +81,19 @@ function Get-SlideNavigation {
         - Enter (13)
         - Page Down (34)
         - 'n' character
-        
+
         Previous (Backward) - VirtualKeyCode or Character:
         - Left Arrow (37)
         - Up Arrow (38)
         - Backspace (8)
         - Page Up (33)
         - 'p' character
-        
+
         Exit (Quit) - VirtualKeyCode or Character:
         - Escape (27)
         - 'q' character
         - Ctrl+C (character 'c' with Ctrl pressed)
-        
+
         Design Rationale:
         - Arrow keys: Intuitive directional navigation
         - Space/Enter: Common presentation advancing keys
@@ -101,22 +101,22 @@ function Get-SlideNavigation {
         - Page Up/Down: Standard document navigation
         - q/Escape: Common quit keys
         - Ctrl+C: Standard terminal interrupt
-        
+
         KeyInfo Properties:
         - VirtualKeyCode: Numeric key code (Win32 virtual key code)
         - Character: Character representation of key
         - ControlKeyState: Flags for Ctrl, Alt, Shift modifiers
-        
+
         Bullet Reveal:
         - 'Next' action reveals one bullet at a time on content slides
         - Once all bullets shown, 'Next' advances to next slide
         - 'Previous' always goes to previous slide (no bullet hiding in reverse)
-        
+
         Unhandled Keys:
         - Return 'None' for any unrecognized input
         - Presentation loop typically ignores 'None' actions
         - Allows future extension for additional commands
-        
+
         Help Key:
         - '?' character shows help screen (handled in main loop, not here)
     #>
@@ -151,7 +151,7 @@ function Get-SlideNavigation {
     }
 
     # Exit
-    if ($KeyInfo.VirtualKeyCode -eq 27 -or 
+    if ($KeyInfo.VirtualKeyCode -eq 27 -or
         $KeyInfo.Character -eq 'q' -or
         ($KeyInfo.Character -eq 'c' -and $KeyInfo.ControlKeyState -match 'LeftCtrlPressed|RightCtrlPressed')) {
         # 27=Escape, q, c with Ctrl

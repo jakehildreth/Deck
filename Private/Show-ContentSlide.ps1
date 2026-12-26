@@ -36,7 +36,7 @@ function Show-ContentSlide {
     .PARAMETER VisibleBullets
         The number of progressive bullets (*) to reveal. Use this to implement step-by-step
         bullet reveal during presentation navigation. Default is [int]::MaxValue (all bullets shown).
-        
+
         Only affects lines starting with '* ' (asterisk bullets). Regular bullets starting
         with '- ' (dash bullets) are always shown.
 
@@ -85,17 +85,17 @@ Get-Process | Select-Object Name
         - Progressive bullets (*): Revealed one at a time based on VisibleBullets
         - Regular bullets (-): Always displayed immediately
         - Code blocks and images: Never filtered, always visible
-        
+
         Heading Color Support:
         - Inline color tags: <red>Heading</red> or <span style="color:red">Heading</span>
         - Frontmatter override: h3Color setting in YAML
         - Fallback: Uses foreground color from settings
-        
+
         Content Parsing:
         - Markdown formatting converted to Spectre markup (bold, italic, code, strikethrough)
         - Code blocks syntax highlighted when language specified
         - Images rendered inline when supported by terminal
-        
+
         Font Aliases:
         - h3, headerFont, h3Font all map to the same font setting
     #>
@@ -166,10 +166,10 @@ Get-Process | Select-Object Name
 
             # Parse code blocks, images, and tables FIRST before any bullet filtering
             $progressiveBulletCount = 0
-            
+
             if ($bodyContent) {
                 $segments = @(ConvertTo-CodeBlockSegments -Content $bodyContent -IncludeImages)
-                
+
                 # Now filter bullets ONLY in text segments
                 # Use a single counter across all segments to track visible bullets
                 $filteredSegments = [System.Collections.Generic.List[object]]::new()
@@ -177,7 +177,7 @@ Get-Process | Select-Object Name
 
                 # Resolve the fade tone once (validates fadeColor, falls back to dim)
                 $fade = Resolve-FadeStyle -Settings $Settings
-                
+
                 foreach ($segment in $segments) {
                     if ($segment.Type -eq 'Code' -or $segment.Type -eq 'Image' -or $segment.Type -eq 'Table') {
                         # Code blocks, images, and tables pass through unchanged
@@ -187,7 +187,7 @@ Get-Process | Select-Object Name
                         # conversion + fade happen once at the render stage below.
                         $lines = $segment.Content -split "`r?`n"
                         $filteredLines = [System.Collections.Generic.List[string]]::new()
-                        
+
                         foreach ($line in $lines) {
                             # Check if line is a progressive bullet (*)
                             if ($line -match '^\s*\*\s+') {
@@ -205,23 +205,23 @@ Get-Process | Select-Object Name
                                 $filteredLines.Add($line)
                             }
                         }
-                        
+
                         $filteredSegments.Add(@{ Type = 'Text'; Content = ($filteredLines -join "`n") })
                     }
                 }
-                
+
                 # Store total progressive bullet count on the slide object for navigation
                 if (-not $Slide.PSObject.Properties['TotalProgressiveBullets']) {
                     Add-Member -InputObject $Slide -NotePropertyName 'TotalProgressiveBullets' -NotePropertyValue $progressiveBulletCount -Force
                 }
-                
+
                 # Store the full content height for consistent vertical alignment
                 if (-not $Slide.PSObject.Properties['FullContentHeight']) {
                     $fullText = [Spectre.Console.Text]::new($bodyContent)
                     $fullSize = Get-SpectreRenderableSize -Renderable $fullText -ContainerWidth $windowWidth
                     Add-Member -InputObject $Slide -NotePropertyName 'FullContentHeight' -NotePropertyValue $fullSize.Height -Force
                 }
-                
+
                 # Store the max line length of all content for consistent horizontal alignment
                 if (-not $Slide.PSObject.Properties['MaxLineLength']) {
                     $lines = $bodyContent -split "`r?`n"
@@ -236,7 +236,7 @@ Get-Process | Select-Object Name
                     Add-Member -InputObject $Slide -NotePropertyName 'MaxLineLength' -NotePropertyValue $maxLength -Force
                 }
             }
-            
+
             # Get border and colors
             $borderInfo = Get-BorderStyleFromSettings -Settings $Settings
             $headingLevelKey = if ($hasHeader) { "h$headingLevel" } else { 'h3' }
@@ -252,7 +252,7 @@ Get-Process | Select-Object Name
 
             # Build the renderable content
             $renderables = [System.Collections.Generic.List[object]]::new()
-            
+
             # Add header figlet if present
             if ($hasHeader) {
                 # Create header figlet with optional font from settings
@@ -280,7 +280,7 @@ Get-Process | Select-Object Name
                     if ($segment.Type -eq 'Code') {
                         # Render code block in a panel with syntax highlighting
                         Write-Verbose "  Code block: $($segment.Language)"
-                        
+
                         $codeBlockParams = @{
                             Content  = $segment.Content
                             Centered = $true
@@ -289,12 +289,12 @@ Get-Process | Select-Object Name
                             $codeBlockParams['Language'] = $segment.Language
                         }
                         $centeredCodePanel = New-CodeBlockPanel @codeBlockParams
-                        
+
                         $renderables.Add($centeredCodePanel)
                     } elseif ($segment.Type -eq 'Image') {
                         # Render image
                         Write-Verbose "  Image: $($segment.Path)"
-                        
+
                         try {
                             # Resolve relative paths
                             $imagePath = $segment.Path
@@ -302,28 +302,28 @@ Get-Process | Select-Object Name
                                 $markdownDir = Split-Path -Parent $Slide.SourceFile
                                 $imagePath = Join-Path $markdownDir $imagePath
                             }
-                            
+
                             # Auto-size to 80% of available width (account for panel padding)
                             $availableWidth = $windowWidth - 8
                             $maxWidth = [math]::Floor($availableWidth * 0.8)
                             $image = Get-SpectreImage -ImagePath $imagePath -MaxWidth $maxWidth
-                            
+
                             # Center the image
                             $centeredImage = Format-SpectreAligned -Data $image -HorizontalAlignment Center
                             $renderables.Add($centeredImage)
-                            
+
                         } catch {
                             # Show alt text in a styled box on failure
                             Write-Warning "Failed to load image: $($segment.Path) - $($_.Exception.Message)"
-                            
+
                             $altText = if ($segment.AltText) { $segment.AltText } else { "Image not available" }
                             $errorMarkup = [Spectre.Console.Markup]::new("[yellow]$([Spectre.Console.Markup]::Escape($altText))[/]")
-                            
+
                             $errorPanel = [Spectre.Console.Panel]::new($errorMarkup)
                             $errorPanel.Border = [Spectre.Console.BoxBorder]::Rounded
                             $errorPanel.Header = [Spectre.Console.PanelHeader]::new("Image Failed")
                             $errorPanel.Padding = [Spectre.Console.Padding]::new(2, 1, 2, 1)
-                            
+
                             $centeredError = Format-SpectreAligned -Data $errorPanel -HorizontalAlignment Center
                             $renderables.Add($centeredError)
                         }
@@ -335,18 +335,18 @@ Get-Process | Select-Object Name
                     } else {
                         # Render text content with centering
                         $lines = $segment.Content -split "`r?`n"
-                        
+
                         # Use stored max line length for consistent alignment during bullet reveal
                         if ($Slide.PSObject.Properties['MaxLineLength']) {
                             $maxLineLength = $Slide.MaxLineLength
                         } else {
                             $maxLineLength = ($lines | Measure-Object -Property Length -Maximum).Maximum
                         }
-                        
+
                         # Calculate padding to center the block within the panel
                         $availableWidth = $windowWidth - 8  # Account for panel padding (4 left + 4 right)
                         $leftPadding = [math]::Max(0, [math]::Floor(($availableWidth - $maxLineLength) / 2))
-                        
+
                         # Single conversion point: visible raw bullets are converted (and
                         # faded if enabled) by the helper; all other raw lines convert here.
                         # $revealIndex is slide-global (initialized outside the segment loop)
@@ -366,13 +366,13 @@ Get-Process | Select-Object Name
                                 $convertedLines.Add((ConvertTo-SpectreMarkup -Text $line))
                             }
                         }
-                        
+
                         # Rebuild content with padding
                         $paddedLines = $convertedLines | ForEach-Object {
                             (" " * $leftPadding) + $_
                         }
                         $paddedContent = $paddedLines -join "`n"
-                        
+
                         # Create markup text instead of plain text to support formatting
                         $text = [Spectre.Console.Markup]::new($paddedContent)
                         $renderables.Add($text)
@@ -382,36 +382,36 @@ Get-Process | Select-Object Name
 
             # Combine renderables into a Rows layout
             $rows = [Spectre.Console.Rows]::new([object[]]$renderables.ToArray())
-            
+
             # Measure the actual height of the rendered content
             # (blank placeholder lines maintain consistent height for progressive bullets)
             # Account for horizontal padding (4 left + 4 right = 8 total)
             $availableWidth = $windowWidth - 8
             $contentSize = Get-SpectreRenderableSize -Renderable $rows -ContainerWidth $availableWidth
             $actualContentHeight = $contentSize.Height
-            
+
             # Calculate padding - be more conservative with bottom padding for images
             # Sixel images may need extra space that isn't accounted for in the size calculation
             $borderHeight = 2
             $remainingSpace = $windowHeight - $actualContentHeight - $borderHeight
-            
+
             # If slide contains images, reduce bottom padding slightly to prevent cutoff
             $hasImages = $filteredSegments | Where-Object { $_.Type -eq 'Image' }
             if ($hasImages) {
                 # Add buffer for image rendering
                 $remainingSpace = $remainingSpace - 1
             }
-            
+
             $topPadding = [math]::Max(0, [math]::Ceiling($remainingSpace / 2.0))
             $bottomPadding = [math]::Max(1, $remainingSpace - $topPadding)
-            
+
             Write-Verbose "  Content height: $actualContentHeight, top padding: $topPadding, bottom padding: $bottomPadding"
-            
+
             # Create panel with internal padding
             $panel = [Spectre.Console.Panel]::new($rows)
             $panel.Expand = $true
             $panel.Padding = [Spectre.Console.Padding]::new(4, $topPadding, 4, $bottomPadding)
-            
+
             # Add border style and color
             if ($borderInfo.Style) {
                 $panel.Border = [Spectre.Console.BoxBorder]::$($borderInfo.Style)
@@ -419,7 +419,7 @@ Get-Process | Select-Object Name
             if ($borderInfo.Color) {
                 $panel.BorderStyle = [Spectre.Console.Style]::new($borderInfo.Color)
             }
-            
+
             # Add help text header for first slide, otherwise pagination
             if ($IsFirstSlide) {
                 $panel.Header = [Spectre.Console.PanelHeader]::new("[grey39]press ? for help[/]")
@@ -436,7 +436,7 @@ Get-Process | Select-Object Name
                 $panel.Header = [Spectre.Console.PanelHeader]::new($paginationText)
                 $panel.Header.Justification = [Spectre.Console.Justify]::Right
             }
-            
+
             # Render panel
             Out-SpectreHost $panel
         } catch {

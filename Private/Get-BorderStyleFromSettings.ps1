@@ -7,7 +7,7 @@
         Extracts and normalizes border configuration from presentation settings,
         returning a hashtable with Color and Style properties ready for application
         to Spectre.Console panels and borders.
-        
+
         Converts color names from settings to Spectre.Console.Color objects and
         normalizes border style names to TitleCase for BoxBorder enum matching.
         Provides defensive defaults if settings are missing.
@@ -39,7 +39,7 @@
 
     .OUTPUTS
         System.Collections.Hashtable
-        
+
         Returns a hashtable with two keys:
         - Color: Spectre.Console.Color object or $null
         - Style: String matching BoxBorder enum (TitleCase)
@@ -51,17 +51,17 @@
         - Double: Double lines (╔═══╗)
         - Heavy: Thick lines (┏━━━┓)
         - None: No border
-        
+
         Style Normalization:
         - Input: 'rounded', 'ROUNDED', 'Rounded' all normalize to 'Rounded'
         - Required for matching Spectre.Console.BoxBorder enum values
         - Uses ToTitleCase() for consistent casing
-        
+
         Color Handling:
         - Delegates to Get-SpectreColorFromSettings for color conversion
         - Returns $null if color not specified or invalid
         - Caller should handle $null by using default color
-        
+
         Default Values:
         - Color: $null (caller provides default)
         - Style: 'Rounded'
