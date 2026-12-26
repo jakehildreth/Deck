@@ -4,6 +4,10 @@ function Resolve-DeckDiscovery {
         Resolves a presenter pairing code to its session information.
     .DESCRIPTION
         Reads the discovery registration for a four-digit pairing code and returns the presenter session identifier and endpoint.
+    .PARAMETER TemporaryRoot
+        The directory containing discovery registration files. Defaults to the system temporary directory on Windows and /tmp on other platforms.
+    .PARAMETER PairingCode
+        The four-digit pairing code whose presenter session information should be resolved.
     .EXAMPLE
         Resolve-DeckDiscovery -PairingCode '0042'
         Resolves a pairing code using the default temporary directory.

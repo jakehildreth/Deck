@@ -4,6 +4,14 @@ function Register-DeckDiscovery {
         Registers a presenter session for discovery by pairing code.
     .DESCRIPTION
         Creates a discovery file that maps a four-digit pairing code to a presenter session identifier and endpoint. The file is created exclusively so an existing registration is never overwritten.
+    .PARAMETER TemporaryRoot
+        The directory in which to create the discovery registration file.
+    .PARAMETER PairingCode
+        The four-digit pairing code used to identify the presenter session.
+    .PARAMETER SessionId
+        The identifier of the presenter session to register.
+    .PARAMETER Endpoint
+        The presenter session endpoint to store in the discovery registration.
     .EXAMPLE
         Register-DeckDiscovery -TemporaryRoot '/tmp' -PairingCode '0042' -SessionId '8f0c3f2a' -Endpoint '/tmp/deck-8f0c3f2a/p.sock'
         Creates the discovery registration and returns its file path.

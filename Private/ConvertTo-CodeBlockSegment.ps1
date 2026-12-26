@@ -27,6 +27,9 @@ function ConvertTo-CodeBlockSegment {
         The text content to parse. Can be empty string or $null.
         Supports both Unix (LF) and Windows (CRLF) line endings.
 
+    .PARAMETER IncludeImages
+        Includes Markdown images as image segments in addition to text, code, and table segments.
+
     .EXAMPLE
         $segments = ConvertTo-CodeBlockSegment -Content $bodyContent
         foreach ($segment in $segments) {

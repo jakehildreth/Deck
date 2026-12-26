@@ -38,6 +38,9 @@ function Show-TitleSlide {
         Switch indicating this is the first slide in the presentation.
         Reserved for potential future features (e.g., logo display).
 
+    .PARAMETER VisibleBullets
+        The maximum number of progressive bullet items to display. By default, all bullets are visible.
+
     .PARAMETER CurrentSlide
         The current slide number for pagination display.
 

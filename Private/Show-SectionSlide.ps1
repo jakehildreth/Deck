@@ -38,6 +38,9 @@ function Show-SectionSlide {
     .PARAMETER IsFirstSlide
         Shows the first-slide help hint.
 
+    .PARAMETER VisibleBullets
+        The maximum number of progressive bullet items to display. By default, all bullets are visible.
+
     .PARAMETER CurrentSlide
         The current slide number for pagination display.
 
