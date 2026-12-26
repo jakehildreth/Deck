@@ -64,6 +64,7 @@ function New-TableRenderable {
         Uses Format-SpectreTable from PwshSpectreConsole for table construction.
     #>
     [CmdletBinding()]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Constructs a renderable without changing external state.')]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]

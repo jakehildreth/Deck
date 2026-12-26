@@ -24,6 +24,7 @@ function Start-DeckAudienceConnection {
         The caller owns disposal of the returned client.
     #>
     [CmdletBinding()]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Constructs pending operation state; the caller owns the state-changing connection action.')]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]

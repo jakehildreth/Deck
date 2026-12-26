@@ -25,6 +25,7 @@ function Update-DeckAudienceStatus {
         Timeout and stale messages never imply peer loss.
     #>
     [CmdletBinding()]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Returns reduced status without changing external state.')]
     [OutputType([string])]
     param(
         [Parameter()][AllowNull()][psobject]$Message,

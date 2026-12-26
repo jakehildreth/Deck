@@ -1,5 +1,5 @@
 function Register-DeckDiscovery {
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess = $true)]
     param(
         [Parameter(Mandatory = $true)]
         [string]$TemporaryRoot,
@@ -17,6 +17,9 @@ function Register-DeckDiscovery {
     $path = Join-Path -Path $TemporaryRoot -ChildPath "deck-$PairingCode.json"
     $stream = $null
     try {
+        if (-not $PSCmdlet.ShouldProcess($path, 'Create Deck discovery registration')) {
+            return
+        }
         $stream = [System.IO.FileStream]::new(
             $path,
             [System.IO.FileMode]::CreateNew,

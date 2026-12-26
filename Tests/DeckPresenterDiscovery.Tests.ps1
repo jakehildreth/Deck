@@ -31,6 +31,16 @@ Describe 'Presenter discovery' {
         }
     }
 
+    It 'Does not write a discovery registration directly for WhatIf' {
+        InModuleScope Deck -Parameters @{ TemporaryRoot = $script:temporaryRoot } {
+            param($TemporaryRoot)
+
+            Register-DeckDiscovery -TemporaryRoot $TemporaryRoot -PairingCode '0042' -SessionId 'session' -Endpoint 'endpoint' -WhatIf
+
+            [System.IO.File]::Exists((Join-Path $TemporaryRoot 'deck-0042.json')) | Should -BeFalse
+        }
+    }
+
     It 'Removes only the owned discovery registration when the session closes' {
         $unrelatedPath = Join-Path $script:temporaryRoot 'deck-9999.json'
         [System.IO.File]::WriteAllText($unrelatedPath, 'unrelated registration')

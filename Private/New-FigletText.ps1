@@ -96,6 +96,7 @@ function New-FigletText {
         - Color object must be Spectre.Console.Color type
     #>
     [CmdletBinding()]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Constructs a renderable without changing external state.')]
     param(
         [Parameter(Mandatory = $true)]
         [string]$Text,

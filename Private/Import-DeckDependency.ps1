@@ -76,7 +76,7 @@ function Import-DeckDependency {
         Related Functions:
         - Show-SadFace: Called on installation failure
     #>
-    [CmdletBinding()]
+    [CmdletBinding(SupportsShouldProcess = $true)]
     param()
 
     begin {
@@ -100,8 +100,10 @@ function Import-DeckDependency {
 
             try {
                 # Try to install using Install-PSResource (PSResourceGet)
-                Install-PSResource -Name TextMate -Repository PSGallery -TrustRepository -ErrorAction Stop
-                Write-Verbose 'TextMate installed successfully'
+                if ($PSCmdlet.ShouldProcess('TextMate', 'Install module from PSGallery')) {
+                    Install-PSResource -Name TextMate -Repository PSGallery -TrustRepository -ErrorAction Stop
+                    Write-Verbose 'TextMate installed successfully'
+                }
             } catch {
                 # Installation failed - show sad face and exit
                 Show-SadFace
@@ -118,8 +120,10 @@ function Import-DeckDependency {
 
         # Now import the module (it was installed but not loaded)
         try {
-            Import-Module TextMate -ErrorAction Stop
-            Write-Verbose 'TextMate loaded successfully'
+            if ($PSCmdlet.ShouldProcess('TextMate', 'Import module')) {
+                Import-Module TextMate -ErrorAction Stop
+                Write-Verbose 'TextMate loaded successfully'
+            }
         } catch {
             # Import failed even though module exists
             Show-SadFace

@@ -35,6 +35,7 @@ function New-PresenterNavigationState {
         The caller supplies Now so tests and presentation loops control time explicitly.
     #>
     [CmdletBinding()]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Constructs in-memory navigation state without changing external state.')]
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory)]

@@ -25,6 +25,7 @@ function Update-DeckAudienceTimeout {
         A newer navigation revision supplies a new deadline. A later matching acknowledgement can restore Synced.
     #>
     [CmdletBinding()]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Returns reduced timeout status without changing external state.')]
     [OutputType([string])]
     param(
         [Parameter(Mandatory = $true)]

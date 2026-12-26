@@ -38,6 +38,7 @@ function Update-PresenterNavigationState {
         The function is synchronous and never waits for an audience acknowledgement.
     #>
     [CmdletBinding()]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Returns reduced navigation state without changing external state.')]
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory)]
