@@ -262,7 +262,7 @@
         Import-DeckDependency
 
         try {
-            if ($AudienceMode) {
+            if ($AudienceMode.IsPresent) {
                 $hasSessionId = $PSBoundParameters.ContainsKey('SessionId')
                 $hasEndpoint = $PSBoundParameters.ContainsKey('Endpoint')
                 if ($hasSessionId -ne $hasEndpoint) {
@@ -300,7 +300,7 @@
             $tempFile = $null
             $originalTempFile = $null
             $cleanupTemporarySources = {
-                if ($PresenterMode) {
+                if ($PresenterMode.IsPresent) {
                     foreach ($temporarySource in @($tempFile, $originalTempFile)) {
                         if ([string]::IsNullOrEmpty($temporarySource) -or -not [System.IO.File]::Exists($temporarySource)) {
                             continue
@@ -326,7 +326,7 @@
 
             if ($Path -match '^https?://') {
                 if ($WhatIfPreference) {
-                    $operation = if ($PresenterMode) {
+                    $operation = if ($PresenterMode.IsPresent) {
                         'Create Deck presenter session and wait for an audience'
                     } else {
                         'Present Deck in the current terminal'
@@ -380,12 +380,12 @@
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
 
-            if ($PresenterMode) {
+            if ($PresenterMode.IsPresent) {
                 Test-DeckPresenterCapability
             }
 
             # Pre-validate image slide content heights (only in Strict mode)
-            if ($Strict) {
+            if ($Strict.IsPresent) {
                 $windowWidth = $Host.UI.RawUI.WindowSize.Width
                 $windowHeight = $Host.UI.RawUI.WindowSize.Height - 1
                 $contentWidth = [math]::Floor($windowWidth * 0.6)
@@ -570,7 +570,7 @@
                 }
             }
 
-            if ($PresenterMode) {
+            if ($PresenterMode.IsPresent) {
                 if ($PSCmdlet.ShouldProcess($presentation.SourcePath, 'Create Deck presenter session and wait for an audience')) {
                     Start-DeckPresenter -Presentation $presentation -StartSlide $StartSlide
                 }

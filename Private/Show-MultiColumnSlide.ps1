@@ -448,7 +448,7 @@ Get-Process | Where-Object CPU -gt 100
             }
 
             # Add help text header for first slide, otherwise pagination
-            if ($IsFirstSlide) {
+            if ($IsFirstSlide.IsPresent) {
                 $panel.Header = [Spectre.Console.PanelHeader]::new("[grey39]press ? for help[/]")
             } elseif ($Settings.pagination -eq $true) {
                 $paginationParams = @{

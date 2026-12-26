@@ -204,7 +204,7 @@ function New-TableRenderable {
             }
         }
 
-        if ($Centered) {
+        if ($Centered.IsPresent) {
             return Format-SpectreAligned -Data $tableRenderable -HorizontalAlignment Center
         }
 

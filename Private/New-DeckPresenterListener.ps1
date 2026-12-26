@@ -47,7 +47,7 @@ function New-DeckPresenterListener {
     }
 
     $options = [System.IO.Pipes.PipeOptions]::CurrentUserOnly -bor [System.IO.Pipes.PipeOptions]::Asynchronous
-    if (-not $AdditionalInstance) {
+    if (-not $AdditionalInstance.IsPresent) {
         $options = $options -bor [System.IO.Pipes.PipeOptions]::FirstPipeInstance
     }
     return [System.IO.Pipes.NamedPipeServerStream]::new(

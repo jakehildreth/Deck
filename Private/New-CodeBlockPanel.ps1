@@ -103,7 +103,7 @@ function New-CodeBlockPanel {
             $codePanel.Header = [Spectre.Console.PanelHeader]::new($Language)
         }
 
-        if ($Centered) {
+        if ($Centered.IsPresent) {
             $codePanel = Format-SpectreAligned -Data $codePanel -HorizontalAlignment Center
         }
 

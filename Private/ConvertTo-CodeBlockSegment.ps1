@@ -184,7 +184,7 @@ console.log("Hello!");
         })
     }
 
-    if ($IncludeImages) {
+    if ($IncludeImages.IsPresent) {
         $inlineCodeMatches = [regex]::Matches($Content, '`[^`\r\n]+`')
         foreach ($match in [regex]::Matches($Content, $imagePattern)) {
             $isInlineCode = $false

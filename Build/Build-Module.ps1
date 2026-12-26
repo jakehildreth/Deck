@@ -27,9 +27,9 @@ if ($Host.Name -eq 'Visual Studio Code Host' -or
     $passThrough = @('-NoProfile', '-File', $PSCommandPath)
     if ($CalVer) { $passThrough += '-CalVer'; $passThrough += $CalVer }
     if ($Prerelease) { $passThrough += '-Prerelease'; $passThrough += $Prerelease }
-    if ($PublishToPSGallery) { $passThrough += '-PublishToPSGallery' }
+    if ($PublishToPSGallery.IsPresent) { $passThrough += '-PublishToPSGallery' }
     if ($PSGalleryAPIPath) { $passThrough += '-PSGalleryAPIPath'; $passThrough += $PSGalleryAPIPath }
-    if ($PublishToGitHub) { $passThrough += '-PublishToGitHub' }
+    if ($PublishToGitHub.IsPresent) { $passThrough += '-PublishToGitHub' }
 
     $previousPSGalleryAPIKey = $env:PSGALLERY_API_KEY
     $previousGitHubAPIKey = $env:GITHUB_TOKEN
@@ -161,7 +161,7 @@ Write-Host "Copying Fonts/ into build artefact..." -ForegroundColor Cyan
 Copy-Item -Path (Join-Path -Path $PSScriptRoot -ChildPath '..' 'Fonts') -Destination $artefactPath -Recurse -Force
 Write-Host "Fonts copied." -ForegroundColor Green
 
-if ($PublishToPSGallery) {
+if ($PublishToPSGallery.IsPresent) {
     if ($PSGalleryAPIKey) {
         Publish-PSResource -Path $artefactPath -ApiKey $PSGalleryAPIKey -Repository PSGallery -ErrorAction Stop
     } elseif ($PSGalleryAPIPath) {
@@ -172,7 +172,7 @@ if ($PublishToPSGallery) {
     }
 }
 
-if ($PublishToGitHub) {
+if ($PublishToGitHub.IsPresent) {
     . (Join-Path -Path $PSScriptRoot -ChildPath 'Invoke-DeckGitHubRelease.ps1')
     $releaseParams = @{
         ArtefactRoot = $artefactPath

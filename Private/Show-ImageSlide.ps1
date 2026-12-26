@@ -499,13 +499,13 @@ Key benefits of our solution.
             $grid.AddRow($leftPanel, $rightPanel) | Out-Null
 
             # Wrap grid in a panel if help or pagination is enabled, otherwise render directly
-            if ($IsFirstSlide -or $Settings.pagination -eq $true) {
+            if ($IsFirstSlide.IsPresent -or $Settings.pagination -eq $true) {
                 $outerPanel = [Spectre.Console.Panel]::new($grid)
                 $outerPanel.Expand = $true
                 $outerPanel.Padding = [Spectre.Console.Padding]::new(0, 0, 0, 0)
                 $outerPanel.Border = [Spectre.Console.BoxBorder]::None
 
-                if ($IsFirstSlide) {
+                if ($IsFirstSlide.IsPresent) {
                     $outerPanel.Header = [Spectre.Console.PanelHeader]::new("[grey39]press ? for help[/]")
                 } elseif ($Settings.pagination -eq $true) {
                     $paginationParams = @{
