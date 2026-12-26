@@ -497,6 +497,7 @@
     }
 }
 
+
 function Update-PresenterNotesOffset {
     <#
     .SYNOPSIS

@@ -69,10 +69,12 @@ function ConvertTo-ConsoleColor {
     return $nearestColor
 }
 
+
 function Get-TrueColorFg {
     param([int]$R, [int]$G, [int]$B)
     return "$ESC[38;2;${R};${G};${B}m"
 }
+
 
 function Get-TrueColorBg {
     param([int]$R, [int]$G, [int]$B)
