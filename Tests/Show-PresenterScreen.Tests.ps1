@@ -36,7 +36,7 @@ BeforeAll {
     Mock Out-SpectreHost { param($Data) $script:rendered = $Data }
 }
 
-Describe 'Show-PresenterScreen' {
+Describe 'Show-PresenterScreen' -Tag 'Integration' {
     BeforeEach {
         $script:rendered = $null
         $settings = @{
@@ -588,7 +588,7 @@ Get-Process
     }
 }
 
-Describe 'Update-PresenterNotesOffset' {
+Describe 'Update-PresenterNotesOffset' -Tag 'Integration' {
     It 'Returns <Expected> for <Action> from offset <Offset>' -ForEach @(
         @{ Action = 'NotesDown'; Offset = 3; MaximumOffset = 10; PageSize = 5; Expected = 4 }
         @{ Action = 'NotesUp'; Offset = 3; MaximumOffset = 10; PageSize = 5; Expected = 2 }

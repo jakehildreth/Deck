@@ -24,7 +24,7 @@ BeforeAll {
     Mock Get-SpectreRenderableSize { [PSCustomObject]@{ Width = 80; Height = 10 } }
 }
 
-Describe 'Show-ContentSlide' {
+Describe 'Show-ContentSlide' -Tag 'Unit' {
     Context 'When rendering a content slide with header' {
         BeforeAll {
             $slide = [PSCustomObject]@{

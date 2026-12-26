@@ -6,7 +6,7 @@ BeforeAll {
     New-Item -Path $script:testDir -ItemType Directory -Force | Out-Null
 }
 
-Describe 'ConvertTo-DeckSanitizedPresentation' {
+Describe 'ConvertTo-DeckSanitizedPresentation' -Tag 'Unit' {
     It 'Should preserve audience data and absolute source metadata without speaker notes' {
         $testFile = Join-Path $script:testDir 'speaker-notes.md'
         $content = @'

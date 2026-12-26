@@ -8,7 +8,7 @@ BeforeAll {
     }
 }
 
-Describe 'Invoke-DeckGitHubRelease' {
+Describe 'Invoke-DeckGitHubRelease' -Tag 'Unit' {
 
     Context 'When creating a true release' {
         BeforeAll {

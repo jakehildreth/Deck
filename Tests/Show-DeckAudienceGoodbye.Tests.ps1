@@ -3,7 +3,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Show-DeckAudienceGoodbye.ps1"
 }
 
-Describe 'Audience goodbye screen' {
+Describe 'Audience goodbye screen' -Tag 'Integration' {
     It 'Centers the ordinary goodbye message and clears the screen afterward' {
         $script:writes = @()
         Mock Get-TerminalDimension { @{ Width = 20; Height = 5 } }

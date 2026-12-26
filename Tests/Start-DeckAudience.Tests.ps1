@@ -16,7 +16,7 @@ BeforeAll {
     Mock Test-DeckAudienceCapability { }
 }
 
-Describe 'Audience CLI integration' {
+Describe 'Audience CLI integration' -Tag 'Integration' {
     It 'Rejects unsupported audience capabilities before connecting' {
         Mock Test-DeckAudienceCapability {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(

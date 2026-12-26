@@ -17,7 +17,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Complete-DeckPresenterHandshake.ps1"
 }
 
-Describe 'Presenter recovery handshake' {
+Describe 'Presenter recovery handshake' -Tag 'Integration' {
     BeforeEach {
         $script:sessions = @()
         $script:clients = @()

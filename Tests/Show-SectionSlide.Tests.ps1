@@ -13,7 +13,7 @@ BeforeAll {
     Import-Module PwshSpectreConsole -ErrorAction SilentlyContinue
 }
 
-Describe 'Show-SectionSlide' {
+Describe 'Show-SectionSlide' -Tag 'Unit' {
     Context 'When rendering a valid section slide' {
         BeforeAll {
             $slide = [PSCustomObject]@{

@@ -30,7 +30,7 @@ BeforeAll {
     }
 }
 
-Describe 'Show-Deck presenter startup integration' {
+Describe 'Show-Deck presenter startup integration' -Tag 'Integration' {
     It 'Passes the parsed presentation and StartSlide to presenter mode' {
         InModuleScope Deck {
             $file = Join-Path $TestDrive 'presenter.md'

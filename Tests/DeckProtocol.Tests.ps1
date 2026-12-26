@@ -6,7 +6,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Read-DeckProtocolMessage.ps1"
 }
 
-Describe 'Deck protocol framing' {
+Describe 'Deck protocol framing' -Tag 'Integration' {
     It 'Round-trips an absolute navigation snapshot in a little-endian length-prefixed envelope' {
         $stream = [System.IO.MemoryStream]::new()
         $payload = @{

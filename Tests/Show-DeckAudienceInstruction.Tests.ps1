@@ -2,7 +2,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Show-DeckAudienceInstruction.ps1"
 }
 
-Describe 'Audience instructions' {
+Describe 'Audience instructions' -Tag 'Integration' {
     BeforeEach {
         Mock Write-Host { }
     }

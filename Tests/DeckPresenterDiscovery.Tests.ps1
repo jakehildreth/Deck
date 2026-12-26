@@ -3,7 +3,7 @@ BeforeAll {
     Import-Module (Join-Path $modulePath 'Deck.psd1') -Force
 }
 
-Describe 'Presenter discovery' {
+Describe 'Presenter discovery' -Tag 'Integration' {
     BeforeEach {
         $script:temporaryRoot = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
         New-Item -Path $script:temporaryRoot -ItemType Directory -Force | Out-Null

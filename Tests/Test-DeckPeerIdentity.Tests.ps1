@@ -2,7 +2,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Test-DeckPeerIdentity.ps1"
 }
 
-Describe 'Test-DeckPeerIdentity' {
+Describe 'Test-DeckPeerIdentity' -Tag 'Integration' {
     It 'Allows matching non-elevated Windows peers' {
         $presenter = [pscustomobject]@{ User = 'S-1-5-21-user'; IsElevated = $false }
         $audience = [pscustomobject]@{ User = 'S-1-5-21-user'; IsElevated = $false }

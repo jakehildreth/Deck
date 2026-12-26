@@ -2,7 +2,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Resolve-DeckHeadingFont.ps1"
 }
 
-Describe 'Resolve-DeckHeadingFont' {
+Describe 'Resolve-DeckHeadingFont' -Tag 'Unit' {
     It 'Uses the Spectre built-in font for a default title heading' {
         Resolve-DeckHeadingFont -HeadingLevel 1 -Settings @{ h1 = 'default' } |
             Should -BeNullOrEmpty

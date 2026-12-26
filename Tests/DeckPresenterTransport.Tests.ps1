@@ -15,7 +15,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Close-DeckPresenterSession.ps1"
 }
 
-Describe 'Deck presenter transport' {
+Describe 'Deck presenter transport' -Tag 'Integration' {
     BeforeEach {
         $script:sessions = @()
         $script:connections = @()

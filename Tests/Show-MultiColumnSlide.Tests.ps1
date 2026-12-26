@@ -17,7 +17,7 @@ BeforeAll {
     Mock Get-SpectreRenderableSize { [PSCustomObject]@{ Width = 80; Height = 10 } }
 }
 
-Describe 'Show-MultiColumnSlide' {
+Describe 'Show-MultiColumnSlide' -Tag 'Unit' {
     BeforeAll {
         $mockSettings = @{
             background = 'Black'

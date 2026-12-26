@@ -18,7 +18,7 @@ BeforeAll {
     Mock Test-DeckAudienceCapability { }
 }
 
-Describe 'Audience startup cancellation' {
+Describe 'Audience startup cancellation' -Tag 'Integration' {
     It 'Cancels a pending connection attempt locally' {
         $endpoint = if ($IsWindows) {
             "deck-audience-cancel-$([guid]::NewGuid().ToString('N'))"

@@ -2,7 +2,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegment.ps1"
 }
 
-Describe 'ConvertTo-CodeBlockSegment' {
+Describe 'ConvertTo-CodeBlockSegment' -Tag 'Unit' {
     It 'Keeps a fenced Markdown table as code without duplicating trailing text' {
         $content = @'
 Before

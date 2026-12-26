@@ -6,7 +6,7 @@ BeforeAll {
     New-Item -Path $script:testDir -ItemType Directory -Force | Out-Null
 }
 
-Describe 'ConvertFrom-DeckMarkdown' {
+Describe 'ConvertFrom-DeckMarkdown' -Tag 'Unit' {
     Context 'When parsing markdown with YAML frontmatter' {
         BeforeAll {
             $testFile = Join-Path $script:testDir 'test-with-yaml.md'

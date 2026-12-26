@@ -4,7 +4,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Show-DeckPresenterView.ps1"
 }
 
-Describe 'Presenter view lifecycle' {
+Describe 'Presenter view lifecycle' -Tag 'Integration' {
     It 'Shows the below-minimum warning instead of <View> and recovers that view' -ForEach @(
         @{ View = 'Help'; ExpectedText = 'Presenter help' }
         @{ View = 'End'; ExpectedText = 'End of Deck' }

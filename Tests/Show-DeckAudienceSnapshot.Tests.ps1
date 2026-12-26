@@ -8,7 +8,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Show-DeckAudienceSnapshot.ps1"
 }
 
-Describe 'Audience snapshot rendering' {
+Describe 'Audience snapshot rendering' -Tag 'Integration' {
     It 'Renders the absolute slide and bullet state with retained source metadata' {
         $slide = [pscustomobject]@{ Content = '### Audience'; SourceFile = '/tmp/source.md'; TotalProgressiveBullets = 2; Overrides = [pscustomobject]@{ autoAdvance = 100 } }
         $presentation = [pscustomobject]@{

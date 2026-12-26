@@ -7,7 +7,7 @@ BeforeAll {
     function Show-ContentSlide { }
 }
 
-Describe 'Show-DeckSlide' {
+Describe 'Show-DeckSlide' -Tag 'Unit' {
     It 'Passes source metadata to relative image rendering' {
         $slide = [pscustomobject]@{
             Content = "![diagram](images/diagram.png)`nCaption"

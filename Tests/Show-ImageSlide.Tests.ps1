@@ -33,7 +33,7 @@ BeforeAll {
     Mock Out-SpectreHost { param($Data) $script:rendered = $Data }
 }
 
-Describe 'Show-ImageSlide' {
+Describe 'Show-ImageSlide' -Tag 'Unit' {
     BeforeEach {
         $script:rendered = $null
     }

@@ -3,7 +3,7 @@ BeforeAll {
     Get-ChildItem -Path $PSScriptRoot/../Private/*.ps1 | ForEach-Object { . $_.FullName }
 }
 
-Describe 'New-TableRenderable' {
+Describe 'New-TableRenderable' -Tag 'Unit' {
     Context 'Basic table parsing' {
         It 'Should return a renderable for a simple markdown table' {
             $md = @'

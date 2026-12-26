@@ -24,7 +24,7 @@ BeforeAll {
     Mock Test-DeckTerminalRenderingCapability { }
 }
 
-Describe 'Presenter startup' {
+Describe 'Presenter startup' -Tag 'Integration' {
     It 'Accepts exactly the 77x17 minimum presenter terminal' {
         { Test-DeckPresenterCapability -Width 77 -Height 17 } | Should -Not -Throw
     }

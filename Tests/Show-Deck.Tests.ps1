@@ -44,7 +44,7 @@ Content here
     Set-Content -Path $script:multiSlideFile -Value $multiContent
 }
 
-Describe 'Show-Deck' {
+Describe 'Show-Deck' -Tag 'Integration' {
     Context 'Parameter Types' {
         It 'Should accept string for Path parameter' {
             $paramInfo = (Get-Command Show-Deck).Parameters['Path']

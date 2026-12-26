@@ -17,7 +17,7 @@ BeforeAll {
     }
 }
 
-Describe 'Presenter terminal capabilities' {
+Describe 'Presenter terminal capabilities' -Tag 'Integration' {
     It 'Validates ANSI cursor control clearing UTF-8 box drawing and Spectre rendering' {
         $capability = Test-DeckTerminalRenderingCapability -DetectedCapability (New-TestDetectedCapability)
 

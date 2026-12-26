@@ -3,7 +3,7 @@ BeforeAll {
     . $PSScriptRoot/../Private/Show-SadFace.ps1
 }
 
-Describe 'Import-DeckDependency' {
+Describe 'Import-DeckDependency' -Tag 'Unit' {
     Context 'When TextMate is available' {
         It 'Should import TextMate successfully' {
             { Import-DeckDependency } | Should -Not -Throw
@@ -24,7 +24,7 @@ Describe 'Import-DeckDependency' {
     }
 }
 
-Describe 'Show-SadFace' {
+Describe 'Show-SadFace' -Tag 'Unit' {
     Context 'When called' {
         It 'Should not throw errors' {
             { Show-SadFace } | Should -Not -Throw

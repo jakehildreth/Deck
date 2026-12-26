@@ -13,7 +13,7 @@ BeforeAll {
     Import-Module PwshSpectreConsole -ErrorAction SilentlyContinue
 }
 
-Describe 'Show-TitleSlide' {
+Describe 'Show-TitleSlide' -Tag 'Unit' {
     Context 'When rendering a valid title slide' {
         BeforeAll {
             $slide = [PSCustomObject]@{
