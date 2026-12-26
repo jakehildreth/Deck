@@ -52,5 +52,6 @@ function Resolve-DeckDiscovery {
         $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
 
-    return [System.IO.File]::ReadAllText($path) | ConvertFrom-Json
+    return [System.IO.File]::ReadAllText($path) |
+        ConvertFrom-Json
 }

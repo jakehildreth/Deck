@@ -154,7 +154,9 @@ Key benefits of our solution.
 
             # Parse content to separate text from the first real image.
             $contentSegments = @(ConvertTo-CodeBlockSegment -Content $Slide.Content -IncludeImages)
-            $imageSegment = $contentSegments | Where-Object Type -eq 'Image' | Select-Object -First 1
+            $imageSegment = $contentSegments |
+                Where-Object Type -eq 'Image' |
+                Select-Object -First 1
 
             if (-not $imageSegment) {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
@@ -490,13 +492,16 @@ Key benefits of our solution.
             $grid = [Spectre.Console.Grid]::new()
             $leftColumn = [Spectre.Console.GridColumn]::new()
             $leftColumn.Width = $contentWidth
-            $grid.AddColumn($leftColumn) | Out-Null
+            $grid.AddColumn($leftColumn) |
+                Out-Null
 
             $rightColumn = [Spectre.Console.GridColumn]::new()
             $rightColumn.Width = $imageColumnWidth
-            $grid.AddColumn($rightColumn) | Out-Null
+            $grid.AddColumn($rightColumn) |
+                Out-Null
 
-            $grid.AddRow($leftPanel, $rightPanel) | Out-Null
+            $grid.AddRow($leftPanel, $rightPanel) |
+                Out-Null
 
             # Wrap grid in a panel if help or pagination is enabled, otherwise render directly
             if ($IsFirstSlide.IsPresent -or $Settings.pagination -eq $true) {

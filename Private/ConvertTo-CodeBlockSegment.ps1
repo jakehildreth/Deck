@@ -210,7 +210,8 @@ console.log("Hello!");
     }
 
     # Code wins if another match starts at the same position.
-    $allMatches = $allMatches | Sort-Object -Property Index, @{ Expression = { if ($_.Type -eq 'Code') { 0 } else { 1 } } }
+    $allMatches = $allMatches |
+        Sort-Object -Property Index, @{ Expression = { if ($_.Type -eq 'Code') { 0 } else { 1 } } }
 
     foreach ($item in $allMatches) {
         if ($item.Index -lt $lastIndex) {

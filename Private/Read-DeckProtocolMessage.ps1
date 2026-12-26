@@ -54,7 +54,8 @@ function Read-DeckProtocolMessage {
 
     $maximumLength = 0
     if ($ExpectedMessageType.Count -eq 0) {
-        $maximumLength = ($definition.FrameLimits.Values | Measure-Object -Maximum).Maximum
+        $maximumLength = ($definition.FrameLimits.Values |
+            Measure-Object -Maximum).Maximum
     } else {
         foreach ($messageType in $ExpectedMessageType) {
             $messageLimit = $definition.FrameLimits[$messageType]

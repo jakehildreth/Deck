@@ -57,7 +57,8 @@ function New-DeckPresenterSession {
 
             if (-not $IsWindows) {
                 $directoryCreationStarted = $true
-                New-Item -Path $directory -ItemType Directory -ErrorAction Stop | Out-Null
+                New-Item -Path $directory -ItemType Directory -ErrorAction Stop |
+                    Out-Null
                 $ownsDirectory = $true
                 $directoryMode = [System.IO.UnixFileMode]::UserRead -bor [System.IO.UnixFileMode]::UserWrite -bor [System.IO.UnixFileMode]::UserExecute
                 [System.IO.File]::SetUnixFileMode($directory, $directoryMode)
@@ -81,7 +82,8 @@ function New-DeckPresenterSession {
             $listener = New-DeckPresenterListener -Session $session
             $session.Listener = $listener
             $discoveryRegistrationStarted = $true
-            Register-DeckDiscovery -TemporaryRoot $TemporaryRoot -PairingCode $pairingCode -SessionId $sessionId -Endpoint $endpoint | Out-Null
+            Register-DeckDiscovery -TemporaryRoot $TemporaryRoot -PairingCode $pairingCode -SessionId $sessionId -Endpoint $endpoint |
+                Out-Null
             $ownsDiscovery = $true
             $session.OwnsDiscovery = $true
             return $session

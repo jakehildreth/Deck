@@ -47,7 +47,8 @@ function Start-DeckPresenter {
             $count
         }
     )
-    $delays = [double[]]@($Presentation.Slides | ForEach-Object {
+    $delays = [double[]]@($Presentation.Slides |
+        ForEach-Object {
         if ($_.Overrides -and $_.Overrides.ContainsKey('autoAdvance')) {
             [double]$_.Overrides.autoAdvance
         } else {

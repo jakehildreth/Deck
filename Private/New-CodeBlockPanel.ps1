@@ -83,7 +83,8 @@ function New-CodeBlockPanel {
             if ($Language -eq 'markdown') {
                 $formatParams['Alternate'] = $true
             }
-            $codeRenderable = $Content | Format-TextMate @formatParams
+            $codeRenderable = $Content |
+                Format-TextMate @formatParams
             # TextMate 0.4+ returns a document; older versions return the renderable directly.
             if ($codeRenderable.PSObject.Methods['ToSpectre']) {
                 $codeRenderable = $codeRenderable.ToSpectre()

@@ -88,7 +88,8 @@ function Receive-DeckPresentation {
 
     $renderError = $null
     try {
-        & $Render $presentationMessage.payload $snapshotMessage.payload | Out-Null
+        & $Render $presentationMessage.payload $snapshotMessage.payload |
+            Out-Null
     } catch {
         $renderError = $_
         Write-DeckProtocolMessage -Stream $Connection.Stream -MessageType 'renderError' -SessionId $Connection.SessionId -Revision $snapshotMessage.revision -Payload @{ reason = $renderError.Exception.Message }

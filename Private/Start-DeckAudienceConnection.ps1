@@ -41,7 +41,9 @@ function Start-DeckAudienceConnection {
             '.', $Endpoint, [System.IO.Pipes.PipeDirection]::InOut,
             [System.IO.Pipes.PipeOptions]::Asynchronous
         )
-        $connectMethod = $client.GetType().GetMethods() | Where-Object { $_.Name -eq 'Connect' -and $_.GetParameters().Count -eq 0 } | Select-Object -First 1
+        $connectMethod = $client.GetType().GetMethods() |
+            Where-Object { $_.Name -eq 'Connect' -and $_.GetParameters().Count -eq 0 } |
+            Select-Object -First 1
         $connectAction = [System.Action][System.Delegate]::CreateDelegate([System.Action], $client, $connectMethod)
         $connectTask = [System.Threading.Tasks.Task]::Run($connectAction)
     } catch {

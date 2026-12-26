@@ -275,7 +275,8 @@
                     if ($useHighlighting) {
                         $formatParams = @{ Language = $segment.Language }
                         if ($segment.Language -eq 'markdown') { $formatParams['Alternate'] = $true }
-                        $codeRenderable = $codeText | Format-TextMate @formatParams
+                        $codeRenderable = $codeText |
+                            Format-TextMate @formatParams
                         # TextMate 0.4+ returns a document; older versions return the renderable directly.
                         if ($codeRenderable.PSObject.Methods['ToSpectre']) {
                             $codeRenderable = $codeRenderable.ToSpectre()
@@ -390,7 +391,8 @@
         $console.Profile.Width = $contentWidth + 2
         $segments = [Spectre.Console.RenderableExtensions]::GetSegments($Renderable, $console)
         $renderedLines = [Spectre.Console.Rendering.Segment]::SplitLines($segments)
-        foreach ($renderedLine in ($renderedLines | Select-Object -First $LineCount)) {
+        foreach ($renderedLine in ($renderedLines |
+            Select-Object -First $LineCount)) {
             $markup = foreach ($segment in $renderedLine) {
                 if ($segment.IsLineBreak) { continue }
                 $text = [Spectre.Console.Markup]::Escape($segment.Text)
@@ -407,7 +409,8 @@
     $contentLines = if ($parsedLines.Count -eq 0) {
         @([PSCustomObject]@{ Text = ' No non-title content'; Style = 'dim' })
     } else {
-        $totalContentHeight = ($parsedLines | Measure-Object -Property Height -Sum).Sum
+        $totalContentHeight = ($parsedLines |
+            Measure-Object -Property Height -Sum).Sum
         if ($totalContentHeight -gt $contentHeight) {
             $visibleLines = [System.Collections.Generic.List[object]]::new()
             $visibleHeight = 0
@@ -466,7 +469,9 @@
     $wrappedNotes = @(& $wrapNotes -Paragraphs ($notes -split '\r?\n') -Width $contentWidth)
     $maximumNotesOffset = [Math]::Max(0, $wrappedNotes.Count - $contentHeight)
     $effectiveNotesOffset = [Math]::Min($NotesOffset, $maximumNotesOffset)
-    $noteLines = @($wrappedNotes | Select-Object -Skip $effectiveNotesOffset -First $contentHeight | ForEach-Object {
+    $noteLines = @($wrappedNotes |
+        Select-Object -Skip $effectiveNotesOffset -First $contentHeight |
+        ForEach-Object {
         [PSCustomObject]@{
             Text  = ' ' + (ConvertTo-TruncatedText -Text $_ -Width $contentWidth)
             Style = if ($hasNotes) { $null } else { 'dim' }
@@ -475,7 +480,8 @@
     $noteLines = @([PSCustomObject]@{ Text = ' NOTES'; Style = 'bold' }) + $noteLines
 
     $left = New-SpectreLayout -Name left -Ratio 1 -Data (& $newRows -Lines $contentLines)
-    $dividerText = ((1..$bodyHeight | ForEach-Object { '│' }) -join "`n")
+    $dividerText = ((1..$bodyHeight |
+        ForEach-Object { '│' }) -join "`n")
     $divider = New-SpectreLayout -Name divider -Data (& $newText -Text $dividerText -Style 'dim')
     $divider.Size = 1
     $right = New-SpectreLayout -Name right -Ratio 1 -Data (& $newRows -Lines $noteLines)

@@ -202,7 +202,8 @@ Get-Process | Where-Object CPU -gt 100
             }
 
             # Split only at delimiters outside fenced and inline code.
-            $columns = Split-DeckColumnContent -Content $bodyContent | ForEach-Object { $_.Trim() }
+            $columns = Split-DeckColumnContent -Content $bodyContent |
+                ForEach-Object { $_.Trim() }
 
             Write-Verbose "  Detected $($columns.Count) columns"
 
@@ -259,11 +260,13 @@ Get-Process | Where-Object CPU -gt 100
                 $maxWidths = @()
                 foreach ($columnContent in $columns) {
                     if ($columnContent) {
-                        $colMax = ($columnContent -split "`r?`n" | ForEach-Object {
+                        $colMax = ($columnContent -split "`r?`n" |
+                            ForEach-Object {
                             $stripped = $_ -replace '<([a-zA-Z][a-zA-Z0-9]*)>(.*?)</\1>', '$2'
                             $stripped = $stripped -replace '<span\s+style=[''"]color:\s*([a-zA-Z][a-zA-Z0-9]*)[''"]>(.*?)</span>', '$2'
                             $stripped.Length
-                        } | Measure-Object -Maximum).Maximum
+                        } |
+                            Measure-Object -Maximum).Maximum
                         $maxWidths += $colMax
                     } else {
                         $maxWidths += 0
@@ -306,7 +309,8 @@ Get-Process | Where-Object CPU -gt 100
                             # Render text, filtering progressive bullets against the global counter
                             # Resolve the fade tone once (validates fadeColor, falls back to dim)
                             $fade = Resolve-FadeStyle -Settings $Settings
-                            $textLines = $segment.Content -split "`r?`n" | ForEach-Object {
+                            $textLines = $segment.Content -split "`r?`n" |
+                                ForEach-Object {
                                 if ($_ -match '^\s*\*\s+') {
                                     $progressiveBulletCount++
                                     if ($visibleBulletCount -lt $VisibleBullets) {
@@ -365,11 +369,13 @@ Get-Process | Where-Object CPU -gt 100
                 $gridColumn = [Spectre.Console.GridColumn]::new()
                 $gridColumn.NoWrap = $false
                 $gridColumn.Padding = [Spectre.Console.Padding]::new(2, 0, 2, 0)  # Horizontal padding
-                $grid.AddColumn($gridColumn) | Out-Null
+                $grid.AddColumn($gridColumn) |
+                    Out-Null
             }
 
             # Add content as a single row with all columns
-            $grid.AddRow($columnRenderables.ToArray()) | Out-Null
+            $grid.AddRow($columnRenderables.ToArray()) |
+                Out-Null
 
             # Measure height from unfiltered content so progressive bullet reveals
             # don't shift the layout. Compute once, cache on the slide object.
@@ -388,7 +394,8 @@ Get-Process | Where-Object CPU -gt 100
                             } elseif ($segment.Type -eq 'Table') {
                                 $measureParts.Add((New-TableRenderable -RawTable $segment.RawTable))
                             } else {
-                                $measureLines = $segment.Content -split "`r?`n" | ForEach-Object { ConvertTo-SpectreMarkup -Text $_ }
+                                $measureLines = $segment.Content -split "`r?`n" |
+                                    ForEach-Object { ConvertTo-SpectreMarkup -Text $_ }
                                 $measureParts.Add([Spectre.Console.Markup]::new(($measureLines -join "`n")))
                             }
                         }
@@ -406,9 +413,11 @@ Get-Process | Where-Object CPU -gt 100
                     $mgc = [Spectre.Console.GridColumn]::new()
                     $mgc.NoWrap = $false
                     $mgc.Padding = [Spectre.Console.Padding]::new(2, 0, 2, 0)
-                    $measureGrid.AddColumn($mgc) | Out-Null
+                    $measureGrid.AddColumn($mgc) |
+                        Out-Null
                 }
-                $measureGrid.AddRow($measureColumns.ToArray()) | Out-Null
+                $measureGrid.AddRow($measureColumns.ToArray()) |
+                    Out-Null
                 $measureRenderables = [System.Collections.Generic.List[object]]::new($renderables)
                 $measureRenderables.Add($measureGrid)
                 $measureRows = [Spectre.Console.Rows]::new([object[]]$measureRenderables.ToArray())
@@ -425,7 +434,9 @@ Get-Process | Where-Object CPU -gt 100
             $rows = [Spectre.Console.Rows]::new([object[]]$renderables.ToArray())
 
             # Calculate padding using the cached full-content height
-            $hasCodeBlocks = $columnRenderables | ForEach-Object { $_ } | Where-Object { $_ -is [Spectre.Console.Panel] }
+            $hasCodeBlocks = $columnRenderables |
+                ForEach-Object { $_ } |
+                Where-Object { $_ -is [Spectre.Console.Panel] }
             $heightBuffer = if ($hasCodeBlocks) { 2 } else { 0 }
 
             $borderHeight = 2

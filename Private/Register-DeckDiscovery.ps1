@@ -54,7 +54,8 @@ function Register-DeckDiscovery {
         )
         $writer = [System.IO.StreamWriter]::new($stream, [System.Text.UTF8Encoding]::new($false))
         try {
-            $writer.Write((@{ SessionId = $SessionId; Endpoint = $Endpoint } | ConvertTo-Json -Compress))
+            $writer.Write((@{ SessionId = $SessionId; Endpoint = $Endpoint } |
+                ConvertTo-Json -Compress))
         } finally {
             $writer.Dispose()
         }

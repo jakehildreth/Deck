@@ -434,7 +434,8 @@
                         # Multi-column slide - basic check (harder to validate precisely)
                         $columns = $slide.Content -split '\|\|\|'
                         foreach ($col in $columns) {
-                            $convertedLines = ($col.Trim() -split "`r?`n") | ForEach-Object { ConvertTo-SpectreMarkup -Text $_ }
+                            $convertedLines = ($col.Trim() -split "`r?`n") |
+                                ForEach-Object { ConvertTo-SpectreMarkup -Text $_ }
                             $testText = [Spectre.Console.Markup]::new(($convertedLines -join "`n"))
                             $testSize = Get-SpectreRenderableSize -Renderable $testText -ContainerWidth ([math]::Floor($windowWidth / $columns.Count))
                             if ($testSize.Height -gt $windowHeight - 4) {
@@ -497,7 +498,8 @@
                             }
 
                             if ($bodyContent) {
-                                $convertedLines = ($bodyContent -split "`r?`n") | ForEach-Object { ConvertTo-SpectreMarkup -Text $_ }
+                                $convertedLines = ($bodyContent -split "`r?`n") |
+                                    ForEach-Object { ConvertTo-SpectreMarkup -Text $_ }
                                 $testMarkup = [Spectre.Console.Markup]::new(($convertedLines -join "`n"))
                                 $testRenderables.Add($testMarkup)
                             }
@@ -534,7 +536,8 @@
                         }
 
                         if ($bodyContent.Trim()) {
-                            $convertedLines = ($bodyContent.Trim() -split "`r?`n") | ForEach-Object { ConvertTo-SpectreMarkup -Text $_ }
+                            $convertedLines = ($bodyContent.Trim() -split "`r?`n") |
+                                ForEach-Object { ConvertTo-SpectreMarkup -Text $_ }
                             $testMarkup = [Spectre.Console.Markup]::new(($convertedLines -join "`n"))
                             $testRenderables.Add($testMarkup)
                         }
@@ -651,9 +654,13 @@
                     )
 
                     # Render table and prompt to strings to measure height
-                    $tableRenderable = $helpData | Format-SpectreTable -Property $properties -Border Rounded -Title "Navigation Controls" | Format-SpectreAligned -HorizontalAlignment Center
-                    $promptRenderable = "`n[dim]Press any key to return to Deck...[/]" | Format-SpectreAligned -HorizontalAlignment Center
-                    $combinedRenderable = @($tableRenderable, $promptRenderable) | Format-SpectreRows
+                    $tableRenderable = $helpData |
+                        Format-SpectreTable -Property $properties -Border Rounded -Title "Navigation Controls" |
+                        Format-SpectreAligned -HorizontalAlignment Center
+                    $promptRenderable = "`n[dim]Press any key to return to Deck...[/]" |
+                        Format-SpectreAligned -HorizontalAlignment Center
+                    $combinedRenderable = @($tableRenderable, $promptRenderable) |
+                        Format-SpectreRows
 
                     # Get the rendered size
                     $renderSize = Get-SpectreRenderableSize -Renderable $combinedRenderable -ContainerWidth $windowWidth
@@ -674,7 +681,8 @@
                     Write-Host ("`n" * $topPadding) -NoNewline
 
                     # Output the help content
-                    $combinedRenderable | Out-SpectreHost
+                    $combinedRenderable |
+                        Out-SpectreHost
                     if ($useSyncOutput) { Write-Host "`e[?2026l" -NoNewline }
 
                     $null = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')

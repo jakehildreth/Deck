@@ -81,7 +81,8 @@ function New-TableRenderable {
 
     process {
         # Split into non-empty lines
-        $lines = $RawTable -split "`r?`n" | Where-Object { $_.Trim() -ne '' }
+        $lines = $RawTable -split "`r?`n" |
+            Where-Object { $_.Trim() -ne '' }
 
         if ($lines.Count -lt 2) {
             Write-Warning 'Table requires at least a header and separator row'
@@ -89,7 +90,8 @@ function New-TableRenderable {
         }
 
         # --- parse header row ---
-        $rawHeaderCells = @($lines[0].Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
+        $rawHeaderCells = @($lines[0].Trim().Trim('|') -split '\|' |
+            ForEach-Object { $_.Trim() })
         $columnWidths = @()
         if ($MaxWidth -gt 0) {
             $columnCount = $rawHeaderCells.Count
@@ -112,7 +114,8 @@ function New-TableRenderable {
             }
         }
         # Property keys retain full header text so truncated duplicate labels cannot collapse columns.
-        $headerCells = @($rawHeaderCells | ForEach-Object { ConvertTo-TableCell -Text $_ })
+        $headerCells = @($rawHeaderCells |
+            ForEach-Object { ConvertTo-TableCell -Text $_ })
         $truncateCell = {
             param([string]$Markup, [int]$Width)
             $visibleText = [Spectre.Console.Markup]::Remove($Markup)
@@ -127,7 +130,8 @@ function New-TableRenderable {
         }
 
         # --- parse separator row for alignment ---
-        $separatorCells = @($lines[1].Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
+        $separatorCells = @($lines[1].Trim().Trim('|') -split '\|' |
+            ForEach-Object { $_.Trim() })
 
         # Build -Property array with alignment from separator row
         $properties = for ($i = 0; $i -lt $headerCells.Count; $i++) {
@@ -157,10 +161,13 @@ function New-TableRenderable {
         }
 
         # --- build PSCustomObjects from data rows ---
-        $dataLines = $lines | Select-Object -Skip 2
+        $dataLines = $lines |
+            Select-Object -Skip 2
         $dataObjects = foreach ($dataLine in $dataLines) {
-            $rawCells = @($dataLine.Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
-            $cells = @($rawCells | ForEach-Object { ConvertTo-TableCell -Text $_ })
+            $rawCells = @($dataLine.Trim().Trim('|') -split '\|' |
+                ForEach-Object { $_.Trim() })
+            $cells = @($rawCells |
+                ForEach-Object { ConvertTo-TableCell -Text $_ })
             if ($columnWidths.Count -gt 0) {
                 for ($index = 0; $index -lt $cells.Count -and $index -lt $columnWidths.Count; $index++) {
                     $cells[$index] = & $truncateCell -Markup $cells[$index] -Width $columnWidths[$index]

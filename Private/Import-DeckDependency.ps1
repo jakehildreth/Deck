@@ -94,7 +94,8 @@ function Import-DeckDependency {
         }
 
         # Check if module is installed
-        $module = Get-Module -ListAvailable -Name TextMate | Select-Object -First 1
+        $module = Get-Module -ListAvailable -Name TextMate |
+            Select-Object -First 1
 
         if (-not $module) {
             Write-Warning 'TextMate module not found. Attempting to install...'

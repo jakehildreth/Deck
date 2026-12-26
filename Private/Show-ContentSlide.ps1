@@ -227,13 +227,15 @@ Get-Process | Select-Object Name
                 if (-not $Slide.PSObject.Properties['MaxLineLength']) {
                     $lines = $bodyContent -split "`r?`n"
                     # Strip HTML color tags before measuring length (rendered length, not raw)
-                    $maxLength = ($lines | ForEach-Object {
+                    $maxLength = ($lines |
+                        ForEach-Object {
                         # Remove <colorname>text</colorname> tags
                         $stripped = $_ -replace '<([a-zA-Z][a-zA-Z0-9]*)>(.*?)</\1>', '$2'
                         # Remove <span style="color:colorname">text</span> tags
                         $stripped = $stripped -replace '<span\s+style=[''"]color:\s*([a-zA-Z][a-zA-Z0-9]*)[''"]>(.*?)</span>', '$2'
                         $stripped.Length
-                    } | Measure-Object -Maximum).Maximum
+                    } |
+                        Measure-Object -Maximum).Maximum
                     Add-Member -InputObject $Slide -NotePropertyName 'MaxLineLength' -NotePropertyValue $maxLength -Force
                 }
             }
@@ -341,7 +343,8 @@ Get-Process | Select-Object Name
                         if ($Slide.PSObject.Properties['MaxLineLength']) {
                             $maxLineLength = $Slide.MaxLineLength
                         } else {
-                            $maxLineLength = ($lines | Measure-Object -Property Length -Maximum).Maximum
+                            $maxLineLength = ($lines |
+                                Measure-Object -Property Length -Maximum).Maximum
                         }
 
                         # Calculate padding to center the block within the panel
@@ -369,7 +372,8 @@ Get-Process | Select-Object Name
                         }
 
                         # Rebuild content with padding
-                        $paddedLines = $convertedLines | ForEach-Object {
+                        $paddedLines = $convertedLines |
+                            ForEach-Object {
                             (" " * $leftPadding) + $_
                         }
                         $paddedContent = $paddedLines -join "`n"
@@ -397,7 +401,8 @@ Get-Process | Select-Object Name
             $remainingSpace = $windowHeight - $actualContentHeight - $borderHeight
 
             # If slide contains images, reduce bottom padding slightly to prevent cutoff
-            $hasImages = $filteredSegments | Where-Object { $_.Type -eq 'Image' }
+            $hasImages = $filteredSegments |
+                Where-Object { $_.Type -eq 'Image' }
             if ($hasImages) {
                 # Add buffer for image rendering
                 $remainingSpace = $remainingSpace - 1
