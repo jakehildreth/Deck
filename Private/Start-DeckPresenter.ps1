@@ -87,7 +87,13 @@ function Start-DeckPresenter {
                         if ($handshakeResult.Status -eq 'Ready') {
                             break
                         }
-                        throw [System.IO.IOException]::new($handshakeResult.Reason)
+                        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                            [System.IO.IOException]::new($handshakeResult.Reason),
+                            'DeckPresenterHandshakeRejected',
+                            [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                            $session
+                        )
+                        Invoke-DeckPresenterHandshakeError -ErrorRecord $errorRecord
                     }
                     if ((Get-DeckPresenterAction) -eq 'Exit') {
                         return

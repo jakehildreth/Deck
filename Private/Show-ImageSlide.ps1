@@ -156,7 +156,13 @@ Key benefits of our solution.
             $imageSegment = $contentSegments | Where-Object Type -eq 'Image' | Select-Object -First 1
 
             if (-not $imageSegment) {
-                throw "Image slide requires an image using ![alt](path) syntax"
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new('Image slide requires an image using ![alt](path) syntax'),
+                    'ImageSlideImageMissing',
+                    [System.Management.Automation.ErrorCategory]::InvalidData,
+                    $Slide
+                )
+                $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
 
             $imagePath = $imageSegment.Path

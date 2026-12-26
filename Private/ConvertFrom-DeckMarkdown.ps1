@@ -226,7 +226,13 @@
                 }
                 if (-not $isClosedFence) {
                     $lineNumber = [regex]::Matches($markdownContent.Substring(0, $fenceMatch.Index), '\r?\n').Count + 1
-                    throw "Unclosed code fence at line $lineNumber"
+                    $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                        [System.Management.Automation.RuntimeException]::new("Unclosed code fence at line $lineNumber"),
+                        'UnclosedCodeFence',
+                        [System.Management.Automation.ErrorCategory]::ParserError,
+                        $Path
+                    )
+                    $PSCmdlet.ThrowTerminatingError($errorRecord)
                 }
             }
 
@@ -257,7 +263,13 @@
                 $notesStart = $notesMatch.Index + $notesMatch.Length
                 $notesEnd = $protectedContent.IndexOf('-->', $notesStart, [System.StringComparison]::Ordinal)
                 if ($notesEnd -lt 0) {
-                    throw "Unclosed speaker notes block: expected '-->' before end of file."
+                    $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                        [System.Management.Automation.RuntimeException]::new("Unclosed speaker notes block: expected '-->' before end of file."),
+                        'UnclosedSpeakerNotes',
+                        [System.Management.Automation.ErrorCategory]::ParserError,
+                        $Path
+                    )
+                    $PSCmdlet.ThrowTerminatingError($errorRecord)
                 }
 
                 $placeholder = "___SPEAKERNOTES_${notesIndex}___"

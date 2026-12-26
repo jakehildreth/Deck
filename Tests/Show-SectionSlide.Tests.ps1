@@ -69,7 +69,7 @@ Describe 'Show-SectionSlide' -Tag 'Unit' {
             }
             
             { Show-SectionSlide -Slide $slide -Settings $settings } | 
-                Should -Throw -ExpectedMessage '*does not contain a valid ## heading*'
+                Should -Throw -ExpectedMessage '*does not contain a valid ## heading*' -ErrorId 'SectionSlideHeadingMissing,Show-SectionSlide'
         }
 
         It 'Should throw error when slide has # heading instead of ##' {
@@ -80,7 +80,7 @@ Describe 'Show-SectionSlide' -Tag 'Unit' {
             }
             
             { Show-SectionSlide -Slide $slide -Settings $settings } | 
-                Should -Throw -ExpectedMessage '*does not contain a valid ## heading*'
+                Should -Throw -ExpectedMessage '*does not contain a valid ## heading*' -ErrorId 'SectionSlideHeadingMissing,Show-SectionSlide'
         }
 
         It 'Should throw error when slide has ### heading instead of ##' {
@@ -91,7 +91,7 @@ Describe 'Show-SectionSlide' -Tag 'Unit' {
             }
             
             { Show-SectionSlide -Slide $slide -Settings $settings } | 
-                Should -Throw -ExpectedMessage '*does not contain a valid ## heading*'
+                Should -Throw -ExpectedMessage '*does not contain a valid ## heading*' -ErrorId 'SectionSlideHeadingMissing,Show-SectionSlide'
         }
     }
 

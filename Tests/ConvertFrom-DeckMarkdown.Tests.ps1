@@ -479,7 +479,7 @@ Get-Process
             Set-Content -Path $testFile -Value $content
 
             { ConvertFrom-DeckMarkdown -Path $testFile } |
-                Should -Throw 'Unclosed code fence at line 7'
+                Should -Throw -ExpectedMessage 'Unclosed code fence at line 7' -ErrorId 'UnclosedCodeFence,ConvertFrom-DeckMarkdown'
         }
 
         It 'Requires a closing fence with the same number of backticks' {
@@ -515,7 +515,7 @@ Visible content.
             Set-Content -Path $testFile -Value $content
 
             { ConvertFrom-DeckMarkdown -Path $testFile } |
-                Should -Throw '*Unclosed speaker notes block*'
+                Should -Throw -ExpectedMessage '*Unclosed speaker notes block*' -ErrorId 'UnclosedSpeakerNotes,ConvertFrom-DeckMarkdown'
         }
 
         It 'Should extract case-insensitive multiline notes with flexible delimiter whitespace' {

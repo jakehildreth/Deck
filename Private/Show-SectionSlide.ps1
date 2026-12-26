@@ -145,7 +145,13 @@ function Show-SectionSlide {
                 $sectionText = $Matches[1].Trim()
                 Write-Verbose "  Section: $sectionText"
             } else {
-                throw "Section slide does not contain a valid ## heading"
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new('Section slide does not contain a valid ## heading'),
+                    'SectionSlideHeadingMissing',
+                    [System.Management.Automation.ErrorCategory]::InvalidData,
+                    $Slide
+                )
+                $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
 
             # Check for color tags in heading text and extract color

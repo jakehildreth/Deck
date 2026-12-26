@@ -18,6 +18,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Update-DeckAudienceTimeout.ps1"
     . "$PSScriptRoot/../Private/Start-DeckPresenterHandshake.ps1"
     . "$PSScriptRoot/../Private/Complete-DeckPresenterHandshake.ps1"
+    . "$PSScriptRoot/../Private/Invoke-DeckPresenterHandshakeError.ps1"
     . "$PSScriptRoot/../Private/Get-TerminalDimension.ps1"
     . "$PSScriptRoot/../Private/Show-DeckPresenterView.ps1"
     . "$PSScriptRoot/../Private/Start-DeckPresenter.ps1"

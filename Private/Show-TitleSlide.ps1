@@ -136,7 +136,13 @@ function Show-TitleSlide {
                 $titleText = $Matches[1].Trim()
                 Write-Verbose "  Title: $titleText"
             } else {
-                throw "Title slide does not contain a valid # heading"
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new('Title slide does not contain a valid # heading'),
+                    'TitleSlideHeadingMissing',
+                    [System.Management.Automation.ErrorCategory]::InvalidData,
+                    $Slide
+                )
+                $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
 
             # Check for color tags in heading text and extract color

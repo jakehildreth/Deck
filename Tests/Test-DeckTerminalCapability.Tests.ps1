@@ -40,7 +40,7 @@ Describe 'Presenter terminal capabilities' -Tag 'Integration' {
         $detected.$Property = $Value
 
         { Test-DeckTerminalRenderingCapability -DetectedCapability $detected } |
-            Should -Throw -ErrorId 'DeckTerminalRenderingUnsupported,Test-DeckTerminalRenderingCapability'
+            Should -Throw -ErrorId 'DeckTerminalCapabilityMissing,Test-DeckTerminalRenderingCapability'
     }
 
     It 'Does not require a terminal brand synchronized output or true color' {

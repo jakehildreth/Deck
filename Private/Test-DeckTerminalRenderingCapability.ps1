@@ -52,10 +52,22 @@
             $DetectedCapability.OutputRedirected -or
             $DetectedCapability.Encoding -ne 'utf-8' -or
             $DetectedCapability.OutputEncoding -ne 'utf-8') {
-            throw [System.InvalidOperationException]::new('The connected terminal does not provide the required detected ANSI, UTF-8, interactive display, and host virtual-terminal capabilities.')
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                [System.InvalidOperationException]::new('The connected terminal does not provide the required detected ANSI, UTF-8, interactive display, and host virtual-terminal capabilities.'),
+                'DeckTerminalCapabilityMissing',
+                [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                $DetectedCapability
+            )
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
         if ($null -eq ('Spectre.Console.Markup' -as [type])) {
-            throw [System.InvalidOperationException]::new('Deck presenter and audience modes require Spectre.Console rendering.')
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                [System.InvalidOperationException]::new('Deck presenter and audience modes require Spectre.Console rendering.'),
+                'SpectreRenderingUnavailable',
+                [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                $DetectedCapability
+            )
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
 
         $writer = [System.IO.StringWriter]::new()
@@ -87,7 +99,13 @@
         if ($capability.AnsiCursorControl -and $capability.AnsiClearing -and $capability.BoxDrawing -and $capability.SpectreRendering) {
             return $capability
         }
-        throw [System.InvalidOperationException]::new('The terminal could not render the required ANSI cursor, clearing, and box-drawing probe.')
+        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+            [System.InvalidOperationException]::new('The terminal could not render the required ANSI cursor, clearing, and box-drawing probe.'),
+            'DeckTerminalRenderingProbeFailed',
+            [System.Management.Automation.ErrorCategory]::InvalidOperation,
+            $capability
+        )
+        $PSCmdlet.ThrowTerminatingError($errorRecord)
     } catch {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
             $_.Exception,

@@ -34,10 +34,22 @@ function Test-DeckPresenterCapability {
     if ($Width -eq 0 -or $Height -eq 0) {
         try {
             if ([Console]::IsInputRedirected) {
-                throw [System.InvalidOperationException]::new('Presenter mode requires interactive keyboard input.')
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new('Presenter mode requires interactive keyboard input.'),
+                    'PresenterKeyboardInputRequired',
+                    [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                    $Host
+                )
+                $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
             if ([Console]::IsOutputRedirected) {
-                throw [System.InvalidOperationException]::new('Presenter mode requires an interactive terminal display.')
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new('Presenter mode requires an interactive terminal display.'),
+                    'PresenterTerminalDisplayRequired',
+                    [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                    $Host
+                )
+                $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
             $rawUi = $Host.UI.RawUI
             $null = $rawUi.KeyAvailable

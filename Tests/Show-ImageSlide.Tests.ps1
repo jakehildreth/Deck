@@ -38,6 +38,16 @@ Describe 'Show-ImageSlide' -Tag 'Unit' {
         $script:rendered = $null
     }
 
+    It 'Rejects a slide without an image' {
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = 'Text only'
+        }
+
+        { Show-ImageSlide -Slide $slide -Settings @{} } |
+            Should -Throw -ExpectedMessage '*Image slide requires an image using*' -ErrorId 'ImageSlideImageMissing,Show-ImageSlide'
+    }
+
     Context 'When code fences contain image examples' {
         It 'Uses the real image outside the fence for the right panel' {
             $slide = [PSCustomObject]@{

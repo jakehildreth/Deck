@@ -112,7 +112,7 @@ Describe 'Show-TitleSlide' -Tag 'Unit' {
             }
             
             { Show-TitleSlide -Slide $slide -Settings $settings } | 
-                Should -Throw -ExpectedMessage '*does not contain a valid # heading*'
+                Should -Throw -ExpectedMessage '*does not contain a valid # heading*' -ErrorId 'TitleSlideHeadingMissing,Show-TitleSlide'
         }
 
         It 'Should throw error when slide has ## heading instead of #' {
@@ -123,7 +123,7 @@ Describe 'Show-TitleSlide' -Tag 'Unit' {
             }
             
             { Show-TitleSlide -Slide $slide -Settings $settings } | 
-                Should -Throw -ExpectedMessage '*does not contain a valid # heading*'
+                Should -Throw -ExpectedMessage '*does not contain a valid # heading*' -ErrorId 'TitleSlideHeadingMissing,Show-TitleSlide'
         }
     }
 

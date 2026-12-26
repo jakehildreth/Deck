@@ -215,6 +215,16 @@ Describe 'Show-Deck presenter startup integration' -Tag 'Integration' {
         }
     }
 
+    It 'Reports a stable error when a Markdown download fails' {
+        InModuleScope Deck {
+            Mock Import-DeckDependency { }
+            Mock Write-Host { }
+
+            { Show-Deck -Path 'http://[::1' } |
+                Should -Throw -ExpectedMessage '*Failed to download markdown from URL:*' -ErrorId 'DeckMarkdownDownloadFailed,Show-Deck'
+        }
+    }
+
     It 'Rejects an invalid pairing code before discovery or connection' {
         InModuleScope Deck {
             Mock Import-DeckDependency { }
@@ -222,7 +232,8 @@ Describe 'Show-Deck presenter startup integration' -Tag 'Integration' {
             Mock Resolve-DeckDiscovery { }
             Mock Start-DeckAudience { }
 
-            { Show-Deck -AudienceMode } | Should -Throw '*exactly four digits*'
+            { Show-Deck -AudienceMode } |
+                Should -Throw -ExpectedMessage '*exactly four digits*' -ErrorId 'DeckPairingCodeInvalid,Show-Deck'
 
             Should -Invoke Resolve-DeckDiscovery -Times 0 -Exactly
             Should -Invoke Start-DeckAudience -Times 0 -Exactly
@@ -235,8 +246,10 @@ Describe 'Show-Deck presenter startup integration' -Tag 'Integration' {
             Mock Read-DeckPairingCode { }
             Mock Start-DeckAudience { }
 
-            { Show-Deck -AudienceMode -SessionId 'session-only' } | Should -Throw '*must be supplied together*'
-            { Show-Deck -AudienceMode -Endpoint 'endpoint-only' } | Should -Throw '*must be supplied together*'
+            { Show-Deck -AudienceMode -SessionId 'session-only' } |
+                Should -Throw -ExpectedMessage '*must be supplied together*' -ErrorId 'DeckAudienceConnectionParametersIncomplete,Show-Deck'
+            { Show-Deck -AudienceMode -Endpoint 'endpoint-only' } |
+                Should -Throw -ExpectedMessage '*must be supplied together*' -ErrorId 'DeckAudienceConnectionParametersIncomplete,Show-Deck'
 
             Should -Invoke Read-DeckPairingCode -Times 0 -Exactly
             Should -Invoke Start-DeckAudience -Times 0 -Exactly

@@ -263,12 +263,24 @@
                 $hasSessionId = $PSBoundParameters.ContainsKey('SessionId')
                 $hasEndpoint = $PSBoundParameters.ContainsKey('Endpoint')
                 if ($hasSessionId -ne $hasEndpoint) {
-                    throw 'SessionId and Endpoint must be supplied together.'
+                    $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                        [System.ArgumentException]::new('SessionId and Endpoint must be supplied together.'),
+                        'DeckAudienceConnectionParametersIncomplete',
+                        [System.Management.Automation.ErrorCategory]::InvalidArgument,
+                        $PSBoundParameters
+                    )
+                    $PSCmdlet.ThrowTerminatingError($errorRecord)
                 }
                 if (-not $hasSessionId) {
                     $pairingCode = Read-DeckPairingCode
                     if ($pairingCode -notmatch '^\d{4}$') {
-                        throw 'The presenter code must contain exactly four digits.'
+                        $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                            [System.ArgumentException]::new('The presenter code must contain exactly four digits.'),
+                            'DeckPairingCodeInvalid',
+                            [System.Management.Automation.ErrorCategory]::InvalidArgument,
+                            $pairingCode
+                        )
+                        $PSCmdlet.ThrowTerminatingError($errorRecord)
                     }
                     $discovery = Resolve-DeckDiscovery -PairingCode $pairingCode
                     $SessionId = $discovery.SessionId
@@ -330,7 +342,13 @@
                     Write-Verbose "Downloaded to temporary file: $tempFile"
                 } catch {
                     & $cleanupTemporarySources
-                    throw "Failed to download markdown from URL: $_"
+                    $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                        [System.InvalidOperationException]::new("Failed to download markdown from URL: $_", $_.Exception),
+                        'DeckMarkdownDownloadFailed',
+                        [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                        $Path
+                    )
+                    $PSCmdlet.ThrowTerminatingError($errorRecord)
                 }
             }
 
