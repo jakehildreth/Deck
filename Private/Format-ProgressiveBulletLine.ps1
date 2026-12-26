@@ -30,7 +30,7 @@
         absent, the line renders at full strength.
 
     .PARAMETER FadeColor
-        The validated fade color name (already resolved via Get-SpectreColorFromSettings).
+        The validated fade color name (already resolved via Get-SpectreColorFromSetting).
         When null or empty, the adaptive 'dim' style is used.
 
     .EXAMPLE

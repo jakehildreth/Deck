@@ -1,4 +1,4 @@
-﻿function Get-BorderStyleFromSettings {
+﻿function Get-BorderStyleFromSetting {
     <#
     .SYNOPSIS
         Gets border color and style from settings.
@@ -17,7 +17,7 @@
         and 'borderStyle' (style name) keys.
 
     .EXAMPLE
-        $borderInfo = Get-BorderStyleFromSettings -Settings $Settings
+        $borderInfo = Get-BorderStyleFromSetting -Settings $Settings
         $panel.BorderStyle = [Spectre.Console.Style]::new($borderInfo.Color)
         $panel.Border = [Spectre.Console.BoxBorder]::$($borderInfo.Style)
 
@@ -25,14 +25,14 @@
 
     .EXAMPLE
         $settings = @{ border = 'Cyan1'; borderStyle = 'rounded' }
-        $borderInfo = Get-BorderStyleFromSettings -Settings $settings
+        $borderInfo = Get-BorderStyleFromSetting -Settings $settings
         # Returns: @{ Color = [Spectre.Console.Color]::Cyan1; Style = 'Rounded' }
 
         Demonstrates color object conversion and style name normalization.
 
     .EXAMPLE
         $settings = @{}  # Empty settings
-        $borderInfo = Get-BorderStyleFromSettings -Settings $settings
+        $borderInfo = Get-BorderStyleFromSetting -Settings $settings
         # Returns: @{ Color = $null; Style = 'Rounded' }
 
         Shows default behavior with missing settings.
@@ -58,7 +58,7 @@
         - Uses ToTitleCase() for consistent casing
 
         Color Handling:
-        - Delegates to Get-SpectreColorFromSettings for color conversion
+        - Delegates to Get-SpectreColorFromSetting for color conversion
         - Returns $null if color not specified or invalid
         - Caller should handle $null by using default color
 
@@ -79,7 +79,7 @@
 
     # Get border color
     if ($Settings.border) {
-        $result.Color = Get-SpectreColorFromSettings -ColorName $Settings.border -SettingName 'Border'
+        $result.Color = Get-SpectreColorFromSetting -ColorName $Settings.border -SettingName 'Border'
     }
 
     # Get border style

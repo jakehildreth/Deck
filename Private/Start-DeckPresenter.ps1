@@ -38,7 +38,7 @@ function Start-DeckPresenter {
     $bulletCounts = [int[]]@(
         foreach ($slide in $Presentation.Slides) {
             $count = 0
-            foreach ($segment in (ConvertTo-CodeBlockSegments -Content $slide.Content)) {
+            foreach ($segment in (ConvertTo-CodeBlockSegment -Content $slide.Content)) {
                 if ($segment.Type -notin @('Code', 'Image', 'Table')) {
                     $count += [regex]::Matches($segment.Content, '(?m)^\s*\*\s+').Count
                 }
@@ -63,7 +63,7 @@ function Start-DeckPresenter {
             return
         }
         $session = New-DeckPresenterSession
-        Show-DeckAudienceInstructions -PairingCode $session.PairingCode
+        Show-DeckAudienceInstruction -PairingCode $session.PairingCode
         Write-Host "`e[?25l" -NoNewline
 
         $snapshot = [pscustomobject]@{
@@ -315,7 +315,7 @@ function Start-DeckPresenter {
                 }
             }
 
-            $dimensions = Get-TerminalDimensions
+            $dimensions = Get-TerminalDimension
             $width = $dimensions.Width
             $height = $dimensions.Height + 1
             if ($width -ne $lastWidth -or $height -ne $lastHeight) {

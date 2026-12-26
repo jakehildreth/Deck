@@ -169,14 +169,14 @@ function Invoke-DeckGitHubRelease {
     # True release: delete accumulated prereleases and their tags only after
     # the replacement release and asset are available (ADR 0001).
     if (-not $Prerelease) {
-        $prereleaseReleases = @(Get-DeckPrereleaseReleases -Uri $releasesUri -Headers $headers)
+        $prereleaseReleases = @(Get-DeckPrereleaseRelease -Uri $releasesUri -Headers $headers)
         foreach ($existing in $prereleaseReleases) {
             Remove-DeckRelease -Release $existing -Owner $GitHubOwner -Repository $GitHubRepository -Headers $headers
         }
     }
 }
 
-function Get-DeckPrereleaseReleases {
+function Get-DeckPrereleaseRelease {
     # Walks every page of the releases endpoint and returns only prereleases.
     [CmdletBinding()]
     param (

@@ -1,8 +1,8 @@
 BeforeAll {
-    . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegments.ps1"
+    . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegment.ps1"
 }
 
-Describe 'ConvertTo-CodeBlockSegments' {
+Describe 'ConvertTo-CodeBlockSegment' {
     It 'Keeps a fenced Markdown table as code without duplicating trailing text' {
         $content = @'
 Before
@@ -16,7 +16,7 @@ Before
 After
 '@
 
-        $segments = @(ConvertTo-CodeBlockSegments -Content $content)
+        $segments = @(ConvertTo-CodeBlockSegment -Content $content)
 
         $segments.Type | Should -Be @('Text', 'Code', 'Text')
         $segments[1].Content | Should -Match '^\| Name \| Value \|'
@@ -32,7 +32,7 @@ After
 ```
 '@
 
-        $segments = @(ConvertTo-CodeBlockSegments -Content $content -IncludeImages)
+        $segments = @(ConvertTo-CodeBlockSegment -Content $content -IncludeImages)
 
         $segments.Count | Should -Be 1
         $segments[0].Type | Should -Be 'Code'
@@ -40,7 +40,7 @@ After
     }
 
     It 'Keeps inline image syntax as text' {
-        $segments = @(ConvertTo-CodeBlockSegments -Content 'Use `![alt](image.png)` literally' -IncludeImages)
+        $segments = @(ConvertTo-CodeBlockSegment -Content 'Use `![alt](image.png)` literally' -IncludeImages)
 
         $segments.Count | Should -Be 1
         $segments[0].Type | Should -Be 'Text'
@@ -48,7 +48,7 @@ After
     }
 
     It 'Leaves images as text unless image segments are requested' {
-        $segments = @(ConvertTo-CodeBlockSegments -Content 'Before ![alt](image.png) after')
+        $segments = @(ConvertTo-CodeBlockSegment -Content 'Before ![alt](image.png) after')
 
         $segments.Count | Should -Be 1
         $segments[0].Type | Should -Be 'Text'
@@ -84,7 +84,7 @@ After
 ![diagram](diagram.png)
 '@
 
-        $segments = @(ConvertTo-CodeBlockSegments -Content $content -IncludeImages)
+        $segments = @(ConvertTo-CodeBlockSegment -Content $content -IncludeImages)
 
         $segments.Type | Should -Be @('Table', 'Image')
         $segments[0].RawTable | Should -Match '\| one\s+\| 1'

@@ -14,7 +14,7 @@ function Show-DeckAudienceGoodbye {
     param()
 
     Write-Host "$([char]27)[H" -NoNewline
-    $dimensions = Get-TerminalDimensions
+    $dimensions = Get-TerminalDimension
     $windowWidth = $dimensions.Width
     $windowHeight = $dimensions.Height
     $goodbyeText = 'Goodbye! '

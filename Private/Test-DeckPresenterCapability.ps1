@@ -41,7 +41,7 @@ function Test-DeckPresenterCapability {
             }
             $rawUi = $Host.UI.RawUI
             $null = $rawUi.KeyAvailable
-            $dimensions = Get-TerminalDimensions
+            $dimensions = Get-TerminalDimension
             if ($Width -eq 0) { $Width = $dimensions.Width }
             if ($Height -eq 0) { $Height = $dimensions.Height + 1 }
         } catch {

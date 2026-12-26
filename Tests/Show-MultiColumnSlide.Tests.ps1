@@ -1,14 +1,14 @@
 BeforeAll {
     $modulePath = Split-Path -Parent $PSScriptRoot
-    . (Join-Path $modulePath 'Private/Get-TerminalDimensions.ps1')
-    . (Join-Path $modulePath 'Private/Get-BorderStyleFromSettings.ps1')
-    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSettings.ps1')
+    . (Join-Path $modulePath 'Private/Get-TerminalDimension.ps1')
+    . (Join-Path $modulePath 'Private/Get-BorderStyleFromSetting.ps1')
+    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSetting.ps1')
     . (Join-Path $modulePath 'Private/Get-PaginationText.ps1')
     . (Join-Path $modulePath 'Private/New-FigletText.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-SpectreMarkup.ps1')
     . (Join-Path $modulePath 'Private/Resolve-FadeStyle.ps1')
     . (Join-Path $modulePath 'Private/Format-ProgressiveBulletLine.ps1')
-    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegments.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegment.ps1')
     . (Join-Path $modulePath 'Private/Show-MultiColumnSlide.ps1')
 
     Import-Module PwshSpectreConsole -ErrorAction SilentlyContinue
@@ -68,20 +68,20 @@ Right content
             @{ Name = 'a fenced delimiter'; Content = (@('```text', '|||', '```') -join "`n") }
         ) {
             $slide = [PSCustomObject]@{ Number = 1; Content = $Content }
-            Mock ConvertTo-CodeBlockSegments { @(@{ Type = 'Text'; Content = $Content }) }
+            Mock ConvertTo-CodeBlockSegment { @(@{ Type = 'Text'; Content = $Content }) }
 
             Show-MultiColumnSlide -Slide $slide -Settings $mockSettings
 
-            Should -Invoke ConvertTo-CodeBlockSegments -Times 2 -Exactly
+            Should -Invoke ConvertTo-CodeBlockSegment -Times 2 -Exactly
         }
 
         It 'Still splits real delimiters' {
             $slide = [PSCustomObject]@{ Number = 1; Content = 'Left|||Right' }
-            Mock ConvertTo-CodeBlockSegments { @(@{ Type = 'Text'; Content = $Content }) }
+            Mock ConvertTo-CodeBlockSegment { @(@{ Type = 'Text'; Content = $Content }) }
 
             Show-MultiColumnSlide -Slide $slide -Settings $mockSettings
 
-            Should -Invoke ConvertTo-CodeBlockSegments -Times 4 -Exactly
+            Should -Invoke ConvertTo-CodeBlockSegment -Times 4 -Exactly
         }
     }
 

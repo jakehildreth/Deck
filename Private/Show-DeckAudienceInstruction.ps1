@@ -1,4 +1,4 @@
-function Show-DeckAudienceInstructions {
+function Show-DeckAudienceInstruction {
     <#
     .SYNOPSIS
         Displays audience connection instructions.
@@ -7,7 +7,7 @@ function Show-DeckAudienceInstructions {
     .PARAMETER PairingCode
         The four-digit local connection code.
     .EXAMPLE
-        Show-DeckAudienceInstructions -PairingCode '0042'
+        Show-DeckAudienceInstruction -PairingCode '0042'
         Displays the audience instructions.
     .OUTPUTS
         None.

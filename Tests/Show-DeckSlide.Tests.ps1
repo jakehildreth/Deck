@@ -1,5 +1,5 @@
 BeforeAll {
-    . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegments.ps1"
+    . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegment.ps1"
     . "$PSScriptRoot/../Private/Show-ImageSlide.ps1"
     . "$PSScriptRoot/../Private/Show-DeckSlide.ps1"
     function Show-SectionSlide { }

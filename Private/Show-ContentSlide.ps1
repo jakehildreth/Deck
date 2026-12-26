@@ -127,7 +127,7 @@ Get-Process | Select-Object Name
     process {
         try {
             # Get terminal dimensions
-            $dimensions = Get-TerminalDimensions
+            $dimensions = Get-TerminalDimension
             $windowWidth = $dimensions.Width
             $windowHeight = $dimensions.Height
 
@@ -168,7 +168,7 @@ Get-Process | Select-Object Name
             $progressiveBulletCount = 0
 
             if ($bodyContent) {
-                $segments = @(ConvertTo-CodeBlockSegments -Content $bodyContent -IncludeImages)
+                $segments = @(ConvertTo-CodeBlockSegment -Content $bodyContent -IncludeImages)
 
                 # Now filter bullets ONLY in text segments
                 # Use a single counter across all segments to track visible bullets
@@ -238,7 +238,7 @@ Get-Process | Select-Object Name
             }
 
             # Get border and colors
-            $borderInfo = Get-BorderStyleFromSettings -Settings $Settings
+            $borderInfo = Get-BorderStyleFromSetting -Settings $Settings
             $headingLevelKey = if ($hasHeader) { "h$headingLevel" } else { 'h3' }
             $colorSettingKey = "${headingLevelKey}Color"
             $colorName = if ($hasHeader -and $headingColor) {
@@ -248,7 +248,7 @@ Get-Process | Select-Object Name
             } else {
                 $Settings.foreground
             }
-            $figletColor = Get-SpectreColorFromSettings -ColorName $colorName -SettingName 'Figlet'
+            $figletColor = Get-SpectreColorFromSetting -ColorName $colorName -SettingName 'Figlet'
 
             # Build the renderable content
             $renderables = [System.Collections.Generic.List[object]]::new()

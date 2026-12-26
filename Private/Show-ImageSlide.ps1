@@ -147,12 +147,12 @@ Key benefits of our solution.
     process {
         try {
             # Get terminal dimensions
-            $dimensions = Get-TerminalDimensions
+            $dimensions = Get-TerminalDimension
             $windowWidth = $dimensions.Width
             $windowHeight = $dimensions.Height
 
             # Parse content to separate text from the first real image.
-            $contentSegments = @(ConvertTo-CodeBlockSegments -Content $Slide.Content -IncludeImages)
+            $contentSegments = @(ConvertTo-CodeBlockSegment -Content $Slide.Content -IncludeImages)
             $imageSegment = $contentSegments | Where-Object Type -eq 'Image' | Select-Object -First 1
 
             if (-not $imageSegment) {
@@ -198,7 +198,7 @@ Key benefits of our solution.
             }
 
             # Get border and colors
-            $borderInfo = Get-BorderStyleFromSettings -Settings $Settings
+            $borderInfo = Get-BorderStyleFromSetting -Settings $Settings
             $colorName = if ($hasHeader -and $headingColor) {
                 $headingColor
             } elseif ($Settings.h3Color) {
@@ -206,7 +206,7 @@ Key benefits of our solution.
             } else {
                 $Settings.foreground
             }
-            $figletColor = Get-SpectreColorFromSettings -ColorName $colorName -SettingName 'Figlet'
+            $figletColor = Get-SpectreColorFromSetting -ColorName $colorName -SettingName 'Figlet'
 
             # Calculate column widths (60% text, 40% image)
             $contentWidth = [math]::Floor($windowWidth * 0.6)
@@ -240,7 +240,7 @@ Key benefits of our solution.
 
             # Process body content with code blocks and bullet filtering
             if ($bodyContent) {
-                $segments = @(ConvertTo-CodeBlockSegments -Content $bodyContent)
+                $segments = @(ConvertTo-CodeBlockSegment -Content $bodyContent)
 
                 # Filter bullets ONLY in text segments
                 $progressiveBulletCount = 0

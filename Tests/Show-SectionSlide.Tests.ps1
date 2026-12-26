@@ -1,9 +1,9 @@
 BeforeAll {
     # Import the private function directly for testing
     $modulePath = Split-Path -Parent $PSScriptRoot
-    . (Join-Path $modulePath 'Private/Get-TerminalDimensions.ps1')
-    . (Join-Path $modulePath 'Private/Get-BorderStyleFromSettings.ps1')
-    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSettings.ps1')
+    . (Join-Path $modulePath 'Private/Get-TerminalDimension.ps1')
+    . (Join-Path $modulePath 'Private/Get-BorderStyleFromSetting.ps1')
+    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSetting.ps1')
     . (Join-Path $modulePath 'Private/Get-PaginationText.ps1')
     . (Join-Path $modulePath 'Private/New-FigletText.ps1')
     . (Join-Path $modulePath 'Private/Resolve-DeckHeadingFont.ps1')
@@ -44,7 +44,7 @@ Describe 'Show-SectionSlide' {
             $settings = @{ foreground = 'white'; h2 = 'shared' }
             Mock Resolve-DeckHeadingFont { 'TestDrive:\shared.flf' }
             Mock New-FigletText { [Spectre.Console.FigletText]::new($Text) }
-            Mock Get-TerminalDimensions { @{ Width = 80; Height = 24 } }
+            Mock Get-TerminalDimension { @{ Width = 80; Height = 24 } }
             Mock Out-SpectreHost { }
 
             Show-SectionSlide -Slide $slide -Settings $settings

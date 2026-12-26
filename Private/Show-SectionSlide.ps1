@@ -167,8 +167,8 @@ function Show-SectionSlide {
             } else {
                 $Settings.foreground
             }
-            $figletColor = Get-SpectreColorFromSettings -ColorName $colorName -SettingName 'Figlet'
-            $borderInfo = Get-BorderStyleFromSettings -Settings $Settings
+            $figletColor = Get-SpectreColorFromSetting -ColorName $colorName -SettingName 'Figlet'
+            $borderInfo = Get-BorderStyleFromSetting -Settings $Settings
 
             # Create figlet text object with optional font from settings
             $figletParams = @{
@@ -185,7 +185,7 @@ function Show-SectionSlide {
 
             # Create panel with internal padding calculated to fill terminal height
             # Account for rendering behavior to prevent scrolling
-            $dimensions = Get-TerminalDimensions
+            $dimensions = Get-TerminalDimension
             $windowHeight = $dimensions.Height
             $windowWidth = $dimensions.Width
 

@@ -1,13 +1,13 @@
 BeforeAll {
     Import-Module PwshSpectreConsole -ErrorAction Stop
-    . "$PSScriptRoot/../Private/Show-DeckAudienceInstructions.ps1"
+    . "$PSScriptRoot/../Private/Show-DeckAudienceInstruction.ps1"
     . "$PSScriptRoot/../Private/Test-DeckTerminalRenderingCapability.ps1"
     . "$PSScriptRoot/../Private/Test-DeckPresenterCapability.ps1"
     . "$PSScriptRoot/../Private/New-DeckPresenterSession.ps1"
     . "$PSScriptRoot/../Private/New-DeckPresenterListener.ps1"
     . "$PSScriptRoot/../Private/Close-DeckPresenterSession.ps1"
     . "$PSScriptRoot/../Private/ConvertTo-DeckSanitizedPresentation.ps1"
-    . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegments.ps1"
+    . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegment.ps1"
     . "$PSScriptRoot/../Private/New-PresenterNavigationState.ps1"
     . "$PSScriptRoot/../Private/Get-DeckPresenterAction.ps1"
     . "$PSScriptRoot/../Private/Receive-DeckAudience.ps1"
@@ -18,7 +18,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Update-DeckAudienceTimeout.ps1"
     . "$PSScriptRoot/../Private/Start-DeckPresenterHandshake.ps1"
     . "$PSScriptRoot/../Private/Complete-DeckPresenterHandshake.ps1"
-    . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
+    . "$PSScriptRoot/../Private/Get-TerminalDimension.ps1"
     . "$PSScriptRoot/../Private/Show-DeckPresenterView.ps1"
     . "$PSScriptRoot/../Private/Start-DeckPresenter.ps1"
     Mock Test-DeckTerminalRenderingCapability { }
@@ -141,7 +141,7 @@ Describe 'Presenter startup' {
         Mock Start-DeckProtocolRead { [pscustomobject]@{} }
         Mock Complete-DeckProtocolRead { $null }
         Mock Update-DeckPresenterWrite { }
-        Mock Get-TerminalDimensions { [pscustomobject]@{ Width = 100; Height = 29 } }
+        Mock Get-TerminalDimension { [pscustomobject]@{ Width = 100; Height = 29 } }
         Mock Show-DeckPresenterView { $script:dueAtFirstRender = $state.AutoAdvanceDueAt; $null }
         Mock Update-PresenterNavigationState {
             if ($Action -eq 'Exit') { $State.Exiting = $true }
@@ -187,7 +187,7 @@ Describe 'Presenter startup' {
         Mock Start-DeckProtocolRead { [pscustomobject]@{} }
         Mock Complete-DeckProtocolRead { $null }
         Mock Update-DeckPresenterWrite { }
-        Mock Get-TerminalDimensions { [pscustomobject]@{ Width = 100; Height = 29 } }
+        Mock Get-TerminalDimension { [pscustomobject]@{ Width = 100; Height = 29 } }
         Mock Show-DeckPresenterView {
             $script:renderedViews += $State.View
             if ($State.View -eq 'Help') { $script:dueAtHelp = $State.AutoAdvanceDueAt }
@@ -244,7 +244,7 @@ Describe 'Presenter startup' {
         Mock Start-DeckProtocolRead { [pscustomobject]@{} }
         Mock Complete-DeckProtocolRead { $null }
         Mock Update-DeckPresenterWrite { }
-        Mock Get-TerminalDimensions { [pscustomobject]@{ Width = 100; Height = 29 } }
+        Mock Get-TerminalDimension { [pscustomobject]@{ Width = 100; Height = 29 } }
         Mock Show-DeckPresenterView { $null }
         Mock Update-PresenterNavigationState { if ($Action -eq 'Exit') { $State.Exiting = $true }; $State }
         Mock Write-Host { }
@@ -301,7 +301,7 @@ Describe 'Presenter startup' {
             $null
         }
         Mock Update-DeckPresenterWrite { }
-        Mock Get-TerminalDimensions { [pscustomobject]@{ Width = 100; Height = 29 } }
+        Mock Get-TerminalDimension { [pscustomobject]@{ Width = 100; Height = 29 } }
         Mock Show-DeckPresenterView { $null }
         Mock Update-PresenterNavigationState {
             if ($Action -eq 'Next') { $State.Revision++ }
@@ -385,7 +385,7 @@ Describe 'Presenter startup' {
         Mock Complete-DeckProtocolRead { $null }
         Mock Update-DeckPresenterWrite { }
         Mock Get-DeckPresenterAction { $script:actions[0]; $script:actions = @($script:actions | Select-Object -Skip 1) }
-        Mock Get-TerminalDimensions { [pscustomobject]@{ Width = 100; Height = 29 } }
+        Mock Get-TerminalDimension { [pscustomobject]@{ Width = 100; Height = 29 } }
         Mock Show-DeckPresenterView { $null }
         Mock Update-PresenterNavigationState { if ($Action -eq 'Exit') { $State.Exiting = $true }; $State }
         Mock Write-Host { }
@@ -445,7 +445,7 @@ Describe 'Presenter startup' {
                 $Connection.QueuedWrite = $null
             }
         }
-        Mock Get-TerminalDimensions {
+        Mock Get-TerminalDimension {
             if ($script:dimensionSequence.Count -gt 0) {
                 $script:dimensionSequence[0]
                 $script:dimensionSequence = @($script:dimensionSequence | Select-Object -Skip 1)

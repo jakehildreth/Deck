@@ -11,7 +11,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Start-DeckAudienceConnection.ps1"
     . "$PSScriptRoot/../Private/Complete-DeckAudienceConnection.ps1"
     . "$PSScriptRoot/../Private/Show-DeckAudienceSnapshot.ps1"
-    . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
+    . "$PSScriptRoot/../Private/Get-TerminalDimension.ps1"
     . "$PSScriptRoot/../Private/Test-DeckTerminalRenderingCapability.ps1"
     . "$PSScriptRoot/../Private/Test-DeckAudienceCapability.ps1"
     . "$PSScriptRoot/../Private/Start-DeckAudience.ps1"

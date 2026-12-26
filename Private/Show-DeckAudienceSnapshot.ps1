@@ -28,7 +28,7 @@ function Show-DeckAudienceSnapshot {
         [Parameter(Mandatory)][psobject]$Snapshot
     )
 
-    $dimensions = Get-TerminalDimensions
+    $dimensions = Get-TerminalDimension
     $width = $dimensions.Width
     $height = $dimensions.Height
     $useSyncOutput = Get-TerminalSyncSupport

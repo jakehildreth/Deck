@@ -57,7 +57,7 @@ function Show-DeckSlide {
         Write-Verbose "Rendering multi-column slide $CurrentSlide/$TotalSlides"
         Show-MultiColumnSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
     } elseif ($Slide.Content -match '!\[[^\]]*\]\([^)]+\)' -and ($Slide.Content -replace '!\[[^\]]*\]\([^)]+\)', '').Trim().Length -gt 0) {
-        $imageSegment = ConvertTo-CodeBlockSegments -Content $Slide.Content -IncludeImages |
+        $imageSegment = ConvertTo-CodeBlockSegment -Content $Slide.Content -IncludeImages |
             Where-Object Type -eq 'Image' |
             Select-Object -First 1
         if ($imageSegment) {

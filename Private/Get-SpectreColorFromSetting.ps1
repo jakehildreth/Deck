@@ -1,4 +1,4 @@
-﻿function Get-SpectreColorFromSettings {
+﻿function Get-SpectreColorFromSetting {
     <#
     .SYNOPSIS
         Converts a color name from settings to a Spectre.Console.Color object.
@@ -23,34 +23,34 @@
         Provides context when warning about invalid colors.
 
     .EXAMPLE
-        $color = Get-SpectreColorFromSettings -ColorName 'cyan' -SettingName 'border'
+        $color = Get-SpectreColorFromSetting -ColorName 'cyan' -SettingName 'border'
         # Returns: [Spectre.Console.Color]::Cyan
 
         Standard usage with valid lowercase color name.
 
     .EXAMPLE
-        $color = Get-SpectreColorFromSettings -ColorName 'Magenta1' -SettingName 'h1Color'
+        $color = Get-SpectreColorFromSetting -ColorName 'Magenta1' -SettingName 'h1Color'
         # Returns: [Spectre.Console.Color]::Magenta1
 
         Color names with numbers are supported (Spectre's extended palette).
 
     .EXAMPLE
-        $color = Get-SpectreColorFromSettings -ColorName 'InvalidColor' -SettingName 'foreground'
+        $color = Get-SpectreColorFromSetting -ColorName 'InvalidColor' -SettingName 'foreground'
         # Outputs warning: "Invalid foreground color 'InvalidColor', using default"
         # Returns: $null
 
         Invalid color names trigger warning and return null for fallback handling.
 
     .EXAMPLE
-        $color = Get-SpectreColorFromSettings -ColorName $null -SettingName 'background'
+        $color = Get-SpectreColorFromSetting -ColorName $null -SettingName 'background'
         # Returns: $null (no warning)
 
         Null or empty color names return null silently.
 
     .EXAMPLE
         $settings = @{ foreground = 'CYAN'; background = 'black' }
-        $fgColor = Get-SpectreColorFromSettings -ColorName $settings.foreground -SettingName 'foreground'
-        $bgColor = Get-SpectreColorFromSettings -ColorName $settings.background -SettingName 'background'
+        $fgColor = Get-SpectreColorFromSetting -ColorName $settings.foreground -SettingName 'foreground'
+        $bgColor = Get-SpectreColorFromSetting -ColorName $settings.background -SettingName 'background'
         # Both succeed despite different casing
 
         Demonstrates case-insensitive color resolution.
@@ -92,7 +92,7 @@
 
         Common Usage Pattern:
         ```powershell
-        $color = Get-SpectreColorFromSettings -ColorName $Settings.border -SettingName 'border'
+        $color = Get-SpectreColorFromSetting -ColorName $Settings.border -SettingName 'border'
         if ($color) {
             $panel.BorderStyle = [Spectre.Console.Style]::new($color)
         } else {

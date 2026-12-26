@@ -5,7 +5,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Complete-DeckAudienceConnection.ps1"
     . "$PSScriptRoot/../Private/Show-DeckAudienceSnapshot.ps1"
     . "$PSScriptRoot/../Private/Show-DeckAudienceGoodbye.ps1"
-    . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
+    . "$PSScriptRoot/../Private/Get-TerminalDimension.ps1"
     . "$PSScriptRoot/../Private/Test-DeckTerminalRenderingCapability.ps1"
     . "$PSScriptRoot/../Private/Test-DeckAudienceCapability.ps1"
     . "$PSScriptRoot/../Private/ConvertFrom-DeckMarkdown.ps1"
@@ -99,7 +99,7 @@ Describe 'Audience CLI integration' {
         }
         Mock Show-DeckAudienceSnapshot { }
         Mock Get-DeckAudienceAction { 'None' }
-        Mock Get-TerminalDimensions { @{ Width = 20; Height = 5 } }
+        Mock Get-TerminalDimension { @{ Width = 20; Height = 5 } }
         Mock Write-DeckProtocolMessageAsync { [System.Threading.Tasks.Task]::CompletedTask }
         Mock Write-Host { }
 
@@ -365,7 +365,7 @@ Describe 'Audience CLI integration' {
             $script:renderCalls++
             $Snapshot | Should -Be $script:testSnapshot
         }
-        Mock Get-TerminalDimensions {
+        Mock Get-TerminalDimension {
             $script:dimensionCalls++
             if ($script:dimensionCalls -eq 1) {
                 @{ Width = 100; Height = 29 }
@@ -427,7 +427,7 @@ Describe 'Audience CLI integration' {
                 throw [System.InvalidOperationException]::new('Resize render failed')
             }
         }
-        Mock Get-TerminalDimensions {
+        Mock Get-TerminalDimension {
             $script:dimensionCalls++
             if ($script:dimensionCalls -eq 1) {
                 @{ Width = 100; Height = 29 }

@@ -31,7 +31,7 @@ function Test-DeckAudienceCapability {
         }
         $rawUi = $Host.UI.RawUI
         $null = $rawUi.KeyAvailable
-        $dimensions = Get-TerminalDimensions
+        $dimensions = Get-TerminalDimension
         if ($dimensions.Width -lt 1 -or $dimensions.Height -lt 0) {
             throw [System.InvalidOperationException]::new('Audience mode requires readable terminal dimensions.')
         }

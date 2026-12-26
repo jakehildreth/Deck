@@ -156,7 +156,7 @@ function Start-DeckAudience {
             }
         }
 
-        $initialDimensions = Get-TerminalDimensions
+        $initialDimensions = Get-TerminalDimension
         $lastWidth = $initialDimensions.Width
         $lastHeight = $initialDimensions.Height
         $initialRenderError = $null
@@ -218,7 +218,7 @@ function Start-DeckAudience {
                     return
                 }
                 if ($null -eq $message) {
-                    $currentDimensions = Get-TerminalDimensions
+                    $currentDimensions = Get-TerminalDimension
                     if ($currentDimensions.Width -ne $lastWidth -or $currentDimensions.Height -ne $lastHeight) {
                         $lastWidth = $currentDimensions.Width
                         $lastHeight = $currentDimensions.Height

@@ -1,4 +1,4 @@
-function ConvertTo-CodeBlockSegments {
+function ConvertTo-CodeBlockSegment {
     <#
     .SYNOPSIS
         Parses text content into segments of text and code blocks.
@@ -28,7 +28,7 @@ function ConvertTo-CodeBlockSegments {
         Supports both Unix (LF) and Windows (CRLF) line endings.
 
     .EXAMPLE
-        $segments = ConvertTo-CodeBlockSegments -Content $bodyContent
+        $segments = ConvertTo-CodeBlockSegment -Content $bodyContent
         foreach ($segment in $segments) {
             if ($segment.Type -eq 'Code') {
                 # Render code block with syntax highlighting
@@ -53,7 +53,7 @@ Get-Process | Where-Object CPU -gt 100
 
 And more text after.
 '@
-        $segments = ConvertTo-CodeBlockSegments -Content $content
+        $segments = ConvertTo-CodeBlockSegment -Content $content
         $segments.Count  # Returns: 3 (text, code, text)
 
         Parses content with one code block and text before/after.
@@ -69,7 +69,7 @@ def hello():
 console.log("Hello!");
 ```
 '@
-        $segments = ConvertTo-CodeBlockSegments -Content $content
+        $segments = ConvertTo-CodeBlockSegment -Content $content
         foreach ($seg in $segments | Where-Object Type -eq 'Code') {
             Write-Host "Found $($seg.Language) code block"
         }
@@ -78,7 +78,7 @@ console.log("Hello!");
 
     .EXAMPLE
         $emptyContent = ""
-        $segments = ConvertTo-CodeBlockSegments -Content $emptyContent
+        $segments = ConvertTo-CodeBlockSegment -Content $emptyContent
         $segments.Count  # Returns: 0
 
         Returns empty array for empty content.

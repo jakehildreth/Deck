@@ -1,4 +1,4 @@
-function Get-TerminalDimensions {
+function Get-TerminalDimension {
     <#
     .SYNOPSIS
         Gets the terminal window dimensions.
@@ -16,7 +16,7 @@ function Get-TerminalDimensions {
         for content, figlet text, images, and panels.
 
     .EXAMPLE
-        $dimensions = Get-TerminalDimensions
+        $dimensions = Get-TerminalDimension
         $width = $dimensions.Width
         $height = $dimensions.Height
         Write-Host "Terminal: ${width}x${height}"
@@ -24,7 +24,7 @@ function Get-TerminalDimensions {
         Basic usage to get terminal dimensions.
 
     .EXAMPLE
-        $dimensions = Get-TerminalDimensions
+        $dimensions = Get-TerminalDimension
         $contentWidth = [math]::Floor($dimensions.Width * 0.8)
         $padding = ($dimensions.Width - $contentWidth) / 2
         # Use for centering content
@@ -32,7 +32,7 @@ function Get-TerminalDimensions {
         Calculate content width as percentage of terminal width.
 
     .EXAMPLE
-        $dimensions = Get-TerminalDimensions
+        $dimensions = Get-TerminalDimension
         if ($dimensions.Width -lt 80) {
             Write-Warning "Terminal width is less than recommended 80 columns"
         }

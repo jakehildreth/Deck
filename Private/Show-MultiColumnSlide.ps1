@@ -160,7 +160,7 @@ Get-Process | Where-Object CPU -gt 100
     process {
         try {
             # Get terminal dimensions
-            $dimensions = Get-TerminalDimensions
+            $dimensions = Get-TerminalDimension
             $windowWidth = $dimensions.Width
             $windowHeight = $dimensions.Height
 
@@ -203,7 +203,7 @@ Get-Process | Where-Object CPU -gt 100
             Write-Verbose "  Detected $($columns.Count) columns"
 
             # Get border color and style
-            $borderInfo = Get-BorderStyleFromSettings -Settings $Settings
+            $borderInfo = Get-BorderStyleFromSetting -Settings $Settings
 
             # Build the renderable content
             $renderables = [System.Collections.Generic.List[object]]::new()
@@ -220,7 +220,7 @@ Get-Process | Where-Object CPU -gt 100
                 } else {
                     $Settings.foreground
                 }
-                $figletColor = Get-SpectreColorFromSettings -ColorName $colorName -SettingName 'Header'
+                $figletColor = Get-SpectreColorFromSetting -ColorName $colorName -SettingName 'Header'
 
                 # Create figlet for header with optional font from settings
                 $figletParams = @{
@@ -276,7 +276,7 @@ Get-Process | Where-Object CPU -gt 100
                 $columnIndex++
                 if ($columnContent) {
                     # Parse code blocks in this column
-                    $columnSegments = ConvertTo-CodeBlockSegments -Content $columnContent
+                    $columnSegments = ConvertTo-CodeBlockSegment -Content $columnContent
 
                     # Build renderables for this column
                     $columnParts = [System.Collections.Generic.List[object]]::new()
@@ -374,7 +374,7 @@ Get-Process | Where-Object CPU -gt 100
                 $measureColumns = [System.Collections.Generic.List[object]]::new()
                 foreach ($columnContent in $columns) {
                     if ($columnContent) {
-                        $measureSegments = ConvertTo-CodeBlockSegments -Content $columnContent
+                        $measureSegments = ConvertTo-CodeBlockSegment -Content $columnContent
                         $measureParts = [System.Collections.Generic.List[object]]::new()
                         foreach ($segment in $measureSegments) {
                             if ($segment.Type -eq 'Code') {

@@ -1,6 +1,6 @@
 BeforeAll {
     Import-Module PwshSpectreConsole -ErrorAction Stop
-    . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
+    . "$PSScriptRoot/../Private/Get-TerminalDimension.ps1"
     . "$PSScriptRoot/../Private/Test-DeckTerminalRenderingCapability.ps1"
     . "$PSScriptRoot/../Private/Test-DeckPresenterCapability.ps1"
 

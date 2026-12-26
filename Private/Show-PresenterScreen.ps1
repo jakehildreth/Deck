@@ -107,9 +107,9 @@
     )
 
     if ($Width -eq 0 -or $Height -eq 0) {
-        $dimensions = Get-TerminalDimensions
+        $dimensions = Get-TerminalDimension
         if ($Width -eq 0) { $Width = $dimensions.Width }
-        # Get-TerminalDimensions reserves one cursor line; presenter minimum uses overall rows.
+        # Get-TerminalDimension reserves one cursor line; presenter minimum uses overall rows.
         if ($Height -eq 0) { $Height = $dimensions.Height + 1 }
     }
 
@@ -254,7 +254,7 @@
     $bulletIndex = 0
     $contentColumns = Split-DeckColumnContent -Content $bodyContent
     foreach ($contentColumn in $contentColumns) {
-        $segments = ConvertTo-CodeBlockSegments -Content $contentColumn.Trim()
+        $segments = ConvertTo-CodeBlockSegment -Content $contentColumn.Trim()
         foreach ($segment in $segments) {
             if ($segment.Type -eq 'Code') {
                 $language = if ($segment.Language) { $segment.Language } else { 'code' }

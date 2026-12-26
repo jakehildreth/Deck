@@ -1,12 +1,12 @@
 BeforeAll {
-    . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
+    . "$PSScriptRoot/../Private/Get-TerminalDimension.ps1"
     . "$PSScriptRoot/../Private/Show-DeckAudienceGoodbye.ps1"
 }
 
 Describe 'Audience goodbye screen' {
     It 'Centers the ordinary goodbye message and clears the screen afterward' {
         $script:writes = @()
-        Mock Get-TerminalDimensions { @{ Width = 20; Height = 5 } }
+        Mock Get-TerminalDimension { @{ Width = 20; Height = 5 } }
         Mock Write-Host {
             $script:writes += [pscustomobject]@{
                 Text = [string]$Object
@@ -29,7 +29,7 @@ Describe 'Audience goodbye screen' {
     }
 
     It 'Does not throw when the terminal is narrower than the goodbye message' {
-        Mock Get-TerminalDimensions { @{ Width = 8; Height = 3 } }
+        Mock Get-TerminalDimension { @{ Width = 8; Height = 3 } }
         Mock Write-Host { }
         Mock Start-Sleep { }
         Mock Clear-Host { }
