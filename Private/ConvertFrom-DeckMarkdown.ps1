@@ -287,7 +287,7 @@
             }
 
             # Filter out empty slides and trim whitespace
-            $slides = @()
+            $slides = [System.Collections.Generic.List[object]]::new()
             $slideNumber = 1
             $currentLineInContent = $contentStartLine
 
@@ -322,13 +322,13 @@
                 # Check for intentionally blank slides
                 if ($trimmed -match '<!--\s*intentionally\s+blank\s*-->') {
                     Write-Verbose "  Slide $slideNumber : Intentionally blank"
-                    $slides += [PSCustomObject]@{
+                    $slides.Add([PSCustomObject]@{
                         Number          = $slideNumber
                         Content         = $trimmed
                         IsBlank         = $true
                         LineNumber      = $slideStartLine
                         Notes           = $combinedNotes
-                    }
+                    })
                     $slideNumber++
                     continue
                 }
@@ -437,14 +437,14 @@
                 # Trim content after removing comments to eliminate blank lines
                 $contentWithoutComments = $contentWithoutComments.Trim()
 
-                $slides += [PSCustomObject]@{
+                $slides.Add([PSCustomObject]@{
                     Number          = $slideNumber
                     Content         = $contentWithoutComments
                     IsBlank         = $false
                     LineNumber      = $slideStartLine
                     Overrides       = $overrides
                     Notes           = $combinedNotes
-                }
+                })
                 $slideNumber++
             }
 
@@ -453,7 +453,7 @@
             # Return parsed data
             [PSCustomObject]@{
                 Settings   = $settings
-                Slides     = $slides
+                Slides     = $slides.ToArray()
                 SourcePath = $sourcePath
             }
         } catch {
