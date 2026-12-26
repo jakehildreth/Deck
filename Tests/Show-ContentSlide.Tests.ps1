@@ -4,7 +4,7 @@ BeforeAll {
     . (Join-Path $modulePath 'Private/Get-TerminalDimension.ps1')
     . (Join-Path $modulePath 'Private/Get-BorderStyleFromSetting.ps1')
     . (Join-Path $modulePath 'Private/Get-SpectreColorFromSetting.ps1')
-    . (Join-Path $modulePath 'Private/Get-PaginationText.ps1')
+    . (Join-Path $modulePath 'Private/Format-PaginationText.ps1')
     . (Join-Path $modulePath 'Private/New-FigletText.ps1')
     . (Join-Path $modulePath 'Private/Resolve-DeckHeadingFont.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-SpectreMarkup.ps1')

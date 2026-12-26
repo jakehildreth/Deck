@@ -1,4 +1,4 @@
-﻿function Get-PaginationText {
+﻿function Format-PaginationText {
     <#
     .SYNOPSIS
         Generates pagination text for slide numbers.
@@ -32,38 +32,38 @@
         uses terminal default color.
 
     .EXAMPLE
-        Get-PaginationText -CurrentSlide 3 -TotalSlides 10
+        Format-PaginationText -CurrentSlide 3 -TotalSlides 10
         # Returns: "3"
 
         Minimal style (default) shows just the slide number.
 
     .EXAMPLE
-        Get-PaginationText -CurrentSlide 5 -TotalSlides 20 -Style fraction
+        Format-PaginationText -CurrentSlide 5 -TotalSlides 20 -Style fraction
         # Returns: "5/20"
 
         Fraction style shows current/total format.
 
     .EXAMPLE
-        Get-PaginationText -CurrentSlide 7 -TotalSlides 15 -Style text
+        Format-PaginationText -CurrentSlide 7 -TotalSlides 15 -Style text
         # Returns: "Slide 7 of 15"
 
         Text style provides full descriptive format.
 
     .EXAMPLE
-        Get-PaginationText -CurrentSlide 3 -TotalSlides 10 -Style progress
+        Format-PaginationText -CurrentSlide 3 -TotalSlides 10 -Style progress
         # Returns: "███░░░░░░░" (30% filled)
 
         Progress bar with 10 blocks, 3 filled (30% complete).
 
     .EXAMPLE
-        Get-PaginationText -CurrentSlide 3 -TotalSlides 5 -Style dots
+        Format-PaginationText -CurrentSlide 3 -TotalSlides 5 -Style dots
         # Returns: "○ ○ ● ○ ○"
 
         Dot indicators with current position highlighted.
 
     .EXAMPLE
         $color = [Spectre.Console.Color]::Cyan1
-        Get-PaginationText -CurrentSlide 5 -TotalSlides 10 -Style minimal -Color $color
+        Format-PaginationText -CurrentSlide 5 -TotalSlides 10 -Style minimal -Color $color
         # Returns: "[Cyan1]5[/]"
 
         Pagination text with color markup applied.

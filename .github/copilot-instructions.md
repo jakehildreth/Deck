@@ -51,7 +51,7 @@ Always skip parsing markup inside code:
 | [Get-SpectreColorFromSettings](../Private/Get-SpectreColorFromSettings.ps1) | Resolve color names/hex to Spectre colors |
 | [Resolve-FadeStyle](../Private/Resolve-FadeStyle.ps1) | Resolve + validate fadeBullets/fadeColor → fade tone (dim default) |
 | [Format-ProgressiveBulletLine](../Private/Format-ProgressiveBulletLine.ps1) | Convert a bullet line to markup and apply the fade tone |
-| [Get-PaginationText](../Private/Get-PaginationText.ps1) | Render pagination in configured style |
+| [Format-PaginationText](../Private/Format-PaginationText.ps1) | Render pagination in configured style |
 | [Import-DeckDependency](../Private/Import-DeckDependency.ps1) | TextMate auto-install and import |
 | [Show-SadFace](../Private/Show-SadFace.ps1) | Dependency failure ASCII art |
 | [Show-Logo](../Private/Show-Logo.ps1) | Module logo display |

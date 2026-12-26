@@ -509,7 +509,7 @@ Key benefits of our solution.
                     if ($borderInfo.Color) {
                         $paginationParams['Color'] = $borderInfo.Color
                     }
-                    $paginationText = Get-PaginationText @paginationParams
+                    $paginationText = Format-PaginationText @paginationParams
                     $outerPanel.Header = [Spectre.Console.PanelHeader]::new($paginationText)
                     $outerPanel.Header.Justification = [Spectre.Console.Justify]::Right
                 }

@@ -432,7 +432,7 @@ Get-Process | Select-Object Name
                 if ($borderInfo.Color) {
                     $paginationParams['Color'] = $borderInfo.Color
                 }
-                $paginationText = Get-PaginationText @paginationParams
+                $paginationText = Format-PaginationText @paginationParams
                 $panel.Header = [Spectre.Console.PanelHeader]::new($paginationText)
                 $panel.Header.Justification = [Spectre.Console.Justify]::Right
             }
