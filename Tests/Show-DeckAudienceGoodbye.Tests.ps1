@@ -27,4 +27,14 @@ Describe 'Audience goodbye screen' {
         Should -Invoke Start-Sleep -Times 1 -Exactly -ParameterFilter { $Milliseconds -eq 800 }
         Should -Invoke Clear-Host -Times 1 -Exactly
     }
+
+    It 'Does not throw when the terminal is narrower than the goodbye message' {
+        Mock Get-TerminalDimensions { @{ Width = 8; Height = 3 } }
+        Mock Write-Host { }
+        Mock Start-Sleep { }
+        Mock Clear-Host { }
+
+        { Show-DeckAudienceGoodbye } | Should -Not -Throw
+        Should -Invoke Write-Host -Exactly 2 -ParameterFilter { ([string]$Object) -eq '' }
+    }
 }

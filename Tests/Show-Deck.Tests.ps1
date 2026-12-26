@@ -209,6 +209,123 @@ Describe 'Show-Deck' {
         }
     }
 
+    Context 'Strict Validation' {
+        It 'Measures content slides at the renderer content width' {
+            $file = Join-Path $TestDrive 'strict-content-width.md'
+            Set-Content -Path $file -Value "### Header`n`nBody"
+            $testHost = [pscustomobject]@{
+                UI = [pscustomobject]@{
+                    RawUI = [pscustomobject]@{
+                        WindowSize = [pscustomobject]@{ Width = 80; Height = 24 }
+                    }
+                }
+            }
+
+            InModuleScope Deck -Parameters @{ File = $file; Host = $testHost } {
+                param($File, $Host)
+                $presentation = [pscustomobject]@{
+                    Settings = @{ autoAdvance = 0 }
+                    Slides = @([pscustomobject]@{ Content = "### Header`n`nBody"; Overrides = @{} })
+                    SourcePath = $File
+                }
+                $script:strictContainerWidth = $null
+
+                Mock Import-DeckDependency { }
+                Mock ConvertFrom-DeckMarkdown { $presentation }
+                Mock Get-SpectreRenderableSize {
+                    $script:strictContainerWidth = $ContainerWidth
+                    [pscustomobject]@{ Width = 1; Height = 1 }
+                }
+                Mock Get-TerminalSyncSupport { $false }
+                Mock Show-DeckSlide { }
+                Mock Wait-DeckSlideAction { [pscustomobject]@{ Key = $null; Action = 'Exit' } }
+                Mock Write-Host { }
+                Mock Clear-Host { }
+                Mock Start-Sleep { }
+
+                Show-Deck -Path $File -Strict -Confirm:$false
+
+                $script:strictContainerWidth | Should -Be 72
+            }
+        }
+
+        It 'Resolves Strict heading fonts through the renderer font resolver' {
+            $file = Join-Path $TestDrive 'strict-heading-fonts.md'
+            Set-Content -Path $file -Value "# Title`n`n---`n`n## Section`n`n---`n`n### Header`n`nBody"
+            $testHost = [pscustomobject]@{
+                UI = [pscustomobject]@{
+                    RawUI = [pscustomobject]@{
+                        WindowSize = [pscustomobject]@{ Width = 80; Height = 24 }
+                    }
+                }
+            }
+
+            InModuleScope Deck -Parameters @{ File = $file; Host = $testHost } {
+                param($File, $Host)
+                $presentation = [pscustomobject]@{
+                    Settings = @{ autoAdvance = 0; h1 = 'default'; h2 = 'default'; h3 = 'default' }
+                    Slides = @(
+                        [pscustomobject]@{ Content = '# Title'; Overrides = @{} }
+                        [pscustomobject]@{ Content = '## Section'; Overrides = @{} }
+                        [pscustomobject]@{ Content = "### Header`n`nBody"; Overrides = @{} }
+                    )
+                    SourcePath = $File
+                }
+
+                Mock Import-DeckDependency { }
+                Mock ConvertFrom-DeckMarkdown { $presentation }
+                Mock Resolve-DeckHeadingFont { $null }
+                Mock Get-SpectreRenderableSize { [pscustomobject]@{ Width = 1; Height = 1 } }
+                Mock Get-TerminalSyncSupport { $false }
+                Mock Show-DeckSlide { }
+                Mock Wait-DeckSlideAction { [pscustomobject]@{ Key = $null; Action = 'Exit' } }
+                Mock Write-Host { }
+                Mock Clear-Host { }
+                Mock Start-Sleep { }
+
+                Show-Deck -Path $File -Strict -Confirm:$false
+
+                Should -Invoke Resolve-DeckHeadingFont -Exactly 1 -ParameterFilter { $HeadingLevel -eq 1 }
+                Should -Invoke Resolve-DeckHeadingFont -Exactly 1 -ParameterFilter { $HeadingLevel -eq 2 -and $Section }
+                Should -Invoke Resolve-DeckHeadingFont -Exactly 1 -ParameterFilter { $HeadingLevel -eq 3 }
+            }
+        }
+    }
+
+    Context 'Goodbye screen' {
+        It 'Does not throw when the terminal is narrower than the goodbye message' {
+            $file = Join-Path $TestDrive 'narrow-goodbye.md'
+            Set-Content -Path $file -Value '# Title'
+            $testHost = [pscustomobject]@{
+                UI = [pscustomobject]@{
+                    RawUI = [pscustomobject]@{
+                        WindowSize = [pscustomobject]@{ Width = 8; Height = 5 }
+                    }
+                }
+            }
+
+            InModuleScope Deck -Parameters @{ File = $file; Host = $testHost } {
+                param($File, $Host)
+                $presentation = [pscustomobject]@{
+                    Settings = @{ autoAdvance = 0 }
+                    Slides = @([pscustomobject]@{ Content = '# Title'; Overrides = @{} })
+                    SourcePath = $File
+                }
+
+                Mock Import-DeckDependency { }
+                Mock ConvertFrom-DeckMarkdown { $presentation }
+                Mock Get-TerminalSyncSupport { $false }
+                Mock Show-DeckSlide { }
+                Mock Wait-DeckSlideAction { [pscustomobject]@{ Key = $null; Action = 'Exit' } }
+                Mock Write-Host { }
+                Mock Clear-Host { }
+                Mock Start-Sleep { }
+
+                { Show-Deck -Path $File -Confirm:$false } | Should -Not -Throw
+            }
+        }
+    }
+
     Context 'StartSlide Validation' {
         It 'Should throw a terminating error when StartSlide exceeds the slide count' {
             # multiSlideFile has 3 slides; 4 is out of range

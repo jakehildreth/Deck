@@ -463,6 +463,46 @@ Content here
         }
     }
 
+    Context 'When parsing fenced code blocks' {
+        It 'Rejects an unclosed fence with its source line number' {
+            $testFile = Join-Path $script:testDir 'unclosed-code-fence.md'
+            $content = @'
+# First
+
+---
+
+# Second
+
+```powershell
+Get-Process
+'@
+            Set-Content -Path $testFile -Value $content
+
+            { ConvertFrom-DeckMarkdown -Path $testFile } |
+                Should -Throw 'Unclosed code fence at line 7'
+        }
+
+        It 'Requires a closing fence with the same number of backticks' {
+            $testFile = Join-Path $script:testDir 'matched-length-code-fence.md'
+            $content = @'
+# Fenced example
+
+````markdown
+```
+---
+```
+````
+'@
+            Set-Content -Path $testFile -Value $content
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile -WarningAction SilentlyContinue
+
+            $result.Slides | Should -HaveCount 1
+            $result.Slides[0].Content | Should -Match '````markdown'
+            $result.Slides[0].Content | Should -Match '---'
+        }
+    }
+
     Context 'When parsing speaker notes' {
         It 'Should reject an unclosed notes block instead of exposing it as slide content' {
             $testFile = Join-Path $script:testDir 'speaker-notes-unclosed.md'

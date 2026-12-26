@@ -420,14 +420,12 @@ function Show-Deck {
                         $titleMatch = [regex]::Match($slide.Content, '^\s*#\s+(.+?)$', [System.Text.RegularExpressions.RegexOptions]::Multiline)
                         if ($titleMatch.Success) {
                             $titleText = $titleMatch.Groups[1].Value.Trim()
-                            $smallFontPath = Join-Path $PSScriptRoot '../Fonts/small.flf'
-                            if (Test-Path $smallFontPath) {
-                                $font = [Spectre.Console.FigletFont]::Load($smallFontPath)
-                                $figlet = [Spectre.Console.FigletText]::new($font, $titleText)
-                            } else {
-                                $figlet = [Spectre.Console.FigletText]::new($titleText)
+                            $fontPath = Resolve-DeckHeadingFont -HeadingLevel 1 -Settings $presentation.Settings
+                            $figletParams = @{ Text = $titleText; Justification = 'Center' }
+                            if ($fontPath) {
+                                $figletParams['FontPath'] = $fontPath
                             }
-                            $figlet.Justification = [Spectre.Console.Justify]::Center
+                            $figlet = New-FigletText @figletParams
                             
                             $testSize = Get-SpectreRenderableSize -Renderable $figlet -ContainerWidth $windowWidth
                             if ($testSize.Height -gt $windowHeight - 4) {
@@ -439,14 +437,12 @@ function Show-Deck {
                         $sectionMatch = [regex]::Match($slide.Content, '^\s*##\s+(.+?)$', [System.Text.RegularExpressions.RegexOptions]::Multiline)
                         if ($sectionMatch.Success) {
                             $sectionText = $sectionMatch.Groups[1].Value.Trim()
-                            $miniFontPath = Join-Path $PSScriptRoot '../Fonts/mini.flf'
-                            if (Test-Path $miniFontPath) {
-                                $font = [Spectre.Console.FigletFont]::Load($miniFontPath)
-                                $figlet = [Spectre.Console.FigletText]::new($font, $sectionText)
-                            } else {
-                                $figlet = [Spectre.Console.FigletText]::new($sectionText)
+                            $fontPath = Resolve-DeckHeadingFont -HeadingLevel 2 -Settings $presentation.Settings -Section
+                            $figletParams = @{ Text = $sectionText; Justification = 'Center' }
+                            if ($fontPath) {
+                                $figletParams['FontPath'] = $fontPath
                             }
-                            $figlet.Justification = [Spectre.Console.Justify]::Center
+                            $figlet = New-FigletText @figletParams
                             
                             $testSize = Get-SpectreRenderableSize -Renderable $figlet -ContainerWidth $windowWidth
                             if ($testSize.Height -gt $windowHeight - 4) {
@@ -543,15 +539,12 @@ function Show-Deck {
                         if ($slide.Content -match '^(#{1,3})\s+(.+?)(?:\r?\n|$)') {
                             $headingLevel = $Matches[1].Length
                             $headerText = $Matches[2].Trim()
-                            $defaultFont = if ($headingLevel -eq 3) { 'mini' } elseif ($headingLevel -eq 2) { 'small' } else { 'small' }
-                            $fontPath = Join-Path $PSScriptRoot "../Fonts/$defaultFont.flf"
-                            if (Test-Path $fontPath) {
-                                $font = [Spectre.Console.FigletFont]::Load($fontPath)
-                                $testFiglet = [Spectre.Console.FigletText]::new($font, $headerText)
-                            } else {
-                                $testFiglet = [Spectre.Console.FigletText]::new($headerText)
+                            $fontPath = Resolve-DeckHeadingFont -HeadingLevel $headingLevel -Settings $presentation.Settings
+                            $figletParams = @{ Text = $headerText; Justification = 'Center' }
+                            if ($fontPath) {
+                                $figletParams['FontPath'] = $fontPath
                             }
-                            $testFiglet.Justification = [Spectre.Console.Justify]::Center
+                            $testFiglet = New-FigletText @figletParams
                             $testRenderables.Add($testFiglet)
 
                             $bodyContent = $slide.Content -replace '^#{1,3}\s+.+?(\r?\n|$)', ''
@@ -570,7 +563,7 @@ function Show-Deck {
                             $testPanel = [Spectre.Console.Panel]::new($testRows)
                             $testPanel.Padding = [Spectre.Console.Padding]::new(4, 1, 4, 1)
                             
-                            $testSize = Get-SpectreRenderableSize -Renderable $testPanel -ContainerWidth $windowWidth
+                            $testSize = Get-SpectreRenderableSize -Renderable $testPanel -ContainerWidth ($windowWidth - 8)
                             
                             if ($testSize.Height -gt $windowHeight) {
                                 $validationErrors.Add("Slide #${slideNum} (Content): Content height ($($testSize.Height)) exceeds viewport height ($windowHeight)")
@@ -840,7 +833,7 @@ function Show-Deck {
                     Write-Host (" " * $horizontalPadding) -NoNewline
                     Write-Host $goodbyeText -NoNewline
                     Write-Host $heart -ForegroundColor Magenta -NoNewline
-                    Write-Host (" " * ($windowWidth - $horizontalPadding - $fullMessageLength))
+                    Write-Host (" " * [math]::Max(0, $windowWidth - $horizontalPadding - $fullMessageLength))
                 } else {
                     Write-Host (" " * $windowWidth)
                 }

@@ -176,16 +176,10 @@ function Show-SectionSlide {
                 Color = $figletColor
                 Justification = 'Center'
             }
-            # Default to 'small' font if h2 is 'default', otherwise use specified font
-            $fontName = if (-not $Settings.h2 -or $Settings.h2 -eq 'default') { 'small' } else { $Settings.h2 }
-            $fontPath = if (Test-Path $fontName) {
-                $fontName
-            } else {
-                Join-Path ($PSScriptRoot -replace '[/\\]Private$') "Fonts/$fontName.flf"
-            }
-            if (Test-Path $fontPath) {
+            $fontPath = Resolve-DeckHeadingFont -HeadingLevel 2 -Settings $Settings -Section
+            if ($fontPath) {
                 $figletParams['FontPath'] = $fontPath
-                Write-Verbose "  Using h2 font: $fontName"
+                Write-Verbose "  Using h2 font: $fontPath"
             }
             $figlet = New-FigletText @figletParams
 

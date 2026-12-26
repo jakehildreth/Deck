@@ -167,21 +167,13 @@ function Show-TitleSlide {
                 Color = $figletColor
                 Justification = 'Center'
             }
-            if ($Settings.h1 -and $Settings.h1 -ne 'default') {
-                $fontPath = if (Test-Path $Settings.h1) {
-                    $Settings.h1
-                } else {
-                    Join-Path ($PSScriptRoot -replace '[/\\]Private$') "Fonts/$($Settings.h1).flf"
-                }
-                Write-Verbose "  h1 font setting: $($Settings.h1)"
-                Write-Verbose "  Constructed font path: $fontPath"
-                Write-Verbose "  Font file exists: $(Test-Path $fontPath)"
-                if (Test-Path $fontPath) {
-                    $figletParams['FontPath'] = $fontPath
-                    Write-Verbose "  Using h1 font: $($Settings.h1)"
-                } else {
-                    Write-Warning "Font file not found: $fontPath"
-                }
+            $fontPath = Resolve-DeckHeadingFont -HeadingLevel 1 -Settings $Settings
+            if ($fontPath) {
+                $figletParams['FontPath'] = $fontPath
+                Write-Verbose "  Using h1 font: $fontPath"
+            } elseif ($Settings.h1 -and $Settings.h1 -ne 'default') {
+                $missingFontPath = Join-Path ($PSScriptRoot -replace '[/\\]Private$') "Fonts/$($Settings.h1).flf"
+                Write-Warning "Font file not found: $missingFontPath"
             }
             $figlet = New-FigletText @figletParams
 

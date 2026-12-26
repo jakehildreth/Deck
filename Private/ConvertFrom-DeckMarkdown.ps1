@@ -210,10 +210,25 @@ function ConvertFrom-DeckMarkdown {
             # BUT exclude horizontal rules inside code fences
             Write-Verbose "Splitting markdown into slides"
             
-            $codeBlockPattern = '(?s)```.*?```'
+            $codeBlockPattern = '(?s)(?<!`)(?<open>`{3,})(?!`).*?(?<!`)\k<open>(?!`)'
             $inlineCodePattern = '(?s)(?<!`)(?<open>`+)(.*?)(?<!`)\k<open>(?!`)'
             $notesOpenPattern = '(?is)<!--\s*\[NOTES\]'
             $protectedContent = $markdownContent
+
+            $closedCodeBlocks = @([regex]::Matches($markdownContent, $codeBlockPattern))
+            foreach ($fenceMatch in [regex]::Matches($markdownContent, '(?<!`)`{3,}(?!`)')) {
+                $isClosedFence = $false
+                foreach ($codeMatch in $closedCodeBlocks) {
+                    if ($fenceMatch.Index -ge $codeMatch.Index -and $fenceMatch.Index -lt ($codeMatch.Index + $codeMatch.Length)) {
+                        $isClosedFence = $true
+                        break
+                    }
+                }
+                if (-not $isClosedFence) {
+                    $lineNumber = [regex]::Matches($markdownContent.Substring(0, $fenceMatch.Index), '\r?\n').Count + 1
+                    throw "Unclosed code fence at line $lineNumber"
+                }
+            }
 
             # Use code spans only to reject notes openers inside code. Audience inline
             # code stays unmasked for splitting, and the first original --> ends each note.

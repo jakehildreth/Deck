@@ -143,7 +143,7 @@ function Invoke-DeckGitHubRelease {
         name                   = $releaseName
         body                   = "Deck release $releaseTag"
         draft                  = $true
-        prerelease             = [bool]$Prerelease
+        prerelease             = -not [string]::IsNullOrWhiteSpace($Prerelease) -and $Prerelease -ne 'false'
         generate_release_notes = $true
     } | ConvertTo-Json
 

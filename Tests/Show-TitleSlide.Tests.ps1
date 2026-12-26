@@ -6,6 +6,7 @@ BeforeAll {
     . (Join-Path $modulePath 'Private/Get-SpectreColorFromSettings.ps1')
     . (Join-Path $modulePath 'Private/Get-PaginationText.ps1')
     . (Join-Path $modulePath 'Private/New-FigletText.ps1')
+    . (Join-Path $modulePath 'Private/Resolve-DeckHeadingFont.ps1')
     . (Join-Path $modulePath 'Private/Show-TitleSlide.ps1')
 
     # Import dependency for type availability
@@ -77,6 +78,22 @@ Describe 'Show-TitleSlide' {
 
         It 'Should render without color parameter' {
             { Show-TitleSlide -Slide $slide -Settings $settings } | Should -Not -Throw
+        }
+    }
+
+    Context 'Shared heading font resolution' {
+        It 'Passes the resolved title font to the figlet renderer' {
+            $slide = [pscustomobject]@{ Number = 1; Content = '# Title'; IsBlank = $false }
+            $settings = @{ foreground = 'white'; h1 = 'shared' }
+            Mock Resolve-DeckHeadingFont { 'TestDrive:\shared.flf' }
+            Mock New-FigletText { [Spectre.Console.FigletText]::new($Text) }
+            Mock Get-TerminalDimensions { @{ Width = 80; Height = 24 } }
+            Mock Out-SpectreHost { }
+
+            Show-TitleSlide -Slide $slide -Settings $settings
+
+            Should -Invoke Resolve-DeckHeadingFont -Exactly 1 -ParameterFilter { $HeadingLevel -eq 1 }
+            Should -Invoke New-FigletText -Exactly 1 -ParameterFilter { $FontPath -eq 'TestDrive:\shared.flf' }
         }
     }
 

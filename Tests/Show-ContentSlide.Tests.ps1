@@ -6,6 +6,7 @@ BeforeAll {
     . (Join-Path $modulePath 'Private/Get-SpectreColorFromSettings.ps1')
     . (Join-Path $modulePath 'Private/Get-PaginationText.ps1')
     . (Join-Path $modulePath 'Private/New-FigletText.ps1')
+    . (Join-Path $modulePath 'Private/Resolve-DeckHeadingFont.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-SpectreMarkup.ps1')
     . (Join-Path $modulePath 'Private/Resolve-FadeStyle.ps1')
     . (Join-Path $modulePath 'Private/Format-ProgressiveBulletLine.ps1')
@@ -280,6 +281,20 @@ Get-Process
 
             Should -Invoke Format-ProgressiveBulletLine -Times 1 -Exactly -ParameterFilter { $Line -like '* first' -and $Fade }
             Should -Invoke Format-ProgressiveBulletLine -Times 1 -Exactly -ParameterFilter { $Line -like '* second' -and -not $Fade }
+        }
+    }
+
+    Context 'Shared heading font resolution' {
+        It 'Passes the resolved content font to the figlet renderer' {
+            $slide = [pscustomobject]@{ Number = 1; Content = '### Header'; IsBlank = $false }
+            $settings = @{ foreground = 'white'; h3 = 'shared' }
+            Mock Resolve-DeckHeadingFont { 'TestDrive:\shared.flf' }
+            Mock New-FigletText { [Spectre.Console.FigletText]::new($Text) }
+
+            Show-ContentSlide -Slide $slide -Settings $settings
+
+            Should -Invoke Resolve-DeckHeadingFont -Exactly 1 -ParameterFilter { $HeadingLevel -eq 3 }
+            Should -Invoke New-FigletText -Exactly 1 -ParameterFilter { $FontPath -eq 'TestDrive:\shared.flf' }
         }
     }
 

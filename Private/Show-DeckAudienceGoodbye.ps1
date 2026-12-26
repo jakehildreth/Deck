@@ -28,7 +28,7 @@ function Show-DeckAudienceGoodbye {
             Write-Host (' ' * $horizontalPadding) -NoNewline
             Write-Host $goodbyeText -NoNewline
             Write-Host $heart -ForegroundColor Magenta -NoNewline
-            Write-Host (' ' * ($windowWidth - $horizontalPadding - $fullMessageLength))
+            Write-Host (' ' * [math]::Max(0, $windowWidth - $horizontalPadding - $fullMessageLength))
         } else {
             Write-Host (' ' * $windowWidth)
         }

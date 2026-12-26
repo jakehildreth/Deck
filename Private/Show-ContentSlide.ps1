@@ -261,18 +261,10 @@ Get-Process | Select-Object Name
                     Color = $figletColor
                     Justification = 'Center'
                 }
-                # Use the font for the detected heading level; fall back to 'mini' for h3
-                $fontSetting = $Settings[$headingLevelKey]
-                $defaultFont = if ($headingLevelKey -eq 'h3') { 'mini' } else { 'default' }
-                $fontName = if (-not $fontSetting -or $fontSetting -eq 'default') { $defaultFont } else { $fontSetting }
-                $fontPath = if (Test-Path $fontName) {
-                    $fontName
-                } else {
-                    Join-Path ($PSScriptRoot -replace '[/\\]Private$') "Fonts/$fontName.flf"
-                }
-                if (Test-Path $fontPath) {
+                $fontPath = Resolve-DeckHeadingFont -HeadingLevel $headingLevel -Settings $Settings
+                if ($fontPath) {
                     $figletParams['FontPath'] = $fontPath
-                    Write-Verbose "  Using $headingLevelKey font: $fontName"
+                    Write-Verbose "  Using $headingLevelKey font: $fontPath"
                 }
                 $figlet = New-FigletText @figletParams
                 $renderables.Add($figlet)

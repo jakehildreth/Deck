@@ -51,6 +51,13 @@ Describe 'Invoke-DeckGitHubRelease' {
             } -Exactly 1 -Scope It
         }
 
+        It 'Should not cast the string false to a true prerelease flag' {
+            Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -Prerelease 'false' -GitHubSha 'abc123'
+            Should -Invoke Invoke-RestMethod -ParameterFilter {
+                $Method -eq 'Post' -and $null -ne $Body -and ($Body | ConvertFrom-Json).prerelease -eq $false
+            } -Exactly 1 -Scope It
+        }
+
         It 'Should append the prerelease tag to the version' {
             Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -Prerelease 'pre' -GitHubSha 'abc123'
             Should -Invoke Invoke-RestMethod -ParameterFilter {
