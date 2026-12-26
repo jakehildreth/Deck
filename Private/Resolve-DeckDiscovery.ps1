@@ -1,4 +1,21 @@
 function Resolve-DeckDiscovery {
+    <#
+    .SYNOPSIS
+        Resolves a presenter pairing code to its session information.
+    .DESCRIPTION
+        Reads the discovery registration for a four-digit pairing code and returns the presenter session identifier and endpoint.
+    .EXAMPLE
+        Resolve-DeckDiscovery -PairingCode '0042'
+        Resolves a pairing code using the default temporary directory.
+    .EXAMPLE
+        Resolve-DeckDiscovery -TemporaryRoot '/tmp/deck-tests' -PairingCode '0042'
+        Resolves a pairing code from a specific temporary directory.
+    .OUTPUTS
+        System.Management.Automation.PSCustomObject
+        An object containing the SessionId and Endpoint properties.
+    .NOTES
+        The pairing code must contain exactly four digits. A terminating error is reported when the code is invalid or no matching registration exists.
+    #>
     [CmdletBinding()]
     param(
         [Parameter()]

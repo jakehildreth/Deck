@@ -1,4 +1,21 @@
 function Register-DeckDiscovery {
+    <#
+    .SYNOPSIS
+        Registers a presenter session for discovery by pairing code.
+    .DESCRIPTION
+        Creates a discovery file that maps a four-digit pairing code to a presenter session identifier and endpoint. The file is created exclusively so an existing registration is never overwritten.
+    .EXAMPLE
+        Register-DeckDiscovery -TemporaryRoot '/tmp' -PairingCode '0042' -SessionId '8f0c3f2a' -Endpoint '/tmp/deck-8f0c3f2a/p.sock'
+        Creates the discovery registration and returns its file path.
+    .EXAMPLE
+        Register-DeckDiscovery -TemporaryRoot '/tmp' -PairingCode '0042' -SessionId '8f0c3f2a' -Endpoint '/tmp/deck-8f0c3f2a/p.sock' -WhatIf
+        Describes the registration without creating a discovery file.
+    .OUTPUTS
+        System.String
+        The path to the discovery registration file. No output is returned when ShouldProcess declines the operation.
+    .NOTES
+        On Unix, the discovery file is restricted to the current user. Failed registrations remove partially created files; pairing-code collisions leave existing registrations unchanged.
+    #>
     [CmdletBinding(SupportsShouldProcess = $true)]
     param(
         [Parameter(Mandatory = $true)]
