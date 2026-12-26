@@ -48,8 +48,6 @@
         [string]$Text
     )
 
-    process {
-        # Links, bullets, and inline formatting are all handled by ConvertTo-SpectreMarkup.
-        ConvertTo-SpectreMarkup -Text $Text
-    }
+    # Links, bullets, and inline formatting are all handled by ConvertTo-SpectreMarkup.
+    ConvertTo-SpectreMarkup -Text $Text
 }

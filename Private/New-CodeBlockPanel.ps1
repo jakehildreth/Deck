@@ -60,54 +60,52 @@ function New-CodeBlockPanel {
         [switch]$Centered
     )
 
-    process {
-        # Determine if we can syntax-highlight this language
-        $useHighlighting = $false
-        if ($Language) {
-            try {
-                $useHighlighting = Test-TextMate -Language $Language
-            } catch {
-                Write-Verbose "Test-TextMate failed for language '$Language': $_"
-                $useHighlighting = $false
-            }
+    # Determine if we can syntax-highlight this language
+    $useHighlighting = $false
+    if ($Language) {
+        try {
+            $useHighlighting = Test-TextMate -Language $Language
+        } catch {
+            Write-Verbose "Test-TextMate failed for language '$Language': $_"
+            $useHighlighting = $false
         }
-
-        if ($useHighlighting) {
-            Write-Verbose "Syntax highlighting code block with language: $Language"
-            $formatParams = @{
-                Language = $Language
-            }
-            # Markdown language uses a specialized renderer that renders the markdown
-            # rather than showing raw source. Use -Alternate to force the standard
-            # tokenizer so code blocks display raw markdown with syntax highlighting.
-            if ($Language -eq 'markdown') {
-                $formatParams['Alternate'] = $true
-            }
-            $codeRenderable = $Content |
-                Format-TextMate @formatParams
-            # TextMate 0.4+ returns a document; older versions return the renderable directly.
-            if ($codeRenderable.PSObject.Methods['ToSpectre']) {
-                $codeRenderable = $codeRenderable.ToSpectre()
-            }
-        } else {
-            Write-Verbose "Falling back to plain text for code block (language: $Language)"
-            $escapedContent = [Spectre.Console.Markup]::Escape($Content)
-            $codeRenderable = [Spectre.Console.Markup]::new($escapedContent)
-        }
-
-        # Wrap in a panel with rounded border and consistent padding
-        $codePanel = [Spectre.Console.Panel]::new($codeRenderable)
-        $codePanel.Border = [Spectre.Console.BoxBorder]::Rounded
-        $codePanel.Padding = [Spectre.Console.Padding]::new(2, 1, 2, 1)
-
-        if ($Language) {
-            $codePanel.Header = [Spectre.Console.PanelHeader]::new($Language)
-        }
-
-        if ($Centered.IsPresent) {
-            $codePanel = Format-SpectreAligned -Data $codePanel -HorizontalAlignment Center
-        }
-
-        $codePanel
     }
+
+    if ($useHighlighting) {
+        Write-Verbose "Syntax highlighting code block with language: $Language"
+        $formatParams = @{
+            Language = $Language
+        }
+        # Markdown language uses a specialized renderer that renders the markdown
+        # rather than showing raw source. Use -Alternate to force the standard
+        # tokenizer so code blocks display raw markdown with syntax highlighting.
+        if ($Language -eq 'markdown') {
+            $formatParams['Alternate'] = $true
+        }
+        $codeRenderable = $Content |
+            Format-TextMate @formatParams
+        # TextMate 0.4+ returns a document; older versions return the renderable directly.
+        if ($codeRenderable.PSObject.Methods['ToSpectre']) {
+            $codeRenderable = $codeRenderable.ToSpectre()
+        }
+    } else {
+        Write-Verbose "Falling back to plain text for code block (language: $Language)"
+        $escapedContent = [Spectre.Console.Markup]::Escape($Content)
+        $codeRenderable = [Spectre.Console.Markup]::new($escapedContent)
+    }
+
+    # Wrap in a panel with rounded border and consistent padding
+    $codePanel = [Spectre.Console.Panel]::new($codeRenderable)
+    $codePanel.Border = [Spectre.Console.BoxBorder]::Rounded
+    $codePanel.Padding = [Spectre.Console.Padding]::new(2, 1, 2, 1)
+
+    if ($Language) {
+        $codePanel.Header = [Spectre.Console.PanelHeader]::new($Language)
+    }
+
+    if ($Centered.IsPresent) {
+        $codePanel = Format-SpectreAligned -Data $codePanel -HorizontalAlignment Center
+    }
+
+    $codePanel
 }

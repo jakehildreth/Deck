@@ -72,22 +72,20 @@
         [string]$FadeColor
     )
 
-    process {
-        $converted = ConvertTo-SpectreMarkup -Text $Line
+    $converted = ConvertTo-SpectreMarkup -Text $Line
 
-        if (-not $Fade.IsPresent) {
-            return $converted
-        }
-
-        if ([string]::IsNullOrWhiteSpace($FadeColor)) {
-            # Adaptive fade: dim composes over existing foreground colors
-            return "[dim]$converted[/]"
-        }
-
-        # Fixed fade color takes precedence: rewrite inner foreground-color open tags
-        # to the fade color, retaining any background (` on <color>`) suffix. The
-        # negative lookahead keeps decorations, links, and closing [/] tags intact.
-        $recolored = $converted -replace "\[(?!(?:bold|italic|strikethrough|underline|dim|invert|conceal|slowblink|rapidblink|link|/))(?:[a-zA-Z][a-zA-Z0-9]*)(\s+on\s+[^\]]+)?\]", "[$FadeColor`${1}]"
-        return "[$FadeColor]$recolored[/]"
+    if (-not $Fade.IsPresent) {
+        return $converted
     }
+
+    if ([string]::IsNullOrWhiteSpace($FadeColor)) {
+        # Adaptive fade: dim composes over existing foreground colors
+        return "[dim]$converted[/]"
+    }
+
+    # Fixed fade color takes precedence: rewrite inner foreground-color open tags
+    # to the fade color, retaining any background (` on <color>`) suffix. The
+    # negative lookahead keeps decorations, links, and closing [/] tags intact.
+    $recolored = $converted -replace "\[(?!(?:bold|italic|strikethrough|underline|dim|invert|conceal|slowblink|rapidblink|link|/))(?:[a-zA-Z][a-zA-Z0-9]*)(\s+on\s+[^\]]+)?\]", "[$FadeColor`${1}]"
+    return "[$FadeColor]$recolored[/]"
 }

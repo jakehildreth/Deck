@@ -72,31 +72,29 @@
     [OutputType([void])]
     param()
 
-    process {
-        Write-Host ""
-        Write-Host " ▄▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▄" -ForegroundColor Red
-        Write-Host " █                █" -ForegroundColor Red
-        Write-Host " █  ▀▄▀     ▀▄▀   █" -ForegroundColor Red
-        Write-Host " █  ▀ ▀     ▀ ▀   █" -ForegroundColor Red
-        Write-Host " █     ▀▄▄▀       █" -ForegroundColor Red
-        Write-Host " █     ▄▄▄▄▄      █" -ForegroundColor Red
-        Write-Host " █    ▀     ▀▀▄   █" -ForegroundColor Red
-        Write-Host " ▀▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▀" -ForegroundColor Red
-        Write-Host ""
-        Write-Host "  OH NO! Something went wrong!" -ForegroundColor Yellow
-        Write-Host ""
-        Write-Host "  The Deck module requires PwshSpectreConsole to run." -ForegroundColor White
-        Write-Host "  Unfortunately, we couldn't install it automatically." -ForegroundColor White
-        Write-Host ""
-        Write-Host "  To fix this, please run:" -ForegroundColor Cyan
-        Write-Host ""
-        Write-Host "    Install-PSResource -Name PwshSpectreConsole -Repository PSGallery" -ForegroundColor Green
-        Write-Host ""
-        Write-Host "  Or if you're using PowerShellGet v2:" -ForegroundColor Cyan
-        Write-Host ""
-        Write-Host "    Install-Module -Name PwshSpectreConsole -Repository PSGallery" -ForegroundColor Green
-        Write-Host ""
-        Write-Host "  Then try running Deck again!" -ForegroundColor White
-        Write-Host ""
-    }
+    Write-Host ""
+    Write-Host " ▄▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▄" -ForegroundColor Red
+    Write-Host " █                █" -ForegroundColor Red
+    Write-Host " █  ▀▄▀     ▀▄▀   █" -ForegroundColor Red
+    Write-Host " █  ▀ ▀     ▀ ▀   █" -ForegroundColor Red
+    Write-Host " █     ▀▄▄▀       █" -ForegroundColor Red
+    Write-Host " █     ▄▄▄▄▄      █" -ForegroundColor Red
+    Write-Host " █    ▀     ▀▀▄   █" -ForegroundColor Red
+    Write-Host " ▀▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▀" -ForegroundColor Red
+    Write-Host ""
+    Write-Host "  OH NO! Something went wrong!" -ForegroundColor Yellow
+    Write-Host ""
+    Write-Host "  The Deck module requires PwshSpectreConsole to run." -ForegroundColor White
+    Write-Host "  Unfortunately, we couldn't install it automatically." -ForegroundColor White
+    Write-Host ""
+    Write-Host "  To fix this, please run:" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "    Install-PSResource -Name PwshSpectreConsole -Repository PSGallery" -ForegroundColor Green
+    Write-Host ""
+    Write-Host "  Or if you're using PowerShellGet v2:" -ForegroundColor Cyan
+    Write-Host ""
+    Write-Host "    Install-Module -Name PwshSpectreConsole -Repository PSGallery" -ForegroundColor Green
+    Write-Host ""
+    Write-Host "  Then try running Deck again!" -ForegroundColor White
+    Write-Host ""
 }

@@ -34,20 +34,18 @@ function Resolve-FadeStyle {
         [hashtable]$Settings
     )
 
-    process {
-        $enabled = $Settings.fadeBullets -eq $true
-        $color = $null
-        if ($enabled -and -not [string]::IsNullOrWhiteSpace($Settings.fadeColor)) {
-            $resolved = Get-SpectreColorFromSetting -ColorName $Settings.fadeColor -SettingName 'fadeColor'
-            if ($resolved) {
-                $color = $resolved.ToString().ToLower()
-            }
-            # $null on invalid name -> dim fallback (already warned by the resolver)
+    $enabled = $Settings.fadeBullets -eq $true
+    $color = $null
+    if ($enabled -and -not [string]::IsNullOrWhiteSpace($Settings.fadeColor)) {
+        $resolved = Get-SpectreColorFromSetting -ColorName $Settings.fadeColor -SettingName 'fadeColor'
+        if ($resolved) {
+            $color = $resolved.ToString().ToLower()
         }
+        # $null on invalid name -> dim fallback (already warned by the resolver)
+    }
 
-        [PSCustomObject]@{
-            Enabled = $enabled
-            Color   = $color
-        }
+    [PSCustomObject]@{
+        Enabled = $enabled
+        Color   = $color
     }
 }
