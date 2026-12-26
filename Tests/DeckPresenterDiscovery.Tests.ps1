@@ -41,6 +41,17 @@ Describe 'Presenter discovery' -Tag 'Integration' {
         }
     }
 
+    It 'Restricts the discovery registration to the current user on Unix' -Skip:$IsWindows {
+        InModuleScope Deck -Parameters @{ TemporaryRoot = $script:temporaryRoot } {
+            param($TemporaryRoot)
+
+            $path = Register-DeckDiscovery -TemporaryRoot $TemporaryRoot -PairingCode '0042' -SessionId 'session' -Endpoint 'endpoint'
+
+            $expectedMode = [System.IO.UnixFileMode]::UserRead -bor [System.IO.UnixFileMode]::UserWrite
+            [System.IO.File]::GetUnixFileMode($path) | Should -Be $expectedMode
+        }
+    }
+
     It 'Removes only the owned discovery registration when the session closes' {
         $unrelatedPath = Join-Path $script:temporaryRoot 'deck-9999.json'
         [System.IO.File]::WriteAllText($unrelatedPath, 'unrelated registration')

@@ -32,6 +32,10 @@ function Register-DeckDiscovery {
         } finally {
             $writer.Dispose()
         }
+        if (-not $IsWindows) {
+            $fileMode = [System.IO.UnixFileMode]::UserRead -bor [System.IO.UnixFileMode]::UserWrite
+            [System.IO.File]::SetUnixFileMode($path, $fileMode)
+        }
         return $path
     } catch [System.IO.IOException] {
         if ($null -eq $stream -and [System.IO.File]::Exists($path)) {
