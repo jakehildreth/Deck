@@ -28,7 +28,7 @@ Describe 'Presenter recovery handshake' -Tag 'Integration' {
     AfterEach {
         foreach ($client in $script:clients) { $client.Dispose() }
         foreach ($listener in $script:listeners) { $listener.Dispose() }
-        foreach ($session in $script:sessions) { Close-DeckPresenterSession -Session $session }
+        foreach ($session in $script:sessions) { Close-DeckPresenterSession -Session $session -Force }
     }
 
     It 'Completes a reconnect handshake without waiting for a silent hello' {

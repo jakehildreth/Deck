@@ -50,7 +50,7 @@ Describe 'Presenter discovery' -Tag 'Integration' {
 
             $session = New-DeckPresenterSession -TemporaryRoot $TemporaryRoot
             [System.IO.File]::Exists($session.DiscoveryPath) | Should -BeTrue
-            Close-DeckPresenterSession -Session $session
+            Close-DeckPresenterSession -Session $session -Force
 
             [System.IO.File]::Exists($session.DiscoveryPath) | Should -BeFalse
             [System.IO.File]::ReadAllText((Join-Path $TemporaryRoot 'deck-9999.json')) | Should -Be 'unrelated registration'
@@ -73,7 +73,7 @@ Describe 'Presenter discovery' -Tag 'Integration' {
                 [System.IO.File]::ReadAllText((Join-Path $TemporaryRoot 'deck-0007.json')) | Should -Be 'unrelated registration'
                 (Resolve-DeckDiscovery -TemporaryRoot $TemporaryRoot -PairingCode '0008').SessionId | Should -Be $session.SessionId
             } finally {
-                Close-DeckPresenterSession -Session $session
+                Close-DeckPresenterSession -Session $session -Force
             }
         }
         [System.IO.File]::Exists($collisionPath) | Should -BeTrue
@@ -92,7 +92,7 @@ Describe 'Presenter discovery' -Tag 'Integration' {
                 $resolved.Endpoint | Should -Be $session.Endpoint
                 $resolved.SessionId | Should -Not -Be '0042'
             } finally {
-                Close-DeckPresenterSession -Session $session
+                Close-DeckPresenterSession -Session $session -Force
             }
         }
     }
@@ -108,7 +108,7 @@ Describe 'Presenter discovery' -Tag 'Integration' {
                 $session.DiscoveryPath | Should -Be (Join-Path $TemporaryRoot 'deck-0007.json')
                 [System.IO.File]::Exists($session.DiscoveryPath) | Should -BeTrue
             } finally {
-                Close-DeckPresenterSession -Session $session
+                Close-DeckPresenterSession -Session $session -Force
             }
         }
     }

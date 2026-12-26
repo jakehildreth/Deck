@@ -6,6 +6,8 @@ function Close-DeckPresenterSession {
         Closes the active listener, deletes only the session-owned Unix socket, and removes its directory when empty.
     .PARAMETER Session
         The presenter session to close.
+    .PARAMETER Force
+        Bypasses the additional confirmation before deleting the endpoint.
     .EXAMPLE
         Close-DeckPresenterSession -Session $session
         Closes a presenter session and removes its owned endpoint.
@@ -23,7 +25,10 @@ function Close-DeckPresenterSession {
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     param(
         [Parameter(Mandatory = $true)]
-        [object]$Session
+        [object]$Session,
+
+        [Parameter()]
+        [switch]$Force
     )
 
     if ($Session.IsClosed) {
@@ -31,6 +36,10 @@ function Close-DeckPresenterSession {
     }
     $target = if ($Session.Endpoint) { $Session.Endpoint } else { $Session }
     if (-not $PSCmdlet.ShouldProcess($target, 'Close Deck presenter session and delete its owned endpoint')) {
+        return
+    }
+    if (-not $Force.IsPresent -and
+        -not $PSCmdlet.ShouldContinue('Delete the Deck-owned endpoint?', 'Confirm endpoint deletion')) {
         return
     }
 
