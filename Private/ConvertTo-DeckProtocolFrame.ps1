@@ -3,7 +3,8 @@ function ConvertTo-DeckProtocolFrame {
     .SYNOPSIS
         Serializes one Deck protocol envelope into a framed byte array.
     .DESCRIPTION
-        Applies protocol message and size validation, UTF-8 JSON encoding, and the four-byte little-endian length prefix.
+        Applies protocol message and size validation, UTF-8 JSON encoding, and the four-byte little-endian
+        length prefix.
     .PARAMETER MessageType
         Protocol message name.
     .PARAMETER SessionId
@@ -39,7 +40,9 @@ function ConvertTo-DeckProtocolFrame {
     if ($MessageType -notin $definition.MessageTypes) {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
             [System.IO.InvalidDataException]::new("Unknown protocol message type $MessageType."),
-            'DeckProtocolUnknownMessageType', [System.Management.Automation.ErrorCategory]::InvalidData, $MessageType
+            'DeckProtocolUnknownMessageType',
+            [System.Management.Automation.ErrorCategory]::InvalidData,
+            $MessageType
         )
         $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
@@ -50,7 +53,8 @@ function ConvertTo-DeckProtocolFrame {
         revision = $Revision
         payload = $Payload
     }
-    $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes((ConvertTo-Json -InputObject $envelope -Depth 32 -Compress))
+    $json = ConvertTo-Json -InputObject $envelope -Depth 32 -Compress
+    $bytes = [System.Text.UTF8Encoding]::new($false).GetBytes($json)
     $maximumLength = $definition.FrameLimits[$MessageType]
     if ($bytes.Length -gt $maximumLength) {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
@@ -62,5 +66,5 @@ function ConvertTo-DeckProtocolFrame {
     $frame = [byte[]]::new($bytes.Length + 4)
     [System.BitConverter]::GetBytes($bytes.Length).CopyTo($frame, 0)
     $bytes.CopyTo($frame, 4)
-    return ,$frame
+    ,$frame
 }

@@ -181,7 +181,8 @@ function Show-TitleSlide {
             $figletParams['FontPath'] = $fontPath
             Write-Verbose "  Using h1 font: $fontPath"
         } elseif ($Settings.h1 -and $Settings.h1 -ne 'default') {
-            $missingFontPath = Join-Path -Path ($PSScriptRoot -replace '[/\\]Private$') -ChildPath "Fonts/$($Settings.h1).flf"
+            $fontRoot = $PSScriptRoot -replace '[/\\]Private$'
+            $missingFontPath = Join-Path -Path $fontRoot -ChildPath "Fonts/$($Settings.h1).flf"
             Write-Warning "Font file not found: $missingFontPath"
         }
         $figlet = New-FigletText @figletParams

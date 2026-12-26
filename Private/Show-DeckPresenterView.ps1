@@ -3,7 +3,8 @@ function Show-DeckPresenterView {
     .SYNOPSIS
         Renders the current presenter-only view state.
     .DESCRIPTION
-        Clears the presenter terminal and renders slide panes, full-screen help, or End of Deck without changing audience content.
+        Clears the presenter terminal and renders slide panes, full-screen help, or End of Deck without changing
+        audience content.
     .PARAMETER Presentation
         Full parsed presentation with speaker notes.
     .PARAMETER State
@@ -37,7 +38,9 @@ function Show-DeckPresenterView {
     param(
         [Parameter(Mandatory)][psobject]$Presentation,
         [Parameter(Mandatory)][psobject]$State,
-        [Parameter(Mandatory)][ValidateSet('Synced', 'Rendering', 'Unsynchronized', 'Disconnected')][string]$AudienceStatus,
+        [Parameter(Mandatory)]
+        [ValidateSet('Synced', 'Rendering', 'Unsynchronized', 'Disconnected')]
+        [string]$AudienceStatus,
         [Parameter(Mandatory)][ValidatePattern('^[0-9]{4}$')][string]$PairingCode,
         [Parameter(Mandatory)][ValidateRange(1, [int]::MaxValue)][int]$Width,
         [Parameter(Mandatory)][ValidateRange(1, [int]::MaxValue)][int]$Height,
@@ -65,8 +68,21 @@ function Show-DeckPresenterView {
         }
     }
 
+    $screenParameters = @{
+        Slide = $slide
+        Settings = $settings
+        VisibleBullets = $State.VisibleBullets[$State.SlideIndex]
+        CurrentSlide = $State.SlideIndex + 1
+        TotalSlides = $Presentation.Slides.Count
+        AudienceStatus = $AudienceStatus
+        PairingCode = $PairingCode
+        DeckName = $deckName
+        NotesOffset = $State.NotesOffset
+        Width = $Width
+        Height = $Height
+    }
     if ($Width -lt 77 -or $Height -lt 17) {
-        $Metrics = Show-PresenterScreen -Slide $slide -Settings $settings -VisibleBullets $State.VisibleBullets[$State.SlideIndex] -CurrentSlide ($State.SlideIndex + 1) -TotalSlides $Presentation.Slides.Count -AudienceStatus $AudienceStatus -PairingCode $PairingCode -DeckName $deckName -NotesOffset $State.NotesOffset -Width $Width -Height $Height
+        $Metrics = Show-PresenterScreen @screenParameters
     } elseif ($State.View -eq 'Help') {
         Write-Host 'Presenter help' -ForegroundColor White
         Write-Host "Code $PairingCode" -ForegroundColor Cyan
@@ -84,8 +100,8 @@ function Show-DeckPresenterView {
         Write-Host 'The audience remains on the final slide.'
         Write-Host 'Press a backward key to return or Escape/q to exit.'
     } else {
-        $Metrics = Show-PresenterScreen -Slide $slide -Settings $settings -VisibleBullets $State.VisibleBullets[$State.SlideIndex] -CurrentSlide ($State.SlideIndex + 1) -TotalSlides $Presentation.Slides.Count -AudienceStatus $AudienceStatus -PairingCode $PairingCode -DeckName $deckName -NotesOffset $State.NotesOffset -Width $Width -Height $Height
+        $Metrics = Show-PresenterScreen @screenParameters
     }
     if ($useSyncOutput) { Write-Host "`e[?2026l" -NoNewline }
-    return $Metrics
+    $Metrics
 }

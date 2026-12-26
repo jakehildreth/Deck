@@ -3,7 +3,8 @@ function Close-DeckPresenterSession {
     .SYNOPSIS
         Disposes a presenter listener and cleans its owned endpoint.
     .DESCRIPTION
-        Closes the active listener, deletes only the session-owned Unix socket, and removes its directory when empty.
+        Closes the active listener, deletes only the session-owned Unix socket, and removes its directory
+        when empty.
     .PARAMETER Session
         The presenter session to close.
     .PARAMETER Force
@@ -20,7 +21,8 @@ function Close-DeckPresenterSession {
     .OUTPUTS
         None.
     .NOTES
-        Every cleanup operation is guarded. Cleanup failures report non-terminating errors without replacing the presentation outcome.
+        Every cleanup operation is guarded. Cleanup failures report non-terminating errors without replacing
+        the presentation outcome.
     #>
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     [OutputType([void])]
@@ -50,7 +52,8 @@ function Close-DeckPresenterSession {
         }
     } catch {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.InvalidOperationException]::new("Failed to dispose the Deck presenter listener: $($_.Exception.Message)", $_.Exception),
+            [System.InvalidOperationException]::new(
+                "Failed to dispose the Deck presenter listener: $($_.Exception.Message)", $_.Exception),
             'DeckPresenterListenerDisposeFailed',
             [System.Management.Automation.ErrorCategory]::InvalidOperation,
             $Session.Listener
@@ -65,7 +68,9 @@ function Close-DeckPresenterSession {
             }
         } catch {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                [System.InvalidOperationException]::new("Failed to delete the Deck-owned discovery $($Session.DiscoveryPath): $($_.Exception.Message)", $_.Exception),
+                [System.InvalidOperationException]::new(
+                    "Failed to delete the Deck-owned discovery $($Session.DiscoveryPath): $($_.Exception.Message)",
+                    $_.Exception),
                 'DeckDiscoveryDeleteFailed',
                 [System.Management.Automation.ErrorCategory]::InvalidOperation,
                 $Session.DiscoveryPath
@@ -82,7 +87,9 @@ function Close-DeckPresenterSession {
                 }
             } catch {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                    [System.InvalidOperationException]::new("Failed to delete the Deck-owned endpoint $($Session.Endpoint): $($_.Exception.Message)", $_.Exception),
+                    [System.InvalidOperationException]::new(
+                        "Failed to delete the Deck-owned endpoint $($Session.Endpoint): $($_.Exception.Message)",
+                        $_.Exception),
                     'DeckPresenterEndpointDeleteFailed',
                     [System.Management.Automation.ErrorCategory]::InvalidOperation,
                     $Session.Endpoint
@@ -98,7 +105,10 @@ function Close-DeckPresenterSession {
                 }
             } catch {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                    [System.InvalidOperationException]::new("Failed to delete the Deck-owned session directory $($Session.Directory): $($_.Exception.Message)", $_.Exception),
+                    [System.InvalidOperationException]::new(
+                        ("Failed to delete the Deck-owned session directory $($Session.Directory): " +
+                            $_.Exception.Message),
+                        $_.Exception),
                     'DeckPresenterSessionDirectoryDeleteFailed',
                     [System.Management.Automation.ErrorCategory]::InvalidOperation,
                     $Session.Directory

@@ -47,7 +47,9 @@ function New-CodeBlockPanel {
     #>
     [CmdletBinding()]
     [OutputType('Spectre.Console.IRenderable')]
-    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Constructs a renderable without changing external state.')]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Constructs a renderable without changing external state.')]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]

@@ -155,7 +155,7 @@
             # scope, so a plain $codeIndex++ would never increment here and
             # every block would collide on placeholder 0.
             $script:codeIndex++
-            return $placeholder
+            $placeholder
         })
 
         # Escape image syntax only after inline-code spans are protected. This keeps
@@ -164,7 +164,8 @@
 
         # Convert HTML color tags to Spectre markup
         # <span style="color:colorname">text</span> -> [colorname]text[/]
-        $result = $result -replace '<span\s+style=[''"]color:\s*([a-zA-Z][a-zA-Z0-9]*)[''"]>(.*?)</span>', '[$1]$2[/]'
+        $result = $result -replace
+            '<span\s+style=[''"]color:\s*([a-zA-Z][a-zA-Z0-9]*)[''"]>(.*?)</span>', '[$1]$2[/]'
 
         # Convert simple color tags: <colorname>text</colorname> -> [colorname]text[/]
         $result = $result -replace '<([a-zA-Z][a-zA-Z0-9]*)>(.*?)</\1>', '[$1]$2[/]'
@@ -187,7 +188,8 @@
                 $strikeSupported = Test-StrikethroughSupport
             }
             if (-not $strikeSupported -and -not $script:StrikethroughWarned) {
-                Write-Warning 'Strikethrough (~~text~~) is used but the current terminal may not support it. Set DECK_STRIKETHROUGH=true to suppress this warning.'
+                Write-Warning ('Strikethrough (~~text~~) is used but the current terminal may not support it. ' +
+                    'Set DECK_STRIKETHROUGH=true to suppress this warning.')
                 $script:StrikethroughWarned = $true
             }
         }
@@ -210,10 +212,12 @@
         $script:markupTokens = [ordered]@{}
         $script:markupTokenIndex = 0
         $script:markupDepth = 0
-        $result = [regex]::Replace($result, '\x1b\[[0-9;?]*[ -/]*[@-~]|\[\[[^\[\]\r\n]*\]\]|(?<!\[)\[[^\[\]\r\n]*\](?!\])', {
+        $markupPattern = '\x1b\[[0-9;?]*[ -/]*[@-~]|\[\[[^\[\]\r\n]*\]\]|(?<!\[)\[[^\[\]\r\n]*\](?!\])'
+        $result = [regex]::Replace($result, $markupPattern, {
             param($match)
             $token = $match.Value
-            $isValid = $token.StartsWith('[[') -or $token.StartsWith(([string][char]27 + '['), [System.StringComparison]::Ordinal)
+            $isValid = $token.StartsWith('[[') -or
+                $token.StartsWith(([string][char]27 + '['), [System.StringComparison]::Ordinal)
             if ($token -eq '[/]') {
                 $isValid = $script:markupDepth -gt 0
                 if ($isValid) {
@@ -231,18 +235,19 @@
                 }
             }
             if (-not $isValid) {
-                return $token
+                $token
+            } else {
+                $placeholder = [string][char]31 + "MARKUP${markupTokenIndex}" + [char]31
+                $markupTokens[$placeholder] = $token
+                $script:markupTokenIndex++
+                $placeholder
             }
-            $placeholder = [string][char]31 + "MARKUP${markupTokenIndex}" + [char]31
-            $markupTokens[$placeholder] = $token
-            $script:markupTokenIndex++
-            return $placeholder
         })
         $result = [Spectre.Console.Markup]::Escape($result)
         foreach ($placeholder in $markupTokens.Keys) {
             $result = $result.Replace($placeholder, $markupTokens[$placeholder])
         }
 
-        return $result
+        $result
     }
 }

@@ -175,5 +175,5 @@
         $paginationText = "[$($colorCode)]$paginationText[/]"
     }
 
-    return $paginationText
+    $paginationText
 }

@@ -128,36 +128,28 @@ function Get-SlideNavigation {
         $KeyInfo
     )
 
-    # Presenter notes scrolling. Case matters for line versus page and top versus bottom.
-    switch -CaseSensitive ($KeyInfo.Character) {
-        'j' { return 'NotesDown' }
-        'k' { return 'NotesUp' }
-        'J' { return 'NotesPageDown' }
-        'K' { return 'NotesPageUp' }
-        'g' { return 'NotesTop' }
-        'G' { return 'NotesBottom' }
-    }
-
-    # Forward navigation
-    if ($KeyInfo.VirtualKeyCode -in @(39, 40, 32, 13, 34) -or $KeyInfo.Character -eq 'n') {
+    if ($KeyInfo.Character -in @('j', 'k', 'J', 'K', 'g', 'G')) {
+        # Presenter notes scrolling. Case matters for line versus page and top versus bottom.
+        switch -CaseSensitive ($KeyInfo.Character) {
+            'j' { 'NotesDown' }
+            'k' { 'NotesUp' }
+            'J' { 'NotesPageDown' }
+            'K' { 'NotesPageUp' }
+            'g' { 'NotesTop' }
+            'G' { 'NotesBottom' }
+        }
+    } elseif ($KeyInfo.VirtualKeyCode -in @(39, 40, 32, 13, 34) -or $KeyInfo.Character -eq 'n') {
         # 39=Right, 40=Down, 32=Space, 13=Enter, 34=PageDown
-        return 'Next'
-    }
-
-    # Backward navigation
-    if ($KeyInfo.VirtualKeyCode -in @(37, 38, 8, 33) -or $KeyInfo.Character -eq 'p') {
+        'Next'
+    } elseif ($KeyInfo.VirtualKeyCode -in @(37, 38, 8, 33) -or $KeyInfo.Character -eq 'p') {
         # 37=Left, 38=Up, 8=Backspace, 33=PageUp
-        return 'Previous'
-    }
-
-    # Exit
-    if ($KeyInfo.VirtualKeyCode -eq 27 -or
+        'Previous'
+    } elseif ($KeyInfo.VirtualKeyCode -eq 27 -or
         $KeyInfo.Character -eq 'q' -or
         ($KeyInfo.Character -eq 'c' -and $KeyInfo.ControlKeyState -match 'LeftCtrlPressed|RightCtrlPressed')) {
         # 27=Escape, q, c with Ctrl
-        return 'Exit'
+        'Exit'
+    } else {
+        'None'
     }
-
-    # Unhandled
-    return 'None'
 }

@@ -10,5 +10,5 @@ function Read-DeckPairingCode {
     param()
 
     Write-Host 'Enter the four-digit presenter code: ' -NoNewline
-    return [Console]::ReadLine()
+    [Console]::ReadLine()
 }

@@ -65,7 +65,9 @@ function New-TableRenderable {
     #>
     [CmdletBinding()]
     [OutputType('Spectre.Console.IRenderable')]
-    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Constructs a renderable without changing external state.')]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Constructs a renderable without changing external state.')]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
@@ -85,8 +87,8 @@ function New-TableRenderable {
 
     if ($lines.Count -lt 2) {
         Write-Warning 'Table requires at least a header and separator row'
-        return [Spectre.Console.Text]::new($RawTable)
-    }
+        [Spectre.Console.Text]::new($RawTable)
+    } else {
 
     # --- parse header row ---
     $rawHeaderCells = @($lines[0].Trim().Trim('|') -split '\|' |
@@ -96,7 +98,9 @@ function New-TableRenderable {
         $columnCount = $rawHeaderCells.Count
         $minimumWidth = (2 * $columnCount) + 1
         if ($MaxWidth -lt $minimumWidth) {
-            $exception = [System.ArgumentException]::new("A $columnCount-column table requires at least ${minimumWidth} characters to preserve every column and separator.")
+            $exception = [System.ArgumentException]::new(
+                "A $columnCount-column table requires at least ${minimumWidth} characters to preserve every " +
+                'column and separator.')
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 $exception,
                 'TableWidthTooSmall',
@@ -119,13 +123,16 @@ function New-TableRenderable {
         param([string]$Markup, [int]$Width)
         $visibleText = [Spectre.Console.Markup]::Remove($Markup)
         $truncated = ConvertTo-TruncatedText -Text $visibleText -Width $Width -Compact
-        if ($truncated -ceq $visibleText) { return $Markup }
-
-        $escaped = [Spectre.Console.Markup]::Escape($truncated)
-        if ($Markup -match '^\[([^\]]+)\].*\[/\]$') {
-            return "[$($Matches[1])]$escaped[/]"
+        if ($truncated -ceq $visibleText) {
+            $Markup
+        } else {
+            $escaped = [Spectre.Console.Markup]::Escape($truncated)
+            if ($Markup -match '^\[([^\]]+)\].*\[/\]$') {
+                "[$($Matches[1])]$escaped[/]"
+            } else {
+                $escaped
+            }
         }
-        $escaped
     }
 
     # --- parse separator row for alignment ---
@@ -211,8 +218,9 @@ function New-TableRenderable {
     }
 
     if ($Centered.IsPresent) {
-        return Format-SpectreAligned -Data $tableRenderable -HorizontalAlignment Center
+        Format-SpectreAligned -Data $tableRenderable -HorizontalAlignment Center
+    } else {
+        $tableRenderable
     }
-
-    $tableRenderable
+    }
 }

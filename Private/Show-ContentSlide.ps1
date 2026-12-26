@@ -213,14 +213,26 @@ Get-Process | Select-Object Name
 
                 # Store total progressive bullet count on the slide object for navigation
                 if (-not $Slide.PSObject.Properties['TotalProgressiveBullets']) {
-                    Add-Member -InputObject $Slide -NotePropertyName 'TotalProgressiveBullets' -NotePropertyValue $progressiveBulletCount -Force
+                    $memberParameters = @{
+                        InputObject = $Slide
+                        NotePropertyName = 'TotalProgressiveBullets'
+                        NotePropertyValue = $progressiveBulletCount
+                        Force = $true
+                    }
+                    Add-Member @memberParameters
                 }
 
                 # Store the full content height for consistent vertical alignment
                 if (-not $Slide.PSObject.Properties['FullContentHeight']) {
                     $fullText = [Spectre.Console.Text]::new($bodyContent)
                     $fullSize = Get-SpectreRenderableSize -Renderable $fullText -ContainerWidth $windowWidth
-                    Add-Member -InputObject $Slide -NotePropertyName 'FullContentHeight' -NotePropertyValue $fullSize.Height -Force
+                    $memberParameters = @{
+                        InputObject = $Slide
+                        NotePropertyName = 'FullContentHeight'
+                        NotePropertyValue = $fullSize.Height
+                        Force = $true
+                    }
+                    Add-Member @memberParameters
                 }
 
                 # Store the max line length of all content for consistent horizontal alignment
@@ -232,11 +244,18 @@ Get-Process | Select-Object Name
                         # Remove <colorname>text</colorname> tags
                         $stripped = $_ -replace '<([a-zA-Z][a-zA-Z0-9]*)>(.*?)</\1>', '$2'
                         # Remove <span style="color:colorname">text</span> tags
-                        $stripped = $stripped -replace '<span\s+style=[''"]color:\s*([a-zA-Z][a-zA-Z0-9]*)[''"]>(.*?)</span>', '$2'
+                        $stripped = $stripped -replace
+                            '<span\s+style=[''"]color:\s*([a-zA-Z][a-zA-Z0-9]*)[''"]>(.*?)</span>', '$2'
                         $stripped.Length
                     } |
                         Measure-Object -Maximum).Maximum
-                    Add-Member -InputObject $Slide -NotePropertyName 'MaxLineLength' -NotePropertyValue $maxLength -Force
+                    $memberParameters = @{
+                        InputObject = $Slide
+                        NotePropertyName = 'MaxLineLength'
+                        NotePropertyValue = $maxLength
+                        Force = $true
+                    }
+                    Add-Member @memberParameters
                 }
             }
 
@@ -320,7 +339,8 @@ Get-Process | Select-Object Name
                             Write-Warning "Failed to load image: $($segment.Path) - $($_.Exception.Message)"
 
                             $altText = if ($segment.AltText) { $segment.AltText } else { "Image not available" }
-                            $errorMarkup = [Spectre.Console.Markup]::new("[yellow]$([Spectre.Console.Markup]::Escape($altText))[/]")
+                            $escapedAltText = [Spectre.Console.Markup]::Escape($altText)
+                            $errorMarkup = [Spectre.Console.Markup]::new("[yellow]$escapedAltText[/]")
 
                             $errorPanel = [Spectre.Console.Panel]::new($errorMarkup)
                             $errorPanel.Border = [Spectre.Console.BoxBorder]::Rounded
@@ -362,7 +382,13 @@ Get-Process | Select-Object Name
                                 $isNewest = ($revealIndex -eq ($VisibleBullets - 1))
                                 $revealIndex++
                                 if ($fade.Enabled -and -not $isNewest) {
-                                    $convertedLines.Add((Format-ProgressiveBulletLine -Line $line -Fade -FadeColor $fade.Color))
+                                    $lineParameters = @{
+                                        Line = $line
+                                        Fade = $true
+                                        FadeColor = $fade.Color
+                                    }
+                                    $convertedLine = Format-ProgressiveBulletLine @lineParameters
+                                    $convertedLines.Add($convertedLine)
                                 } else {
                                     $convertedLines.Add((Format-ProgressiveBulletLine -Line $line))
                                 }
@@ -411,7 +437,8 @@ Get-Process | Select-Object Name
             $topPadding = [math]::Max(0, [math]::Ceiling($remainingSpace / 2.0))
             $bottomPadding = [math]::Max(1, $remainingSpace - $topPadding)
 
-            Write-Verbose "  Content height: $actualContentHeight, top padding: $topPadding, bottom padding: $bottomPadding"
+            Write-Verbose ("  Content height: $actualContentHeight, top padding: $topPadding, " +
+                "bottom padding: $bottomPadding")
 
             # Create panel with internal padding
             $panel = [Spectre.Console.Panel]::new($rows)

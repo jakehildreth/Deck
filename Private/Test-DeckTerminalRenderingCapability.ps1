@@ -3,9 +3,12 @@
     .SYNOPSIS
         Validates detected terminal, ANSI, UTF-8, box-drawing, and Spectre capabilities.
     .DESCRIPTION
-        Uses Spectre AnsiSupport.Detect with the actual output and host capabilities, then checks a local rendering probe for the cursor, clearing, and rounded-box content required by presenter and audience terminals.
+        Uses Spectre AnsiSupport.Detect with the actual output and host capabilities, then checks a local
+        rendering probe for the cursor, clearing, and rounded-box content required by presenter and audience
+        terminals.
     .PARAMETER DetectedCapability
-        Previously detected terminal capabilities. When omitted, detection uses the actual connected terminal, output encoding, and host.
+        Previously detected terminal capabilities. When omitted, detection uses the actual connected terminal,
+        output encoding, and host.
     .EXAMPLE
         Test-DeckTerminalRenderingCapability
         Validates the actual connected terminal before presenter or audience startup.
@@ -20,7 +23,9 @@
         System.Management.Automation.PSCustomObject
         Describes the detected and content-validated capabilities.
     .NOTES
-        Detection does not require a terminal brand, synchronized output mode 2026, mouse support, image protocols, or true color. The content probe uses a StringWriter only after actual terminal detection succeeds; forced probe output is never treated as proof of connected-terminal support.
+        Detection does not require a terminal brand, synchronized output mode 2026, mouse support, image
+        protocols, or true color. The content probe uses a StringWriter only after actual terminal detection
+        succeeds; forced probe output is never treated as proof of connected-terminal support.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -54,7 +59,9 @@
             $DetectedCapability.Encoding -ne 'utf-8' -or
             $DetectedCapability.OutputEncoding -ne 'utf-8') {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                [System.InvalidOperationException]::new('The connected terminal does not provide the required detected ANSI, UTF-8, interactive display, and host virtual-terminal capabilities.'),
+                [System.InvalidOperationException]::new(
+                    'The connected terminal does not provide the required detected ANSI, UTF-8, interactive ' +
+                    'display, and host virtual-terminal capabilities.'),
                 'DeckTerminalCapabilityMissing',
                 [System.Management.Automation.ErrorCategory]::InvalidOperation,
                 $DetectedCapability
@@ -63,7 +70,8 @@
         }
         if ($null -eq ('Spectre.Console.Markup' -as [type])) {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                [System.InvalidOperationException]::new('Deck presenter and audience modes require Spectre.Console rendering.'),
+                [System.InvalidOperationException]::new(
+                    'Deck presenter and audience modes require Spectre.Console rendering.'),
                 'SpectreRenderingUnavailable',
                 [System.Management.Automation.ErrorCategory]::InvalidOperation,
                 $DetectedCapability
@@ -97,16 +105,19 @@
             DetectedTerminal = $DetectedCapability.IsTerminal
             HostVirtualTerminal = $DetectedCapability.HostSupportsVirtualTerminal
         }
-        if ($capability.AnsiCursorControl -and $capability.AnsiClearing -and $capability.BoxDrawing -and $capability.SpectreRendering) {
-            return $capability
-        }
+        if ($capability.AnsiCursorControl -and $capability.AnsiClearing -and
+            $capability.BoxDrawing -and $capability.SpectreRendering) {
+            $capability
+        } else {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.InvalidOperationException]::new('The terminal could not render the required ANSI cursor, clearing, and box-drawing probe.'),
+            [System.InvalidOperationException]::new(
+                'The terminal could not render the required ANSI cursor, clearing, and box-drawing probe.'),
             'DeckTerminalRenderingProbeFailed',
             [System.Management.Automation.ErrorCategory]::InvalidOperation,
             $capability
         )
         $PSCmdlet.ThrowTerminatingError($errorRecord)
+        }
     } catch {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
             $_.Exception,

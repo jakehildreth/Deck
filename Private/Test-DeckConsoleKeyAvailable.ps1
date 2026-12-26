@@ -8,5 +8,5 @@ function Test-DeckConsoleKeyAvailable {
     [OutputType([bool])]
     param()
 
-    return [Console]::KeyAvailable
+    [Console]::KeyAvailable
 }

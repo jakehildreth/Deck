@@ -97,7 +97,9 @@ function New-FigletText {
     #>
     [CmdletBinding()]
     [OutputType([Spectre.Console.FigletText])]
-    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Constructs a renderable without changing external state.')]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Constructs a renderable without changing external state.')]
     param(
         [Parameter(Mandatory = $true)]
         [string]$Text,
@@ -129,5 +131,5 @@ function New-FigletText {
         $figlet.Color = $Color
     }
 
-    return $figlet
+    $figlet
 }

@@ -3,7 +3,8 @@ function Receive-DeckPresentation {
     .SYNOPSIS
         Receives presentation state and acknowledges a completed audience render.
     .DESCRIPTION
-        Validates the presenter handshake, presentation, and absolute snapshot, invokes the audience renderer, then sends renderComplete or renderError.
+        Validates the presenter handshake, presentation, and absolute snapshot, invokes the audience renderer,
+        then sends renderComplete or renderError.
     .PARAMETER Connection
         The connected audience.
     .PARAMETER Render
@@ -32,7 +33,8 @@ function Receive-DeckPresentation {
         System.Management.Automation.PSCustomObject
         The received presentation, snapshot, revision, and any render error.
     .NOTES
-        No acknowledgement is sent when validation or rendering fails. A render failure sends renderError and leaves the connection available for later snapshots.
+        No acknowledgement is sent when validation or rendering fails. A render failure sends renderError and
+        leaves the connection available for later snapshots.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -46,7 +48,12 @@ function Receive-DeckPresentation {
 
     $operationError = $null
     try {
-        $response = Read-DeckProtocolMessage -Stream $Connection.Stream -SessionId $Connection.SessionId -ExpectedMessageType 'connectionAccepted', 'connectionRejected'
+        $readParameters = @{
+            Stream = $Connection.Stream
+            SessionId = $Connection.SessionId
+            ExpectedMessageType = 'connectionAccepted', 'connectionRejected'
+        }
+        $response = Read-DeckProtocolMessage @readParameters
         if ($response.messageType -eq 'connectionRejected') {
             $operationError = [System.Management.Automation.ErrorRecord]::new(
                 [System.UnauthorizedAccessException]::new([string]$response.payload.reason),
@@ -55,10 +62,13 @@ function Receive-DeckPresentation {
                 $Connection.SessionId
             )
         } else {
-            $presentationMessage = Read-DeckProtocolMessage -Stream $Connection.Stream -SessionId $Connection.SessionId -ExpectedMessageType 'presentation'
-            $snapshotMessage = Read-DeckProtocolMessage -Stream $Connection.Stream -SessionId $Connection.SessionId -ExpectedMessageType 'navigationSnapshot'
+            $readParameters.ExpectedMessageType = 'presentation'
+            $presentationMessage = Read-DeckProtocolMessage @readParameters
+            $readParameters.ExpectedMessageType = 'navigationSnapshot'
+            $snapshotMessage = Read-DeckProtocolMessage @readParameters
             $snapshotProperties = $snapshotMessage.payload.PSObject.Properties.Name
-            if ($snapshotProperties -notcontains 'slideIndex' -or $snapshotProperties -notcontains 'visibleBulletCounts') {
+            if ($snapshotProperties -notcontains 'slideIndex' -or
+                $snapshotProperties -notcontains 'visibleBulletCounts') {
                 $operationError = [System.Management.Automation.ErrorRecord]::new(
                     [System.IO.InvalidDataException]::new('The navigation snapshot is not absolute.'),
                     'DeckProtocolInvalidSnapshot',
@@ -76,7 +86,8 @@ function Receive-DeckPresentation {
             $Connection.Stream.Dispose()
         } catch {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                [System.InvalidOperationException]::new("Failed to dispose the Deck audience connection: $($_.Exception.Message)", $_.Exception),
+                [System.InvalidOperationException]::new(
+                    "Failed to dispose the Deck audience connection: $($_.Exception.Message)", $_.Exception),
                 'DeckAudienceConnectionDisposeFailed',
                 [System.Management.Automation.ErrorCategory]::InvalidOperation,
                 $Connection.Stream
@@ -92,13 +103,27 @@ function Receive-DeckPresentation {
             Out-Null
     } catch {
         $renderError = $_
-        Write-DeckProtocolMessage -Stream $Connection.Stream -MessageType 'renderError' -SessionId $Connection.SessionId -Revision $snapshotMessage.revision -Payload @{ reason = $renderError.Exception.Message }
+        $writeParameters = @{
+            Stream = $Connection.Stream
+            MessageType = 'renderError'
+            SessionId = $Connection.SessionId
+            Revision = $snapshotMessage.revision
+            Payload = @{ reason = $renderError.Exception.Message }
+        }
+        Write-DeckProtocolMessage @writeParameters
     }
     if ($null -eq $renderError) {
-        Write-DeckProtocolMessage -Stream $Connection.Stream -MessageType 'renderComplete' -SessionId $Connection.SessionId -Revision $snapshotMessage.revision -Payload @{}
+        $writeParameters = @{
+            Stream = $Connection.Stream
+            MessageType = 'renderComplete'
+            SessionId = $Connection.SessionId
+            Revision = $snapshotMessage.revision
+            Payload = @{}
+        }
+        Write-DeckProtocolMessage @writeParameters
     }
 
-    return [pscustomobject]@{
+    [pscustomobject]@{
         Presentation = $presentationMessage.payload
         Snapshot = $snapshotMessage.payload
         Revision = $snapshotMessage.revision

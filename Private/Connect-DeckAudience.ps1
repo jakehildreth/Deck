@@ -3,7 +3,8 @@ function Connect-DeckAudience {
     .SYNOPSIS
         Connects an audience peer and sends its identity hello.
     .DESCRIPTION
-        Opens a local byte-mode NamedPipeClientStream and identifies the audience before receiving presentation content.
+        Opens a local byte-mode NamedPipeClientStream and identifies the audience before receiving presentation
+        content.
     .PARAMETER SessionId
         The opaque presenter session identifier.
     .PARAMETER Endpoint
@@ -52,8 +53,15 @@ function Connect-DeckAudience {
     try {
         $client.Connect($TimeoutMilliseconds)
         $identity = Get-DeckPeerIdentity
-        Write-DeckProtocolMessage -Stream $client -MessageType 'audienceHello' -SessionId $SessionId -Revision 0 -Payload $identity
-        return [pscustomobject]@{
+        $writeParameters = @{
+            Stream = $client
+            MessageType = 'audienceHello'
+            SessionId = $SessionId
+            Revision = 0
+            Payload = $identity
+        }
+        Write-DeckProtocolMessage @writeParameters
+        [pscustomobject]@{
             Stream = $client
             SessionId = $SessionId
             Endpoint = $Endpoint
@@ -64,7 +72,8 @@ function Connect-DeckAudience {
             $client.Dispose()
         } catch {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                [System.InvalidOperationException]::new("Failed to dispose the Deck audience connection: $($_.Exception.Message)", $_.Exception),
+                [System.InvalidOperationException]::new(
+                    "Failed to dispose the Deck audience connection: $($_.Exception.Message)", $_.Exception),
                 'DeckAudienceConnectionDisposeFailed',
                 [System.Management.Automation.ErrorCategory]::InvalidOperation,
                 $client

@@ -19,7 +19,8 @@ function New-DeckPresenterSession {
         System.Management.Automation.PSCustomObject
         The session identifier, endpoint, owned directory, and listener.
     .NOTES
-        Only genuine listener and pre-existing-directory collisions are retried. Collision paths are preserved; other startup errors use guarded rollback.
+        Only genuine listener and pre-existing-directory collisions are retried. Collision paths are preserved;
+        other startup errors use guarded rollback.
     #>
     [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'Medium')]
     [OutputType([pscustomobject])]
@@ -51,7 +52,8 @@ function New-DeckPresenterSession {
                 $directory = Join-Path -Path $TemporaryRoot -ChildPath "deck-$endpointToken"
                 $mutationTarget = $directory
             }
-            if (-not $PSCmdlet.ShouldProcess($mutationTarget, 'Create Deck presenter session directory and endpoint')) {
+            if (-not $PSCmdlet.ShouldProcess(
+                $mutationTarget, 'Create Deck presenter session directory and endpoint')) {
                 return
             }
 
@@ -60,7 +62,8 @@ function New-DeckPresenterSession {
                 New-Item -Path $directory -ItemType Directory -ErrorAction Stop |
                     Out-Null
                 $ownsDirectory = $true
-                $directoryMode = [System.IO.UnixFileMode]::UserRead -bor [System.IO.UnixFileMode]::UserWrite -bor [System.IO.UnixFileMode]::UserExecute
+                $directoryMode = [System.IO.UnixFileMode]::UserRead -bor
+                    [System.IO.UnixFileMode]::UserWrite -bor [System.IO.UnixFileMode]::UserExecute
                 [System.IO.File]::SetUnixFileMode($directory, $directoryMode)
                 $endpoint = Join-Path -Path $directory -ChildPath 'p.sock'
             }
@@ -82,11 +85,17 @@ function New-DeckPresenterSession {
             $listener = New-DeckPresenterListener -Session $session
             $session.Listener = $listener
             $discoveryRegistrationStarted = $true
-            Register-DeckDiscovery -TemporaryRoot $TemporaryRoot -PairingCode $pairingCode -SessionId $sessionId -Endpoint $endpoint |
-                Out-Null
+            $discoveryParameters = @{
+                TemporaryRoot = $TemporaryRoot
+                PairingCode = $pairingCode
+                SessionId = $sessionId
+                Endpoint = $endpoint
+            }
+            Register-DeckDiscovery @discoveryParameters | Out-Null
             $ownsDiscovery = $true
             $session.OwnsDiscovery = $true
-            return $session
+            $session
+            return
         } catch {
             $primaryError = $_
             $isCollision = $false
@@ -96,8 +105,10 @@ function New-DeckPresenterSession {
                 $isCollision = $true
             }
             if ($directoryCreationStarted -and -not $ownsDirectory -and
-                $primaryError.FullyQualifiedErrorId -eq 'DirectoryExist,Microsoft.PowerShell.Commands.NewItemCommand' -and
-                $primaryError.CategoryInfo.Category -eq [System.Management.Automation.ErrorCategory]::ResourceExists) {
+                $primaryError.FullyQualifiedErrorId -eq
+                    'DirectoryExist,Microsoft.PowerShell.Commands.NewItemCommand' -and
+                $primaryError.CategoryInfo.Category -eq
+                    [System.Management.Automation.ErrorCategory]::ResourceExists) {
                 $isCollision = $true
             }
             if ($listenerCreationStarted) {
@@ -116,10 +127,12 @@ function New-DeckPresenterSession {
                     $exception = $exception.InnerException
                 }
                 if ($null -ne $ioException -and $ioException -isnot [System.IO.PathTooLongException] -and
-                    $ioException.Message -match 'All pipe instances are busy|Address already in use|already exists') {
+                    $ioException.Message -match
+                        'All pipe instances are busy|Address already in use|already exists') {
                     $isCollision = $true
                 }
-                # .NET 8 maps an existing Unix socket to this exact UnauthorizedAccessException with FirstPipeInstance.
+                # .NET 8 maps an existing Unix socket to this exact UnauthorizedAccessException with
+                # FirstPipeInstance.
                 # Use the listener exception itself; never probe another session's path.
                 $firstInstanceMessage = "Access to the path '$endpoint' is denied."
                 if (-not $IsWindows -and $null -ne $unauthorizedAccessException -and
@@ -138,7 +151,9 @@ function New-DeckPresenterSession {
                     $listener.Dispose()
                 } catch {
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                        [System.InvalidOperationException]::new("Failed to dispose a partial Deck presenter listener: $($_.Exception.Message)", $_.Exception),
+                        [System.InvalidOperationException]::new(
+                            "Failed to dispose a partial Deck presenter listener: $($_.Exception.Message)",
+                            $_.Exception),
                         'DeckPresenterPartialListenerDisposeFailed',
                         [System.Management.Automation.ErrorCategory]::InvalidOperation,
                         $listener
@@ -153,7 +168,9 @@ function New-DeckPresenterSession {
                     }
                 } catch {
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                        [System.InvalidOperationException]::new("Failed to remove partial Deck discovery ${discoveryPath}: $($_.Exception.Message)", $_.Exception),
+                        [System.InvalidOperationException]::new(
+                            "Failed to remove partial Deck discovery ${discoveryPath}: $($_.Exception.Message)",
+                            $_.Exception),
                         'DeckDiscoveryRollbackFailed',
                         [System.Management.Automation.ErrorCategory]::InvalidOperation,
                         $discoveryPath
@@ -163,12 +180,16 @@ function New-DeckPresenterSession {
             }
             if ($ownsEndpoint -and $endpoint) {
                 try {
-                    if ([System.IO.File]::Exists($endpoint) -and $PSCmdlet.ShouldProcess($endpoint, 'Delete partial Deck presenter endpoint')) {
+                    if ([System.IO.File]::Exists($endpoint) -and
+                        $PSCmdlet.ShouldProcess($endpoint, 'Delete partial Deck presenter endpoint')) {
                         [System.IO.File]::Delete($endpoint)
                     }
                 } catch {
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                        [System.InvalidOperationException]::new("Failed to remove partial Deck presenter endpoint ${endpoint}: $($_.Exception.Message)", $_.Exception),
+                        [System.InvalidOperationException]::new(
+                            ("Failed to remove partial Deck presenter endpoint ${endpoint}: " +
+                                $_.Exception.Message),
+                            $_.Exception),
                         'DeckPresenterEndpointRollbackFailed',
                         [System.Management.Automation.ErrorCategory]::InvalidOperation,
                         $endpoint
@@ -178,12 +199,16 @@ function New-DeckPresenterSession {
             }
             if ($ownsDirectory -and $directory) {
                 try {
-                    if ([System.IO.Directory]::Exists($directory) -and $PSCmdlet.ShouldProcess($directory, 'Delete partial Deck session directory')) {
+                    if ([System.IO.Directory]::Exists($directory) -and
+                        $PSCmdlet.ShouldProcess($directory, 'Delete partial Deck session directory')) {
                         [System.IO.Directory]::Delete($directory, $false)
                     }
                 } catch {
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                        [System.InvalidOperationException]::new("Failed to remove partial Deck session directory ${directory}: $($_.Exception.Message)", $_.Exception),
+                        [System.InvalidOperationException]::new(
+                            ("Failed to remove partial Deck session directory ${directory}: " +
+                                $_.Exception.Message),
+                            $_.Exception),
                         'DeckPresenterSessionDirectoryRollbackFailed',
                         [System.Management.Automation.ErrorCategory]::InvalidOperation,
                         $directory

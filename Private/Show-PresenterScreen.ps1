@@ -46,7 +46,15 @@
         Renders the first slide with no revealed progressive bullets.
 
     .EXAMPLE
-        Show-PresenterScreen -Slide $slide -Settings $settings -VisibleBullets 2 -CurrentSlide 3 -TotalSlides 8 -AudienceStatus Synced
+        $parameters = @{
+            Slide = $slide
+            Settings = $settings
+            VisibleBullets = 2
+            CurrentSlide = 3
+            TotalSlides = 8
+            AudienceStatus = 'Synced'
+        }
+        Show-PresenterScreen @parameters
 
         Renders slide three with two revealed bullets and a synchronized audience.
 
@@ -116,12 +124,13 @@
 
     if ($Width -lt 77 -or $Height -lt 17) {
         $warning = [Spectre.Console.Text]::new(
-            "Presenter view unavailable | Current: ${Width}x${Height} | Required: 77x17 | Resize to restore the presenter display",
+            ("Presenter view unavailable | Current: ${Width}x${Height} | Required: 77x17 | " +
+                'Resize to restore the presenter display'),
             [Spectre.Console.Style]::Parse('yellow')
         )
         $renderedWarning = Out-SpectreHost $warning
         Write-Host $renderedWarning
-        return [PSCustomObject]@{
+        [PSCustomObject]@{
             ContentWidth         = 0
             ContentHeight        = 0
             EffectiveNotesOffset = $NotesOffset
@@ -129,14 +138,15 @@
             NotesPageSize        = 0
             IsBelowMinimum       = $true
         }
-    }
+    } else {
 
     $newText = {
         param([AllowEmptyString()][string]$Text, [string]$Style)
         if ($Style) {
-            return [Spectre.Console.Text]::new($Text, [Spectre.Console.Style]::Parse($Style))
+            [Spectre.Console.Text]::new($Text, [Spectre.Console.Style]::Parse($Style))
+        } else {
+            [Spectre.Console.Text]::new($Text)
         }
-        [Spectre.Console.Text]::new($Text)
     }
 
     $newRows = {
@@ -283,7 +293,8 @@
                         }
                     } else {
                         # Documented fallback shared with New-CodeBlockPanel: escaped plain markup.
-                        $codeRenderable = [Spectre.Console.Markup]::new([Spectre.Console.Markup]::Escape($codeText))
+                        $escapedCode = [Spectre.Console.Markup]::Escape($codeText)
+                        $codeRenderable = [Spectre.Console.Markup]::new($escapedCode)
                     }
                     $parsedLines.Add((& $newContentItem -Renderable $codeRenderable))
                 }
@@ -328,7 +339,8 @@
                     $linePrefix = if ($isRevealedBullet) { '* ' } else { '' }
                     $lastImageIndex = 0
                     foreach ($imageMatch in $imageMatches) {
-                        $textBefore = $imageSource.Substring($lastImageIndex, $imageMatch.Index - $lastImageIndex).Trim()
+                        $textBefore = $imageSource.Substring(
+                            $lastImageIndex, $imageMatch.Index - $lastImageIndex).Trim()
                         if ($textBefore) {
                             $restored = & $restoreInlineCode -Text $textBefore -Spans $protected.Spans
                             $segmentText = $linePrefix + $restored
@@ -341,10 +353,12 @@
                             $parsedLines.Add((& $newMarkupItem -Markup $markup -Style $bulletStyle -AlreadyStyled))
                             $linePrefix = ''
                         }
-                        $imageText = $linePrefix + "Image: $($imageMatch.Groups[1].Value) -- $($imageMatch.Groups[2].Value)"
+                        $imageText = $linePrefix +
+                            "Image: $($imageMatch.Groups[1].Value) -- $($imageMatch.Groups[2].Value)"
                         $imageText = ConvertTo-TruncatedText -Text $imageText -Width $contentWidth
                         $imageStyle = if ($bulletStyle) { $bulletStyle } else { 'yellow' }
-                        $imageRenderable = [Spectre.Console.Text]::new($imageText, [Spectre.Console.Style]::Parse($imageStyle))
+                        $parsedImageStyle = [Spectre.Console.Style]::Parse($imageStyle)
+                        $imageRenderable = [Spectre.Console.Text]::new($imageText, $parsedImageStyle)
                         $parsedLines.Add((& $newContentItem -Renderable $imageRenderable))
                         $linePrefix = ''
                         $lastImageIndex = $imageMatch.Index + $imageMatch.Length
@@ -431,8 +445,9 @@
                 break
             }
             $hiddenLineCount = $totalContentHeight - $visibleHeight
+            $hiddenText = ConvertTo-TruncatedText -Text "... +$hiddenLineCount hidden lines" -Width $contentWidth
             $visibleLines.Add([PSCustomObject]@{
-                Text  = ' ' + (ConvertTo-TruncatedText -Text "... +$hiddenLineCount hidden lines" -Width $contentWidth)
+                Text  = ' ' + $hiddenText
                 Style = 'yellow'
             })
             $visibleLines.ToArray()
@@ -501,6 +516,7 @@
         MaximumNotesOffset  = $maximumNotesOffset
         NotesPageSize       = [Math]::Max(1, $contentHeight)
         IsBelowMinimum      = $false
+    }
     }
 }
 
@@ -578,8 +594,11 @@ function Update-PresenterNotesOffset {
         [switch]$BelowMinimum
     )
 
-    if ($SlideChanged.IsPresent) { return 0 }
-    if ($BelowMinimum.IsPresent) { return $Offset }
+    if ($SlideChanged.IsPresent) {
+        0
+    } elseif ($BelowMinimum.IsPresent) {
+        $Offset
+    } else {
 
     $current = [Math]::Min($Offset, $MaximumOffset)
     switch ($Action) {
@@ -591,4 +610,5 @@ function Update-PresenterNotesOffset {
         'NotesBottom' { $current = $MaximumOffset }
     }
     $current
+    }
 }

@@ -3,9 +3,11 @@ function Resolve-DeckDiscovery {
     .SYNOPSIS
         Resolves a presenter pairing code to its session information.
     .DESCRIPTION
-        Reads the discovery registration for a four-digit pairing code and returns the presenter session identifier and endpoint.
+        Reads the discovery registration for a four-digit pairing code and returns the presenter session
+        identifier and endpoint.
     .PARAMETER TemporaryRoot
-        The directory containing discovery registration files. Defaults to the system temporary directory on Windows and /tmp on other platforms.
+        The directory containing discovery registration files. Defaults to the system temporary directory on
+        Windows and /tmp on other platforms.
     .PARAMETER PairingCode
         The four-digit pairing code whose presenter session information should be resolved.
     .EXAMPLE
@@ -18,7 +20,8 @@ function Resolve-DeckDiscovery {
         System.Management.Automation.PSCustomObject
         An object containing the SessionId and Endpoint properties.
     .NOTES
-        The pairing code must contain exactly four digits. A terminating error is reported when the code is invalid or no matching registration exists.
+        The pairing code must contain exactly four digits. A terminating error is reported when the code is
+        invalid or no matching registration exists.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -52,6 +55,6 @@ function Resolve-DeckDiscovery {
         $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
 
-    return [System.IO.File]::ReadAllText($path) |
+    [System.IO.File]::ReadAllText($path) |
         ConvertFrom-Json
 }

@@ -134,7 +134,7 @@
     }
 
     try {
-        return [Spectre.Console.Color]::$titleCaseName
+        [Spectre.Console.Color]::$titleCaseName
     } catch {
         Write-Warning "Invalid $SettingName color '$ColorName', using default"
         return $null

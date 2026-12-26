@@ -4,7 +4,8 @@
 # Generated: 2026-05-25 11:05:16
 
 # Enable Virtual Terminal Processing for ANSI colors (Windows PowerShell 5.1 compatibility)
-if ($PSVersionTable.PSVersion.Major -le 5 -and $env:OS -eq 'Windows_NT' -and $Host.Name -ne 'Windows PowerShell ISE Host') {
+if ($PSVersionTable.PSVersion.Major -le 5 -and $env:OS -eq 'Windows_NT' -and
+    $Host.Name -ne 'Windows PowerShell ISE Host') {
     try {
         Add-Type -TypeDefinition @"
 using System;
@@ -67,21 +68,21 @@ function ConvertTo-ConsoleColor {
             $nearestColor = $entry.Color
         }
     }
-    return $nearestColor
+    $nearestColor
 }
 
 
 function Get-TrueColorFg {
     [OutputType([string])]
     param([int]$R, [int]$G, [int]$B)
-    return "$ESC[38;2;${R};${G};${B}m"
+    "$ESC[38;2;${R};${G};${B}m"
 }
 
 
 function Get-TrueColorBg {
     [OutputType([string])]
     param([int]$R, [int]$G, [int]$B)
-    return "$ESC[48;2;${R};${G};${B}m"
+    "$ESC[48;2;${R};${G};${B}m"
 }
 
 

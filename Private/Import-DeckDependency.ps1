@@ -131,7 +131,8 @@ function Import-DeckDependency {
             Show-SadFace
 
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                [System.Exception]::new('Failed to import TextMate module. The module is installed but cannot be loaded.'),
+                [System.Exception]::new(
+                    'Failed to import TextMate module. The module is installed but cannot be loaded.'),
                 'DependencyImportFailure',
                 [System.Management.Automation.ErrorCategory]::InvalidOperation,
                 'TextMate'

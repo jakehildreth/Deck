@@ -3,7 +3,8 @@ function Invoke-DeckPresenterHandshakeError {
     .SYNOPSIS
         Throws a presenter handshake error through the caller's error boundary.
     .DESCRIPTION
-        Uses a child advanced function so the presenter's handshake recovery catch can handle expected audience rejections.
+        Uses a child advanced function so the presenter's handshake recovery catch can handle expected audience
+        rejections.
     .PARAMETER ErrorRecord
         The handshake error to throw.
     .EXAMPLE

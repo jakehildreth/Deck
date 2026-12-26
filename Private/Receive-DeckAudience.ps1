@@ -3,7 +3,8 @@ function Receive-DeckAudience {
     .SYNOPSIS
         Validates an audience and sends the current presentation state.
     .DESCRIPTION
-        Accepts one audience hello, rejects wrong sessions or identities, then sends a sanitized presentation and absolute snapshot.
+        Accepts one audience hello, rejects wrong sessions or identities, then sends a sanitized presentation
+        and absolute snapshot.
     .PARAMETER Session
         The presenter session and listener.
     .PARAMETER Presentation
@@ -13,15 +14,33 @@ function Receive-DeckAudience {
     .PARAMETER Revision
         The current navigation revision.
     .EXAMPLE
-        Receive-DeckAudience -Session $session -Presentation $presentation -Snapshot $snapshot -Revision 3
+        $receiveParameters = @{
+            Session = $session
+            Presentation = $presentation
+            Snapshot = $snapshot
+            Revision = 3
+        }
+        Receive-DeckAudience @receiveParameters
         Validates an audience and sends the current sanitized state.
     .EXAMPLE
         $session.Listener = New-DeckPresenterListener -Session $session
-        Receive-DeckAudience -Session $session -Presentation $presentation -Snapshot $snapshot -Revision 3
+        $receiveParameters = @{
+            Session = $session
+            Presentation = $presentation
+            Snapshot = $snapshot
+            Revision = 3
+        }
+        Receive-DeckAudience @receiveParameters
         Sends the same presentation and current snapshot to a reconnected audience.
     .EXAMPLE
         try {
-            Receive-DeckAudience -Session $session -Presentation $presentation -Snapshot $snapshot -Revision 3
+            $receiveParameters = @{
+                Session = $session
+                Presentation = $presentation
+                Snapshot = $snapshot
+                Revision = 3
+            }
+            Receive-DeckAudience @receiveParameters
         } catch {
             Write-Warning 'The audience handshake was rejected.'
         }
@@ -56,7 +75,14 @@ function Receive-DeckAudience {
         }
         $hello = Read-DeckProtocolMessage -Stream $listener -ExpectedMessageType 'audienceHello'
         if ($hello.sessionId -cne $Session.SessionId) {
-            Write-DeckProtocolMessage -Stream $listener -MessageType 'connectionRejected' -SessionId $hello.sessionId -Revision 0 -Payload @{ reason = 'The session identifier was rejected.' }
+            $rejectParameters = @{
+                Stream = $listener
+                MessageType = 'connectionRejected'
+                SessionId = $hello.sessionId
+                Revision = 0
+                Payload = @{ reason = 'The session identifier was rejected.' }
+            }
+            Write-DeckProtocolMessage @rejectParameters
             $operationError = [System.Management.Automation.ErrorRecord]::new(
                 [System.IO.InvalidDataException]::new('The audience session identifier does not match.'),
                 'DeckProtocolSessionRejected',
@@ -65,11 +91,24 @@ function Receive-DeckAudience {
             )
         } else {
             $presenterIdentity = Get-DeckPeerIdentity
-            $identityAccepted = Test-DeckPeerIdentity -Presenter $presenterIdentity -Audience $hello.payload -Platform $presenterIdentity.Platform
+            $identityParameters = @{
+                Presenter = $presenterIdentity
+                Audience = $hello.payload
+                Platform = $presenterIdentity.Platform
+            }
+            $identityAccepted = Test-DeckPeerIdentity @identityParameters
             if (-not $identityAccepted) {
-                Write-DeckProtocolMessage -Stream $listener -MessageType 'connectionRejected' -SessionId $hello.sessionId -Revision 0 -Payload @{ reason = 'The audience user or elevation was rejected.' }
+                $rejectParameters = @{
+                    Stream = $listener
+                    MessageType = 'connectionRejected'
+                    SessionId = $hello.sessionId
+                    Revision = 0
+                    Payload = @{ reason = 'The audience user or elevation was rejected.' }
+                }
+                Write-DeckProtocolMessage @rejectParameters
                 $operationError = [System.Management.Automation.ErrorRecord]::new(
-                    [System.UnauthorizedAccessException]::new('The audience user or elevation does not match the presenter.'),
+                    [System.UnauthorizedAccessException]::new(
+                        'The audience user or elevation does not match the presenter.'),
                     'DeckPeerIdentityRejected',
                     [System.Management.Automation.ErrorCategory]::PermissionDenied,
                     $hello.payload
@@ -78,9 +117,14 @@ function Receive-DeckAudience {
         }
 
         if ($null -eq $operationError) {
-            Write-DeckProtocolMessage -Stream $listener -MessageType 'connectionAccepted' -SessionId $Session.SessionId -Revision $Revision -Payload @{}
-            Write-DeckProtocolMessage -Stream $listener -MessageType 'presentation' -SessionId $Session.SessionId -Revision $Revision -Payload $Presentation
-            Write-DeckProtocolMessage -Stream $listener -MessageType 'navigationSnapshot' -SessionId $Session.SessionId -Revision $Revision -Payload $Snapshot
+            $writeParameters = @{
+                Stream = $listener
+                SessionId = $Session.SessionId
+                Revision = $Revision
+            }
+            Write-DeckProtocolMessage @writeParameters -MessageType 'connectionAccepted' -Payload @{}
+            Write-DeckProtocolMessage @writeParameters -MessageType 'presentation' -Payload $Presentation
+            Write-DeckProtocolMessage @writeParameters -MessageType 'navigationSnapshot' -Payload $Snapshot
         }
     } catch {
         $operationError = $_
@@ -98,7 +142,9 @@ function Receive-DeckAudience {
             $listener.Dispose()
         } catch {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                [System.InvalidOperationException]::new("Failed to dispose the rejected Deck audience listener: $($_.Exception.Message)", $_.Exception),
+                [System.InvalidOperationException]::new(
+                    "Failed to dispose the rejected Deck audience listener: $($_.Exception.Message)",
+                    $_.Exception),
                 'DeckRejectedAudienceListenerDisposeFailed',
                 [System.Management.Automation.ErrorCategory]::InvalidOperation,
                 $listener

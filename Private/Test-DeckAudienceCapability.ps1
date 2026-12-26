@@ -3,7 +3,8 @@ function Test-DeckAudienceCapability {
     .SYNOPSIS
         Validates audience terminal capabilities before connecting.
     .DESCRIPTION
-        Checks interactive keyboard input, readable dimensions, UTF-8 output, ANSI cursor and clearing, box drawing, and Spectre rendering without imposing the presenter minimum size.
+        Checks interactive keyboard input, readable dimensions, UTF-8 output, ANSI cursor and clearing,
+        box drawing, and Spectre rendering without imposing the presenter minimum size.
     .EXAMPLE
         Test-DeckAudienceCapability
         Validates the current audience terminal.

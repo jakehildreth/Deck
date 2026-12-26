@@ -3,7 +3,8 @@ function Show-DeckAudienceGoodbye {
     .SYNOPSIS
         Shows the audience goodbye screen after a presenter disconnects.
     .DESCRIPTION
-        Clears the audience terminal, centers the ordinary-mode goodbye message, and pauses briefly before clearing the screen.
+        Clears the audience terminal, centers the ordinary-mode goodbye message, and pauses briefly before
+        clearing the screen.
     .EXAMPLE
         Show-DeckAudienceGoodbye
         Displays the centered goodbye message.

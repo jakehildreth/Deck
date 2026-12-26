@@ -89,5 +89,5 @@
         Write-Verbose "  Border style: $($result.Style)"
     }
 
-    return $result
+    $result
 }

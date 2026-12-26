@@ -88,7 +88,7 @@ function Get-TerminalDimension {
     [OutputType([hashtable])]
     param()
 
-    return @{
+    @{
         Width = $Host.UI.RawUI.WindowSize.Width
         Height = $Host.UI.RawUI.WindowSize.Height - 1
     }

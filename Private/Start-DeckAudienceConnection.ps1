@@ -3,7 +3,9 @@ function Start-DeckAudienceConnection {
     .SYNOPSIS
         Starts a cancellable audience connection attempt.
     .DESCRIPTION
-        Opens a byte-mode named-pipe client and runs its reliable synchronous Connect method on a .NET task with an outer ten-second deadline. The caller can process local cancellation while the connection is pending.
+        Opens a byte-mode named-pipe client and runs its reliable synchronous Connect method on a .NET task
+        with an outer ten-second deadline. The caller can process local cancellation while the connection is
+        pending.
     .PARAMETER SessionId
         Opaque presenter session identifier.
     .PARAMETER Endpoint
@@ -25,7 +27,10 @@ function Start-DeckAudienceConnection {
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
-    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Constructs pending operation state; the caller owns the state-changing connection action.')]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Constructs pending operation state; ' +
+            'the caller owns the state-changing connection action.')]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
@@ -54,7 +59,7 @@ function Start-DeckAudienceConnection {
         $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
 
-    return [pscustomobject]@{
+    [pscustomobject]@{
         Client = $client
         Stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
         ConnectTask = $connectTask

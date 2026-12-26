@@ -24,7 +24,8 @@ function Get-DeckAudienceAction {
 
     $action = Get-DeckPresenterAction
     if ($action -eq 'Exit') {
-        return 'Exit'
+        'Exit'
+    } else {
+        'None'
     }
-    return 'None'
 }

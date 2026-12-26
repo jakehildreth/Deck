@@ -25,7 +25,9 @@ function Update-DeckPresenterWrite {
     #>
     [CmdletBinding()]
     [OutputType([void])]
-    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Advances caller-owned in-memory write state; the caller owns the session action.')]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Advances caller-owned in-memory write state; the caller owns the session action.')]
     param(
         [Parameter(Mandatory)][psobject]$Connection,
         [Parameter(Mandatory)][psobject]$Session
@@ -37,7 +39,14 @@ function Update-DeckPresenterWrite {
     }
     if ($null -eq $Connection.PendingWrite -and $null -ne $Connection.QueuedWrite) {
         $queued = $Connection.QueuedWrite
-        $task = Write-DeckProtocolMessageAsync -Stream $Session.Listener -MessageType 'navigationSnapshot' -SessionId $Session.SessionId -Revision $queued.Revision -Payload $queued.Snapshot
+        $writeParameters = @{
+            Stream = $Session.Listener
+            MessageType = 'navigationSnapshot'
+            SessionId = $Session.SessionId
+            Revision = $queued.Revision
+            Payload = $queued.Snapshot
+        }
+        $task = Write-DeckProtocolMessageAsync @writeParameters
         $Connection.PendingWrite = [pscustomobject]@{
             Revision = $queued.Revision
             Task = $task

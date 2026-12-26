@@ -3,7 +3,9 @@ function Start-DeckAudience {
     .SYNOPSIS
         Connects a read-only audience to a Deck presenter.
     .DESCRIPTION
-        Receives a sanitized presentation and absolute snapshots, renders completed states, sends acknowledgements, and accepts only local exit input. Connection and initial handshake waits are cancellable.
+        Receives a sanitized presentation and absolute snapshots, renders completed states, sends
+        acknowledgements, and accepts only local exit input. Connection and initial handshake waits are
+        cancellable.
     .PARAMETER SessionId
         Opaque presenter session identifier.
     .PARAMETER Endpoint
@@ -60,7 +62,11 @@ function Start-DeckAudience {
                 }
                 $lastConnectionError = $_
                 if ($null -ne $pendingConnection) {
-                    try { $pendingConnection.Client.Dispose() } catch { Write-Verbose "Failed audience attempt disposal failed: $_" }
+                    try {
+                        $pendingConnection.Client.Dispose()
+                    } catch {
+                        Write-Verbose "Failed audience attempt disposal failed: $_"
+                    }
                     $pendingConnection = $null
                 }
                 if ([DateTimeOffset]::UtcNow -ge $connectionDeadline) {
@@ -81,7 +87,12 @@ function Start-DeckAudience {
         $presentation = $null
         $snapshot = $null
         $revision = 0L
-        $read = Start-DeckProtocolRead -Stream $connection.Stream -SessionId $SessionId -ExpectedMessageType 'connectionAccepted', 'connectionRejected'
+        $readParameters = @{
+            Stream = $connection.Stream
+            SessionId = $SessionId
+            ExpectedMessageType = 'connectionAccepted', 'connectionRejected'
+        }
+        $read = Start-DeckProtocolRead @readParameters
         Write-Verbose 'Audience initial handshake pending'
         while ($stage -ne 'Ready') {
             if ((Get-DeckAudienceAction) -eq 'Exit') {
@@ -95,7 +106,8 @@ function Start-DeckAudience {
                 }
                 $message = Complete-DeckProtocolRead -Read $read
             } catch {
-                if ($_.FullyQualifiedErrorId -match '^DeckProtocol' -or $_.Exception -is [System.IO.InvalidDataException]) {
+                if ($_.FullyQualifiedErrorId -match '^DeckProtocol' -or
+                    $_.Exception -is [System.IO.InvalidDataException]) {
                     $PSCmdlet.ThrowTerminatingError($_)
                 }
                 Show-DeckAudienceGoodbye
@@ -119,11 +131,13 @@ function Start-DeckAudience {
                     }
                     Write-Verbose 'Audience handshake received connectionAccepted'
                     $stage = 'Presentation'
-                    $read = Start-DeckProtocolRead -Stream $connection.Stream -SessionId $SessionId -ExpectedMessageType 'presentation'
+                    $readParameters.ExpectedMessageType = 'presentation'
+                    $read = Start-DeckProtocolRead @readParameters
                 }
                 'Presentation' {
                     $presentation = $message.payload
-                    if ($null -eq $presentation -or $null -eq $presentation.slides -or $presentation.slides.Count -eq 0) {
+                    if ($null -eq $presentation -or $null -eq $presentation.slides -or
+                        $presentation.slides.Count -eq 0) {
                         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                             [System.IO.InvalidDataException]::new('The sanitized presentation is invalid.'),
                             'DeckProtocolInvalidPresentation',
@@ -134,12 +148,14 @@ function Start-DeckAudience {
                     }
                     Write-Verbose "Audience handshake received presentation ($($presentation.slides.Count) slides)"
                     $stage = 'Snapshot'
-                    $read = Start-DeckProtocolRead -Stream $connection.Stream -SessionId $SessionId -ExpectedMessageType 'navigationSnapshot'
+                    $readParameters.ExpectedMessageType = 'navigationSnapshot'
+                    $read = Start-DeckProtocolRead @readParameters
                 }
                 'Snapshot' {
                     $snapshot = $message.payload
                     $revision = $message.revision
-                    if ($null -eq $snapshot -or $null -eq $snapshot.slideIndex -or $null -eq $snapshot.visibleBulletCounts -or
+                    if ($null -eq $snapshot -or $null -eq $snapshot.slideIndex -or
+                        $null -eq $snapshot.visibleBulletCounts -or
                         $snapshot.slideIndex -lt 0 -or $snapshot.slideIndex -ge $presentation.slides.Count -or
                         $snapshot.visibleBulletCounts.Count -ne $presentation.slides.Count) {
                         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
@@ -162,7 +178,8 @@ function Start-DeckAudience {
         $lastHeight = $initialDimensions.Height
         $initialRenderError = $null
         try {
-            Write-Verbose "Audience initial snapshot: slide $($snapshot.slideIndex), bullets $($snapshot.visibleBulletCounts[$snapshot.slideIndex])"
+            Write-Verbose ("Audience initial snapshot: slide $($snapshot.slideIndex), " +
+                "bullets $($snapshot.visibleBulletCounts[$snapshot.slideIndex])")
             Show-DeckAudienceSnapshot -Presentation $presentation -Snapshot $snapshot
         } catch {
             $initialRenderError = $_
@@ -170,11 +187,19 @@ function Start-DeckAudience {
 
         $initialReportError = $null
         try {
-            if ($null -ne $initialRenderError) {
-                $task = Write-DeckProtocolMessageAsync -Stream $connection.Stream -MessageType 'renderError' -SessionId $SessionId -Revision $revision -Payload @{ reason = $initialRenderError.Exception.Message }
-            } else {
-                $task = Write-DeckProtocolMessageAsync -Stream $connection.Stream -MessageType 'renderComplete' -SessionId $SessionId -Revision $revision -Payload @{}
+            $writeParameters = @{
+                Stream = $connection.Stream
+                SessionId = $SessionId
+                Revision = $revision
             }
+            if ($null -ne $initialRenderError) {
+                $writeParameters.MessageType = 'renderError'
+                $writeParameters.Payload = @{ reason = $initialRenderError.Exception.Message }
+            } else {
+                $writeParameters.MessageType = 'renderComplete'
+                $writeParameters.Payload = @{}
+            }
+            $task = Write-DeckProtocolMessageAsync @writeParameters
             $null = $task.GetAwaiter().GetResult()
         } catch {
             $initialReportError = $_
@@ -203,7 +228,8 @@ function Start-DeckAudience {
             if ((Get-DeckAudienceAction) -eq 'Exit') {
                 return
             }
-            $read = Start-DeckProtocolRead -Stream $connection.Stream -SessionId $SessionId -ExpectedMessageType 'navigationSnapshot'
+            $readParameters.ExpectedMessageType = 'navigationSnapshot'
+            $read = Start-DeckProtocolRead @readParameters
             $message = $null
             while ($null -eq $message) {
                 if ((Get-DeckAudienceAction) -eq 'Exit') {
@@ -212,7 +238,8 @@ function Start-DeckAudience {
                 try {
                     $message = Complete-DeckProtocolRead -Read $read
                 } catch {
-                    if ($_.FullyQualifiedErrorId -match '^DeckProtocol' -or $_.Exception -is [System.IO.InvalidDataException]) {
+                    if ($_.FullyQualifiedErrorId -match '^DeckProtocol' -or
+                        $_.Exception -is [System.IO.InvalidDataException]) {
                         $PSCmdlet.ThrowTerminatingError($_)
                     }
                     Show-DeckAudienceGoodbye
@@ -225,7 +252,8 @@ function Start-DeckAudience {
                         $lastHeight = $currentDimensions.Height
                         $resizeRenderError = $null
                         try {
-                            Write-Verbose "Audience resize rerender: revision $revision, slide $($snapshot.slideIndex)"
+                            Write-Verbose (
+                                "Audience resize rerender: revision $revision, slide $($snapshot.slideIndex)")
                             Show-DeckAudienceSnapshot -Presentation $presentation -Snapshot $snapshot
                         } catch {
                             $resizeRenderError = $_
@@ -233,11 +261,15 @@ function Start-DeckAudience {
 
                         $resizeReportError = $null
                         try {
+                            $writeParameters.Revision = $revision
                             if ($null -ne $resizeRenderError) {
-                                $task = Write-DeckProtocolMessageAsync -Stream $connection.Stream -MessageType 'renderError' -SessionId $SessionId -Revision $revision -Payload @{ reason = $resizeRenderError.Exception.Message }
+                                $writeParameters.MessageType = 'renderError'
+                                $writeParameters.Payload = @{ reason = $resizeRenderError.Exception.Message }
                             } else {
-                                $task = Write-DeckProtocolMessageAsync -Stream $connection.Stream -MessageType 'renderComplete' -SessionId $SessionId -Revision $revision -Payload @{}
+                                $writeParameters.MessageType = 'renderComplete'
+                                $writeParameters.Payload = @{}
                             }
+                            $task = Write-DeckProtocolMessageAsync @writeParameters
                             $null = $task.GetAwaiter().GetResult()
                         } catch {
                             $resizeReportError = $_
@@ -267,7 +299,8 @@ function Start-DeckAudience {
             }
 
             $snapshot = $message.payload
-            if ($null -eq $snapshot -or $null -eq $snapshot.slideIndex -or $null -eq $snapshot.visibleBulletCounts -or
+            if ($null -eq $snapshot -or $null -eq $snapshot.slideIndex -or
+                $null -eq $snapshot.visibleBulletCounts -or
                 $snapshot.slideIndex -lt 0 -or $snapshot.slideIndex -ge $presentation.slides.Count -or
                 $snapshot.visibleBulletCounts.Count -ne $presentation.slides.Count) {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
@@ -281,13 +314,17 @@ function Start-DeckAudience {
 
             $revision = [long]$message.revision
             try {
-                Write-Verbose "Audience snapshot revision $($message.revision): slide $($snapshot.slideIndex), bullets $($snapshot.visibleBulletCounts[$snapshot.slideIndex])"
+                Write-Verbose ("Audience snapshot revision $($message.revision): slide $($snapshot.slideIndex), " +
+                    "bullets $($snapshot.visibleBulletCounts[$snapshot.slideIndex])")
                 Show-DeckAudienceSnapshot -Presentation $presentation -Snapshot $snapshot
             } catch {
                 $renderError = $_
                 $reportError = $null
                 try {
-                    $task = Write-DeckProtocolMessageAsync -Stream $connection.Stream -MessageType 'renderError' -SessionId $SessionId -Revision $message.revision -Payload @{ reason = $renderError.Exception.Message }
+                    $writeParameters.MessageType = 'renderError'
+                    $writeParameters.Revision = $message.revision
+                    $writeParameters.Payload = @{ reason = $renderError.Exception.Message }
+                    $task = Write-DeckProtocolMessageAsync @writeParameters
                     $null = $task.GetAwaiter().GetResult()
                 } catch {
                     $reportError = $_
@@ -313,7 +350,10 @@ function Start-DeckAudience {
             }
 
             try {
-                $task = Write-DeckProtocolMessageAsync -Stream $connection.Stream -MessageType 'renderComplete' -SessionId $SessionId -Revision $message.revision -Payload @{}
+                $writeParameters.MessageType = 'renderComplete'
+                $writeParameters.Revision = $message.revision
+                $writeParameters.Payload = @{}
+                $task = Write-DeckProtocolMessageAsync @writeParameters
                 $null = $task.GetAwaiter().GetResult()
             } catch {
                 if ($_.FullyQualifiedErrorId -match '^DeckProtocol') {
@@ -330,7 +370,9 @@ function Start-DeckAudience {
                 $pendingConnection.Client.Dispose()
             } catch {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                    [System.InvalidOperationException]::new("Failed to dispose the pending Deck audience connection: $($_.Exception.Message)", $_.Exception),
+                    [System.InvalidOperationException]::new(
+                        "Failed to dispose the pending Deck audience connection: $($_.Exception.Message)",
+                        $_.Exception),
                     'DeckPendingAudienceConnectionDisposeFailed',
                     [System.Management.Automation.ErrorCategory]::InvalidOperation,
                     $pendingConnection.Client
@@ -343,7 +385,8 @@ function Start-DeckAudience {
                 $connection.Stream.Dispose()
             } catch {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                    [System.InvalidOperationException]::new("Failed to dispose the Deck audience connection: $($_.Exception.Message)", $_.Exception),
+                    [System.InvalidOperationException]::new(
+                        "Failed to dispose the Deck audience connection: $($_.Exception.Message)", $_.Exception),
                     'DeckAudienceConnectionDisposeFailed',
                     [System.Management.Automation.ErrorCategory]::InvalidOperation,
                     $connection.Stream

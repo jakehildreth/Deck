@@ -14,17 +14,21 @@ function Wait-DeckSlideAction {
     )
 
     $navTimer = [System.Diagnostics.Stopwatch]::StartNew()
-    while ($true) {
+    $result = $null
+    while ($null -eq $result) {
         if (Test-DeckConsoleKeyAvailable) {
             $key = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
-            return [pscustomobject]@{
+            $result = [pscustomobject]@{
                 Key = $key
                 Action = Get-SlideNavigation -KeyInfo $key
             }
+            continue
         }
         if ($AutoAdvanceMilliseconds -gt 0 -and $navTimer.Elapsed.TotalMilliseconds -ge $AutoAdvanceMilliseconds) {
-            return [pscustomobject]@{ Key = $null; Action = 'Next' }
+            $result = [pscustomobject]@{ Key = $null; Action = 'Next' }
+            continue
         }
         Start-Sleep -Milliseconds 10
     }
+    $result
 }

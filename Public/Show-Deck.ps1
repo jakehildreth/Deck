@@ -217,12 +217,14 @@
     [OutputType([void], ParameterSetName = 'Presenter')]
     [OutputType([void], ParameterSetName = 'Audience')]
     param(
-        [Parameter(Mandatory = $true, Position = 0, ParameterSetName = 'Ordinary', HelpMessage="Local path or web URL to the Markdown file for the presentation")]
+        [Parameter(
+            Mandatory = $true, Position = 0, ParameterSetName = 'Ordinary',
+            HelpMessage = 'Local path or web URL to the Markdown file for the presentation')]
         [Parameter(Mandatory = $true, Position = 0, ParameterSetName = 'Presenter')]
         [ValidateScript({
             if ($_ -match '^https?://') {
                 # Web URL - just validate format
-                return $true
+                $true
             } else {
                 # Local path - validate file exists
                 Test-Path $_ -PathType Leaf
@@ -230,10 +232,14 @@
         })]
         [string]$Path,
 
-        [Parameter(Mandatory = $true, ParameterSetName = 'Presenter', HelpMessage="Start a presenter session and print the audience connection command")]
+        [Parameter(
+            Mandatory = $true, ParameterSetName = 'Presenter',
+            HelpMessage = 'Start a presenter session and print the audience connection command')]
         [switch]$PresenterMode,
 
-        [Parameter(Mandatory = $true, ParameterSetName = 'Audience', HelpMessage="Connect to a presenter as a read-only audience")]
+        [Parameter(
+            Mandatory = $true, ParameterSetName = 'Audience',
+            HelpMessage = 'Connect to a presenter as a read-only audience')]
         [switch]$AudienceMode,
 
         [Parameter(ParameterSetName = 'Audience', HelpMessage="Opaque presenter session identifier")]
@@ -244,11 +250,16 @@
         [ValidateNotNullOrEmpty()]
         [string]$Endpoint,
 
-        [Parameter(ParameterSetName = 'Ordinary', HelpMessage="Enable strict validation mode to check slide content fits viewport and all images exist before starting")]
+        [Parameter(
+            ParameterSetName = 'Ordinary',
+            HelpMessage = 'Enable strict validation mode to check slide content fits viewport and ' +
+                'all images exist before starting')]
         [Parameter(ParameterSetName = 'Presenter')]
         [switch]$Strict,
 
-        [Parameter(ParameterSetName = 'Ordinary', HelpMessage="Specify a slide number to jump to that slide on startup")]
+        [Parameter(
+            ParameterSetName = 'Ordinary',
+            HelpMessage = 'Specify a slide number to jump to that slide on startup')]
         [Parameter(ParameterSetName = 'Presenter')]
         [ValidateScript({ $_ -ge 0 })]
         [int]$StartSlide = 1
@@ -278,7 +289,8 @@
                     $pairingCode = Read-DeckPairingCode
                     if ($pairingCode -notmatch '^\d{4}$') {
                         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                            [System.ArgumentException]::new('The presenter code must contain exactly four digits.'),
+                            [System.ArgumentException]::new(
+                                'The presenter code must contain exactly four digits.'),
                             'DeckPairingCodeInvalid',
                             [System.Management.Automation.ErrorCategory]::InvalidArgument,
                             $pairingCode
@@ -302,7 +314,8 @@
             $cleanupTemporarySources = {
                 if ($PresenterMode.IsPresent) {
                     foreach ($temporarySource in @($tempFile, $originalTempFile)) {
-                        if ([string]::IsNullOrEmpty($temporarySource) -or -not [System.IO.File]::Exists($temporarySource)) {
+                        if ([string]::IsNullOrEmpty($temporarySource) -or
+                            -not [System.IO.File]::Exists($temporarySource)) {
                             continue
                         }
                         try {
@@ -310,7 +323,10 @@
                             Remove-Item -LiteralPath $temporarySource -Force -ErrorAction Stop
                         } catch {
                             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                                [System.InvalidOperationException]::new("Failed to clean up Deck temporary source ${temporarySource}: $($_.Exception.Message)", $_.Exception),
+                                [System.InvalidOperationException]::new(
+                                    ("Failed to clean up Deck temporary source ${temporarySource}: " +
+                                        $_.Exception.Message),
+                                    $_.Exception),
                                 'DeckTemporarySourceCleanupFailed',
                                 [System.Management.Automation.ErrorCategory]::InvalidOperation,
                                 $temporarySource
@@ -352,7 +368,8 @@
                 } catch {
                     & $cleanupTemporarySources
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                        [System.InvalidOperationException]::new("Failed to download markdown from URL: $_", $_.Exception),
+                        [System.InvalidOperationException]::new(
+                            "Failed to download markdown from URL: $_", $_.Exception),
                         'DeckMarkdownDownloadFailed',
                         [System.Management.Automation.ErrorCategory]::InvalidOperation,
                         $Path
@@ -369,7 +386,9 @@
                 $exception = [System.ArgumentOutOfRangeException]::new(
                     'StartSlide',
                     $StartSlide,
-                    "StartSlide $StartSlide is out of range. The presentation has $($presentation.Slides.Count) slide(s). Valid range is 1 to $($presentation.Slides.Count)."
+                    ("StartSlide $StartSlide is out of range. The presentation has " +
+                        "$($presentation.Slides.Count) slide(s). " +
+                        "Valid range is 1 to $($presentation.Slides.Count).")
                 )
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                     $exception,
@@ -398,7 +417,9 @@
                     # Detect slide type and validate
                     if ($slide.Content -match '^\s*#\s+.+$' -and $slide.Content -notmatch '\n[^#]') {
                         # Title slide - validate figlet height
-                        $titleMatch = [regex]::Match($slide.Content, '^\s*#\s+(.+?)$', [System.Text.RegularExpressions.RegexOptions]::Multiline)
+                        $titleMatch = [regex]::Match(
+                            $slide.Content, '^\s*#\s+(.+?)$',
+                            [System.Text.RegularExpressions.RegexOptions]::Multiline)
                         if ($titleMatch.Success) {
                             $titleText = $titleMatch.Groups[1].Value.Trim()
                             $fontPath = Resolve-DeckHeadingFont -HeadingLevel 1 -Settings $presentation.Settings
@@ -410,15 +431,24 @@
 
                             $testSize = Get-SpectreRenderableSize -Renderable $figlet -ContainerWidth $windowWidth
                             if ($testSize.Height -gt $windowHeight - 4) {
-                                $validationErrors.Add("Slide #${slideNum} (Title): Content height ($($testSize.Height)) exceeds viewport height ($windowHeight)")
+                                $validationErrors.Add(
+                                    "Slide #${slideNum} (Title): Content height ($($testSize.Height)) " +
+                                    "exceeds viewport height ($windowHeight)")
                             }
                         }
                     } elseif ($slide.Content -match '^\s*##\s+.+$' -and $slide.Content -notmatch '\n[^#]') {
                         # Section slide - validate figlet height
-                        $sectionMatch = [regex]::Match($slide.Content, '^\s*##\s+(.+?)$', [System.Text.RegularExpressions.RegexOptions]::Multiline)
+                        $sectionMatch = [regex]::Match(
+                            $slide.Content, '^\s*##\s+(.+?)$',
+                            [System.Text.RegularExpressions.RegexOptions]::Multiline)
                         if ($sectionMatch.Success) {
                             $sectionText = $sectionMatch.Groups[1].Value.Trim()
-                            $fontPath = Resolve-DeckHeadingFont -HeadingLevel 2 -Settings $presentation.Settings -Section
+                            $fontParameters = @{
+                                HeadingLevel = 2
+                                Settings = $presentation.Settings
+                                Section = $true
+                            }
+                            $fontPath = Resolve-DeckHeadingFont @fontParameters
                             $figletParams = @{ Text = $sectionText; Justification = 'Center' }
                             if ($fontPath) {
                                 $figletParams['FontPath'] = $fontPath
@@ -427,7 +457,9 @@
 
                             $testSize = Get-SpectreRenderableSize -Renderable $figlet -ContainerWidth $windowWidth
                             if ($testSize.Height -gt $windowHeight - 4) {
-                                $validationErrors.Add("Slide #${slideNum} (Section): Content height ($($testSize.Height)) exceeds viewport height ($windowHeight)")
+                                $validationErrors.Add(
+                                    "Slide #${slideNum} (Section): Content height ($($testSize.Height)) " +
+                                    "exceeds viewport height ($windowHeight)")
                             }
                         }
                     } elseif ($slide.Content -match '\|\|\|') {
@@ -437,13 +469,21 @@
                             $convertedLines = ($col.Trim() -split "`r?`n") |
                                 ForEach-Object { ConvertTo-SpectreMarkup -Text $_ }
                             $testText = [Spectre.Console.Markup]::new(($convertedLines -join "`n"))
-                            $testSize = Get-SpectreRenderableSize -Renderable $testText -ContainerWidth ([math]::Floor($windowWidth / $columns.Count))
+                            $columnWidth = [math]::Floor($windowWidth / $columns.Count)
+                            $sizeParameters = @{
+                                Renderable = $testText
+                                ContainerWidth = $columnWidth
+                            }
+                            $testSize = Get-SpectreRenderableSize @sizeParameters
                             if ($testSize.Height -gt $windowHeight - 4) {
-                                $validationErrors.Add("Slide #${slideNum} (Multi-column): Column content exceeds viewport height ($windowHeight)")
+                                $validationErrors.Add(
+                                    "Slide #${slideNum} (Multi-column): Column content exceeds viewport " +
+                                    "height ($windowHeight)")
                                 break
                             }
                         }
-                    } elseif ($slide.Content -match '!\[[^\]]*\]\([^)]+\)' -and ($slide.Content -replace '!\[[^\]]*\]\([^)]+\)', '').Trim().Length -gt 0) {
+                    } elseif ($slide.Content -match '!\[[^\]]*\]\([^)]+\)' -and
+                        ($slide.Content -replace '!\[[^\]]*\]\([^)]+\)', '').Trim().Length -gt 0) {
                         # Image slide validation
                         $imagePattern = '!\[([^\]]*)\]\(([^)]+)\)'
                         $imageMatch = [regex]::Match($slide.Content, $imagePattern)
@@ -453,7 +493,8 @@
                         $codeBlockPattern = '(?s)```(\w+)?\r?\n(.*?)\r?\n```'
                         $isInCodeBlock = $false
                         foreach ($codeMatch in [regex]::Matches($slide.Content, $codeBlockPattern)) {
-                            if ($imageMatch.Index -ge $codeMatch.Index -and $imageMatch.Index -lt ($codeMatch.Index + $codeMatch.Length)) {
+                            if ($imageMatch.Index -ge $codeMatch.Index -and
+                                $imageMatch.Index -lt ($codeMatch.Index + $codeMatch.Length)) {
                                 $isInCodeBlock = $true
                                 break
                             }
@@ -470,7 +511,8 @@
                                 }
 
                                 if (-not (Test-Path $imagePathResolved)) {
-                                    $validationErrors.Add("Slide #${slideNum} (Image): Image file not found: $imagePath")
+                                    $validationErrors.Add(
+                                        "Slide #${slideNum} (Image): Image file not found: $imagePath")
                                 }
                             }
                         }
@@ -479,7 +521,11 @@
 
                         $hasHeader = $textContent -match '^###\s+(.+?)(?:\r?\n|$)'
                         $headerText = if ($hasHeader) { $Matches[1].Trim() } else { $null }
-                        $bodyContent = if ($hasHeader) { $textContent -replace '^###\s+.+?(\r?\n|$)', '' } else { $textContent }
+                        $bodyContent = if ($hasHeader) {
+                            $textContent -replace '^###\s+.+?(\r?\n|$)', ''
+                        } else {
+                            $textContent
+                        }
                         $bodyContent = $bodyContent.Trim()
 
                         if ($hasHeader -or $bodyContent) {
@@ -508,10 +554,16 @@
                             $testPanel = [Spectre.Console.Panel]::new($testRows)
                             $testPanel.Padding = [Spectre.Console.Padding]::new(4, 1, 4, 1)
 
-                            $testSize = Get-SpectreRenderableSize -Renderable $testPanel -ContainerWidth $contentWidth
+                            $sizeParameters = @{
+                                Renderable = $testPanel
+                                ContainerWidth = $contentWidth
+                            }
+                            $testSize = Get-SpectreRenderableSize @sizeParameters
 
                             if ($testSize.Height -gt $windowHeight) {
-                                $validationErrors.Add("Slide #${slideNum} (Image): Content height ($($testSize.Height)) exceeds viewport height ($windowHeight)")
+                                $validationErrors.Add(
+                                    "Slide #${slideNum} (Image): Content height ($($testSize.Height)) " +
+                                    "exceeds viewport height ($windowHeight)")
                             }
                         }
                     } else {
@@ -522,7 +574,11 @@
                         if ($slide.Content -match '^(#{1,3})\s+(.+?)(?:\r?\n|$)') {
                             $headingLevel = $Matches[1].Length
                             $headerText = $Matches[2].Trim()
-                            $fontPath = Resolve-DeckHeadingFont -HeadingLevel $headingLevel -Settings $presentation.Settings
+                            $fontParameters = @{
+                                HeadingLevel = $headingLevel
+                                Settings = $presentation.Settings
+                            }
+                            $fontPath = Resolve-DeckHeadingFont @fontParameters
                             $figletParams = @{ Text = $headerText; Justification = 'Center' }
                             if ($fontPath) {
                                 $figletParams['FontPath'] = $fontPath
@@ -547,10 +603,16 @@
                             $testPanel = [Spectre.Console.Panel]::new($testRows)
                             $testPanel.Padding = [Spectre.Console.Padding]::new(4, 1, 4, 1)
 
-                            $testSize = Get-SpectreRenderableSize -Renderable $testPanel -ContainerWidth ($windowWidth - 8)
+                            $sizeParameters = @{
+                                Renderable = $testPanel
+                                ContainerWidth = $windowWidth - 8
+                            }
+                            $testSize = Get-SpectreRenderableSize @sizeParameters
 
                             if ($testSize.Height -gt $windowHeight) {
-                                $validationErrors.Add("Slide #${slideNum} (Content): Content height ($($testSize.Height)) exceeds viewport height ($windowHeight)")
+                                $validationErrors.Add(
+                                    "Slide #${slideNum} (Content): Content height ($($testSize.Height)) " +
+                                    "exceeds viewport height ($windowHeight)")
                             }
                         }
                     }
@@ -574,7 +636,8 @@
             }
 
             if ($PresenterMode.IsPresent) {
-                if ($PSCmdlet.ShouldProcess($presentation.SourcePath, 'Create Deck presenter session and wait for an audience')) {
+                if ($PSCmdlet.ShouldProcess(
+                    $presentation.SourcePath, 'Create Deck presenter session and wait for an audience')) {
                     Start-DeckPresenter -Presentation $presentation -StartSlide $StartSlide
                 }
                 return
@@ -586,7 +649,11 @@
 
             Write-Host "`e[?25l" -NoNewline
 
-            $currentSlide   = if ($StartSlide -gt 0 -and $StartSlide -le $presentation.Slides.Count) { $StartSlide - 1 } else { 0 }
+            $currentSlide   = if ($StartSlide -gt 0 -and $StartSlide -le $presentation.Slides.Count) {
+                $StartSlide - 1
+            } else {
+                0
+            }
             $totalSlides    = $presentation.Slides.Count
             $shouldExit     = $false
             $visibleBullets = @{}
@@ -618,7 +685,16 @@
                     }
                 }
 
-                Show-DeckSlide -Slide $slide -Settings $slideSettings -VisibleBullets $visibleBullets[$currentSlide] -CurrentSlide ($currentSlide + 1) -TotalSlides $totalSlides -IsFirstSlide:($currentSlide -eq 0) -SourceFile $presentation.SourcePath
+                $slideParameters = @{
+                    Slide = $slide
+                    Settings = $slideSettings
+                    VisibleBullets = $visibleBullets[$currentSlide]
+                    CurrentSlide = $currentSlide + 1
+                    TotalSlides = $totalSlides
+                    IsFirstSlide = $currentSlide -eq 0
+                    SourceFile = $presentation.SourcePath
+                }
+                Show-DeckSlide @slideParameters
 
                 if ($useSyncOutput) { Write-Host "`e[?2026l" -NoNewline }
 
@@ -663,7 +739,11 @@
                         Format-SpectreRows
 
                     # Get the rendered size
-                    $renderSize = Get-SpectreRenderableSize -Renderable $combinedRenderable -ContainerWidth $windowWidth
+                    $sizeParameters = @{
+                        Renderable = $combinedRenderable
+                        ContainerWidth = $windowWidth
+                    }
+                    $renderSize = Get-SpectreRenderableSize @sizeParameters
                     $contentHeight = $renderSize.Height
 
                     # Calculate vertical padding for centering
@@ -697,7 +777,8 @@
                             $visibleBullets[$currentSlide] -lt $slide.TotalProgressiveBullets) {
                             # Reveal next bullet
                             $visibleBullets[$currentSlide]++
-                            Write-Verbose "Revealed bullet $($visibleBullets[$currentSlide])/$($slide.TotalProgressiveBullets)"
+                            Write-Verbose ("Revealed bullet $($visibleBullets[$currentSlide])/" +
+                                $slide.TotalProgressiveBullets)
                         } elseif ($currentSlide -lt $totalSlides - 1) {
                             # Move to next slide and reset bullets to 0
                             $currentSlide++
@@ -770,7 +851,8 @@
                             $visibleBullets[$currentSlide] -gt 0) {
                             # Hide last bullet
                             $visibleBullets[$currentSlide]--
-                            Write-Verbose "Hid bullet, now showing $($visibleBullets[$currentSlide])/$($slide.TotalProgressiveBullets)"
+                            Write-Verbose ("Hid bullet, now showing $($visibleBullets[$currentSlide])/" +
+                                $slide.TotalProgressiveBullets)
                         } elseif ($currentSlide -gt 0) {
                             # Move to previous slide and show all bullets
                             $currentSlide--

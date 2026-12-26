@@ -91,7 +91,9 @@ function Invoke-DeckGitHubRelease {
 
     if ([string]::IsNullOrEmpty($GitHubSha)) {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.Exception]::new('-GitHubSha was not provided and $env:GITHUB_SHA is not set. GitHub releases must be created from GitHub Actions.'),
+            [System.Exception]::new(
+                '-GitHubSha was not provided and $env:GITHUB_SHA is not set. ' +
+                'GitHub releases must be created from GitHub Actions.'),
             'MissingGitHubSha',
             [System.Management.Automation.ErrorCategory]::InvalidOperation,
             $PSCmdlet.MyInvocation
@@ -129,7 +131,11 @@ function Invoke-DeckGitHubRelease {
         Remove-Item -Path $zipPath -Force
     }
 
-    $stagingRoot = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath ([System.Guid]::NewGuid().ToString())
+    $stagingParameters = @{
+        Path = [System.IO.Path]::GetTempPath()
+        ChildPath = [System.Guid]::NewGuid().ToString()
+    }
+    $stagingRoot = Join-Path @stagingParameters
     $stagingPath = Join-Path -Path $stagingRoot -ChildPath 'Deck'
     New-Item -ItemType Directory -Path $stagingPath -Force | Out-Null
     Get-ChildItem -Path $moduleRoot | Copy-Item -Destination $stagingPath -Recurse -Force
@@ -150,16 +156,37 @@ function Invoke-DeckGitHubRelease {
 
     Write-Host "   [>] Creating GitHub release $releaseTag" -ForegroundColor Yellow
     try {
-        $release = Invoke-RestMethod -Uri $releasesUri -Method Post -Headers $headers -Body $releaseData -ContentType 'application/json'
+        $releaseParameters = @{
+            Uri = $releasesUri
+            Method = 'Post'
+            Headers = $headers
+            Body = $releaseData
+            ContentType = 'application/json'
+        }
+        $release = Invoke-RestMethod @releaseParameters
         Write-Host "   [+] GitHub release created" -ForegroundColor Green
 
         $uploadUri = $release.upload_url -replace '{\?name,[^}]*}', "?name=$zipName"
         Write-Host "   [>] Uploading $zipName to GitHub release" -ForegroundColor Yellow
-        Invoke-RestMethod -Uri $uploadUri -Method Post -Headers $headers -InFile $zipPath -ContentType 'application/zip' | Out-Null
+        $uploadParameters = @{
+            Uri = $uploadUri
+            Method = 'Post'
+            Headers = $headers
+            InFile = $zipPath
+            ContentType = 'application/zip'
+        }
+        Invoke-RestMethod @uploadParameters | Out-Null
         Write-Host "   [+] Uploaded $zipName to GitHub release" -ForegroundColor Green
 
         $publishData = @{ draft = $false } | ConvertTo-Json
-        Invoke-RestMethod -Uri "$releasesUri/$($release.id)" -Method Patch -Headers $headers -Body $publishData -ContentType 'application/json' | Out-Null
+        $publishParameters = @{
+            Uri = "$releasesUri/$($release.id)"
+            Method = 'Patch'
+            Headers = $headers
+            Body = $publishData
+            ContentType = 'application/json'
+        }
+        Invoke-RestMethod @publishParameters | Out-Null
         Write-Host "   [+] GitHub release published" -ForegroundColor Green
     } catch {
         Write-Host "   [x] GitHub release failed: $_" -ForegroundColor Red
@@ -172,7 +199,13 @@ function Invoke-DeckGitHubRelease {
     if (-not $Prerelease) {
         $prereleaseReleases = @(Get-DeckPrereleaseRelease -Uri $releasesUri -Headers $headers)
         foreach ($existing in $prereleaseReleases) {
-            Remove-DeckRelease -Release $existing -Owner $GitHubOwner -Repository $GitHubRepository -Headers $headers
+            $removeParameters = @{
+                Release = $existing
+                Owner = $GitHubOwner
+                Repository = $GitHubRepository
+                Headers = $headers
+            }
+            Remove-DeckRelease @removeParameters
         }
     }
 }
@@ -218,9 +251,10 @@ function Get-DeckNextPageUri {
     }
     $linkValue = @($LinkHeader) -join ','
     if ($linkValue -match '<([^>]+)>;\s*rel="next"') {
-        return $Matches[1]
+        $Matches[1]
+    } else {
+        return $null
     }
-    return $null
 }
 
 function Remove-DeckRelease {

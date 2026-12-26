@@ -3,7 +3,8 @@ function Write-DeckProtocolMessage {
     .SYNOPSIS
         Writes one Deck protocol frame.
     .DESCRIPTION
-        Serializes a versioned envelope as UTF-8 JSON and prefixes it with a four-byte little-endian payload length.
+        Serializes a versioned envelope as UTF-8 JSON and prefixes it with a four-byte little-endian payload
+        length.
     .PARAMETER Stream
         The writable pipe or stream.
     .PARAMETER MessageType
@@ -15,13 +16,26 @@ function Write-DeckProtocolMessage {
     .PARAMETER Payload
         The message payload.
     .EXAMPLE
-        Write-DeckProtocolMessage -Stream $stream -MessageType 'navigationSnapshot' -SessionId $sessionId -Revision 4 -Payload $snapshot
+        $parameters = @{
+            Stream = $stream
+            MessageType = 'navigationSnapshot'
+            SessionId = $sessionId
+            Revision = 4
+            Payload = $snapshot
+        }
+        Write-DeckProtocolMessage @parameters
         Writes an absolute navigation snapshot.
     .EXAMPLE
-        Write-DeckProtocolMessage -Stream $stream -MessageType 'presentation' -SessionId $sessionId -Revision 0 -Payload $presentation
+        $parameters.MessageType = 'presentation'
+        $parameters.Revision = 0
+        $parameters.Payload = $presentation
+        Write-DeckProtocolMessage @parameters
         Writes a sanitized presentation frame.
     .EXAMPLE
-        Write-DeckProtocolMessage -Stream $stream -MessageType 'renderComplete' -SessionId $sessionId -Revision 4 -Payload @{}
+        $parameters.MessageType = 'renderComplete'
+        $parameters.Revision = 4
+        $parameters.Payload = @{}
+        Write-DeckProtocolMessage @parameters
         Acknowledges a completed audience render.
     .OUTPUTS
         None.
@@ -51,7 +65,13 @@ function Write-DeckProtocolMessage {
     )
 
     try {
-        $frame = ConvertTo-DeckProtocolFrame -MessageType $MessageType -SessionId $SessionId -Revision $Revision -Payload $Payload
+        $frameParameters = @{
+            MessageType = $MessageType
+            SessionId = $SessionId
+            Revision = $Revision
+            Payload = $Payload
+        }
+        $frame = ConvertTo-DeckProtocolFrame @frameParameters
     } catch {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
             $_.Exception,

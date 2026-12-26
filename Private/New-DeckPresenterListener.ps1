@@ -23,11 +23,14 @@ function New-DeckPresenterListener {
         System.IO.Pipes.NamedPipeServerStream
         A disconnected listener for one audience connection or rejection handshake.
     .NOTES
-        CurrentUserOnly enforces the operating-system same-user boundary. The primary listener uses FirstPipeInstance; an additional same-process listener shares the active endpoint without unlinking it.
+        CurrentUserOnly enforces the operating-system same-user boundary. The primary listener uses
+        FirstPipeInstance; an additional same-process listener shares the active endpoint without unlinking it.
     #>
     [CmdletBinding()]
     [OutputType([System.IO.Pipes.NamedPipeServerStream])]
-    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Constructs an operation resource; the caller owns the state-changing session action.')]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Constructs an operation resource; the caller owns the state-changing session action.')]
     param(
         [Parameter(Mandatory = $true)]
         [object]$Session,
@@ -50,7 +53,7 @@ function New-DeckPresenterListener {
     if (-not $AdditionalInstance.IsPresent) {
         $options = $options -bor [System.IO.Pipes.PipeOptions]::FirstPipeInstance
     }
-    return [System.IO.Pipes.NamedPipeServerStream]::new(
+    [System.IO.Pipes.NamedPipeServerStream]::new(
         [string]$Session.Endpoint,
         [System.IO.Pipes.PipeDirection]::InOut,
         2,

@@ -3,7 +3,8 @@ function Read-DeckProtocolMessage {
     .SYNOPSIS
         Reads and validates one Deck protocol frame.
     .DESCRIPTION
-        Reads a little-endian length-prefixed UTF-8 JSON envelope and validates its protocol fields before returning it.
+        Reads a little-endian length-prefixed UTF-8 JSON envelope and validates its protocol fields before
+        returning it.
     .PARAMETER Stream
         The readable pipe or stream.
     .PARAMETER SessionId
@@ -11,13 +12,28 @@ function Read-DeckProtocolMessage {
     .PARAMETER ExpectedMessageType
         One or more accepted message types.
     .EXAMPLE
-        $message = Read-DeckProtocolMessage -Stream $stream -SessionId $sessionId -ExpectedMessageType 'navigationSnapshot'
+        $parameters = @{
+            Stream = $stream
+            SessionId = $sessionId
+            ExpectedMessageType = 'navigationSnapshot'
+        }
+        $message = Read-DeckProtocolMessage @parameters
         Reads an absolute navigation snapshot for the current session.
     .EXAMPLE
-        $response = Read-DeckProtocolMessage -Stream $stream -SessionId $sessionId -ExpectedMessageType 'connectionAccepted', 'connectionRejected'
+        $parameters = @{
+            Stream = $stream
+            SessionId = $sessionId
+            ExpectedMessageType = 'connectionAccepted', 'connectionRejected'
+        }
+        $response = Read-DeckProtocolMessage @parameters
         Reads either handshake response and rejects other message types.
     .EXAMPLE
-        $presentation = Read-DeckProtocolMessage -Stream $stream -SessionId $sessionId -ExpectedMessageType 'presentation'
+        $parameters = @{
+            Stream = $stream
+            SessionId = $sessionId
+            ExpectedMessageType = 'presentation'
+        }
+        $presentation = Read-DeckProtocolMessage @parameters
         Reads a sanitized presentation with the presentation frame size limit.
     .OUTPUTS
         System.Management.Automation.PSCustomObject
@@ -70,7 +86,8 @@ function Read-DeckProtocolMessage {
     $length = [System.BitConverter]::ToInt32($header, 0)
     if ($length -le 0 -or $length -gt $maximumLength) {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.IO.InvalidDataException]::new("Invalid protocol payload length $length. The limit is $maximumLength bytes."),
+            [System.IO.InvalidDataException]::new(
+                "Invalid protocol payload length $length. The limit is $maximumLength bytes."),
             'DeckProtocolInvalidFrameLength',
             [System.Management.Automation.ErrorCategory]::InvalidData,
             $length
@@ -81,7 +98,12 @@ function Read-DeckProtocolMessage {
     $bytes = [byte[]]::new($length)
     $Stream.ReadExactly($bytes, 0, $length)
     try {
-        return ConvertFrom-DeckProtocolMessage -Bytes $bytes -SessionId $SessionId -ExpectedMessageType $ExpectedMessageType
+        $messageParameters = @{
+            Bytes = $bytes
+            SessionId = $SessionId
+            ExpectedMessageType = $ExpectedMessageType
+        }
+        ConvertFrom-DeckProtocolMessage @messageParameters
     } catch {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
             $_.Exception,

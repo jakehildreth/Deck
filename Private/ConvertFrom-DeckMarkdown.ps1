@@ -51,7 +51,8 @@
 
         Returns an object with three properties:
         - Settings: Hashtable containing all presentation settings (colors, fonts, borders, pagination)
-        - Slides: Array of slide objects, each containing Number, Content, IsBlank, LineNumber, Overrides, and Notes
+        - Slides: Array of slide objects, each containing Number, Content, IsBlank, LineNumber, Overrides,
+          and Notes
         - SourcePath: Original file path for reference
 
     .NOTES
@@ -220,15 +221,18 @@
             foreach ($fenceMatch in [regex]::Matches($markdownContent, '(?<!`)`{3,}(?!`)')) {
                 $isClosedFence = $false
                 foreach ($codeMatch in $closedCodeBlocks) {
-                    if ($fenceMatch.Index -ge $codeMatch.Index -and $fenceMatch.Index -lt ($codeMatch.Index + $codeMatch.Length)) {
+                    if ($fenceMatch.Index -ge $codeMatch.Index -and
+                        $fenceMatch.Index -lt ($codeMatch.Index + $codeMatch.Length)) {
                         $isClosedFence = $true
                         break
                     }
                 }
                 if (-not $isClosedFence) {
-                    $lineNumber = [regex]::Matches($markdownContent.Substring(0, $fenceMatch.Index), '\r?\n').Count + 1
+                    $lineNumber = [regex]::Matches(
+                        $markdownContent.Substring(0, $fenceMatch.Index), '\r?\n').Count + 1
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                        [System.Management.Automation.RuntimeException]::new("Unclosed code fence at line $lineNumber"),
+                        [System.Management.Automation.RuntimeException]::new(
+                            "Unclosed code fence at line $lineNumber"),
                         'UnclosedCodeFence',
                         [System.Management.Automation.ErrorCategory]::ParserError,
                         $Path
@@ -242,12 +246,14 @@
             $notesBlocks = [ordered]@{}
             $notesIndex = 0
             while ($true) {
-                $codeSpans = @([regex]::Matches($protectedContent, $codeBlockPattern)) + @([regex]::Matches($protectedContent, $inlineCodePattern))
+                $codeSpans = @([regex]::Matches($protectedContent, $codeBlockPattern)) +
+                    @([regex]::Matches($protectedContent, $inlineCodePattern))
                 $notesMatch = $null
                 foreach ($match in [regex]::Matches($protectedContent, $notesOpenPattern)) {
                     $insideCode = $false
                     foreach ($codeSpan in $codeSpans) {
-                        if ($match.Index -ge $codeSpan.Index -and $match.Index -lt ($codeSpan.Index + $codeSpan.Length)) {
+                        if ($match.Index -ge $codeSpan.Index -and
+                            $match.Index -lt ($codeSpan.Index + $codeSpan.Length)) {
                             $insideCode = $true
                             break
                         }
@@ -265,7 +271,8 @@
                 $notesEnd = $protectedContent.IndexOf('-->', $notesStart, [System.StringComparison]::Ordinal)
                 if ($notesEnd -lt 0) {
                     $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                        [System.Management.Automation.RuntimeException]::new("Unclosed speaker notes block: expected '-->' before end of file."),
+                        [System.Management.Automation.RuntimeException]::new(
+                            "Unclosed speaker notes block: expected '-->' before end of file."),
                         'UnclosedSpeakerNotes',
                         [System.Management.Automation.ErrorCategory]::ParserError,
                         $Path
@@ -274,8 +281,11 @@
                 }
 
                 $placeholder = "___SPEAKERNOTES_${notesIndex}___"
-                $notesBlocks[$placeholder] = $protectedContent.Substring($notesStart, $notesEnd - $notesStart).Trim()
-                $protectedContent = $protectedContent.Remove($notesMatch.Index, $notesEnd + 3 - $notesMatch.Index).Insert($notesMatch.Index, $placeholder)
+                $notesBlocks[$placeholder] = $protectedContent.Substring(
+                    $notesStart, $notesEnd - $notesStart).Trim()
+                $protectedContent = $protectedContent.Remove(
+                    $notesMatch.Index, $notesEnd + 3 - $notesMatch.Index)
+                $protectedContent = $protectedContent.Insert($notesMatch.Index, $placeholder)
                 $notesIndex++
             }
 
@@ -346,7 +356,9 @@
                     continue
                 }
 
-                Write-Verbose "  Slide $slideNumber : $(($trimmed -split '\r?\n')[0].Substring(0, [Math]::Min(50, ($trimmed -split '\r?\n')[0].Length)))..."
+                $firstLine = ($trimmed -split '\r?\n')[0]
+                $preview = $firstLine.Substring(0, [Math]::Min(50, $firstLine.Length))
+                Write-Verbose "  Slide $slideNumber : $preview..."
 
                 # Parse pagination overrides from HTML comments (but not inside code blocks)
                 # First, temporarily replace code blocks with placeholders
@@ -430,21 +442,33 @@
 
                 # Remove HTML comments from display content
                 $contentWithoutComments = $tempContent -replace '<!--\s*pagination:\s*(true|false)\s*-->\r?\n?', ''
-                $contentWithoutComments = $contentWithoutComments -replace '<!--\s*paginationStyle:\s*(\w+)\s*-->\r?\n?', ''
-                $contentWithoutComments = $contentWithoutComments -replace '<!--\s*(?:titleFont|h1Font|h1):\s*[\w\-,.]+\s*-->\r?\n?', ''
-                $contentWithoutComments = $contentWithoutComments -replace '<!--\s*(?:sectionFont|h2Font|h2):\s*[\w\-,.]+\s*-->\r?\n?', ''
-                $contentWithoutComments = $contentWithoutComments -replace '<!--\s*(?:headerFont|h3Font|h3):\s*[\w\-,.]+\s*-->\r?\n?', ''
-                $contentWithoutComments = $contentWithoutComments -replace '<!--\s*(?:titleColor|h1FontColor|h1Color):\s*\w+\s*-->\r?\n?', ''
-                $contentWithoutComments = $contentWithoutComments -replace '<!--\s*(?:sectionColor|h2FontColor|h2Color):\s*\w+\s*-->\r?\n?', ''
-                $contentWithoutComments = $contentWithoutComments -replace '<!--\s*(?:headerColor|h3FontColor|h3Color):\s*\w+\s*-->\r?\n?', ''
+                $contentWithoutComments = $contentWithoutComments -replace
+                    '<!--\s*paginationStyle:\s*(\w+)\s*-->\r?\n?', ''
+                $contentWithoutComments = $contentWithoutComments -replace
+                    '<!--\s*(?:titleFont|h1Font|h1):\s*[\w\-,.]+\s*-->\r?\n?', ''
+                $contentWithoutComments = $contentWithoutComments -replace
+                    '<!--\s*(?:sectionFont|h2Font|h2):\s*[\w\-,.]+\s*-->\r?\n?', ''
+                $contentWithoutComments = $contentWithoutComments -replace
+                    '<!--\s*(?:headerFont|h3Font|h3):\s*[\w\-,.]+\s*-->\r?\n?', ''
+                $contentWithoutComments = $contentWithoutComments -replace
+                    '<!--\s*(?:titleColor|h1FontColor|h1Color):\s*\w+\s*-->\r?\n?', ''
+                $contentWithoutComments = $contentWithoutComments -replace
+                    '<!--\s*(?:sectionColor|h2FontColor|h2Color):\s*\w+\s*-->\r?\n?', ''
+                $contentWithoutComments = $contentWithoutComments -replace
+                    '<!--\s*(?:headerColor|h3FontColor|h3Color):\s*\w+\s*-->\r?\n?', ''
                 $contentWithoutComments = $contentWithoutComments -replace '<!--\s*border:\s*\w+\s*-->\r?\n?', ''
-                $contentWithoutComments = $contentWithoutComments -replace '<!--\s*borderStyle:\s*\w+\s*-->\r?\n?', ''
-                $contentWithoutComments = $contentWithoutComments -replace '<!--\s*autoAdvance:\s*\d+\s*-->\r?\n?', ''
-                $contentWithoutComments = $contentWithoutComments -replace '<!--\s*fadeBullets:\s*(true|false)\s*-->\r?\n?', ''
-                $contentWithoutComments = $contentWithoutComments -replace '<!--\s*fadeColor:\s*\w+\s*-->\r?\n?', ''
+                $contentWithoutComments = $contentWithoutComments -replace
+                    '<!--\s*borderStyle:\s*\w+\s*-->\r?\n?', ''
+                $contentWithoutComments = $contentWithoutComments -replace
+                    '<!--\s*autoAdvance:\s*\d+\s*-->\r?\n?', ''
+                $contentWithoutComments = $contentWithoutComments -replace
+                    '<!--\s*fadeBullets:\s*(true|false)\s*-->\r?\n?', ''
+                $contentWithoutComments = $contentWithoutComments -replace
+                    '<!--\s*fadeColor:\s*\w+\s*-->\r?\n?', ''
 
                 foreach ($placeholder in $codeBlockPlaceholders.Keys) {
-                    $contentWithoutComments = $contentWithoutComments.Replace($placeholder, $codeBlockPlaceholders[$placeholder])
+                    $contentWithoutComments = $contentWithoutComments.Replace(
+                        $placeholder, $codeBlockPlaceholders[$placeholder])
                 }
 
                 # Trim content after removing comments to eliminate blank lines

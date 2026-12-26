@@ -38,13 +38,13 @@ function Resolve-DeckHeadingFont {
     }
 
     if (Test-Path $fontName) {
-        return $fontName
+        $fontName
+    } else {
+        $fontPath = Join-Path -Path ($PSScriptRoot -replace '[/\\]Private$') -ChildPath "Fonts/$fontName.flf"
+        if (Test-Path $fontPath) {
+            $fontPath
+        } else {
+            return $null
+        }
     }
-
-    $fontPath = Join-Path -Path ($PSScriptRoot -replace '[/\\]Private$') -ChildPath "Fonts/$fontName.flf"
-    if (Test-Path $fontPath) {
-        return $fontPath
-    }
-
-    return $null
 }

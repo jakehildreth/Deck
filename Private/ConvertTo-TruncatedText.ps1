@@ -53,8 +53,11 @@ function ConvertTo-TruncatedText {
     )
 
     process {
-        if ($Width -le 0) { return '' }
-        if ($Text.Length -le $Width) { return $Text }
+        if ($Width -le 0) {
+            ''
+        } elseif ($Text.Length -le $Width) {
+            $Text
+        } else {
 
         $keep = [Math]::Max(0, $Width - 1)
         while ($true) {
@@ -66,8 +69,10 @@ function ConvertTo-TruncatedText {
         }
 
         if ($suffix.Length -ge $Width) {
-            return $suffix
+            $suffix
+        } else {
+            $Text.Substring(0, $keep) + $suffix
         }
-        $Text.Substring(0, $keep) + $suffix
+        }
     }
 }

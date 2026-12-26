@@ -12,7 +12,8 @@ function Show-DeckAudienceSnapshot {
         Show-DeckAudienceSnapshot -Presentation $deck -Snapshot $snapshot
         Renders the received absolute state.
     .EXAMPLE
-        Show-DeckAudienceSnapshot -Presentation $deck -Snapshot @{ slideIndex = 2; visibleBulletCounts = @(0, 1, 0) }
+        $snapshot = @{ slideIndex = 2; visibleBulletCounts = @(0, 1, 0) }
+        Show-DeckAudienceSnapshot -Presentation $deck -Snapshot $snapshot
         Renders the third slide with its absolute bullet state.
     .EXAMPLE
         Show-DeckAudienceSnapshot -Presentation $deck -Snapshot @{ slideIndex = 0; visibleBulletCounts = @(0) }
@@ -61,6 +62,14 @@ function Show-DeckAudienceSnapshot {
             }
         }
     }
-    Show-DeckSlide -Slide $slide -Settings $slideSettings -VisibleBullets ([int]$Snapshot.visibleBulletCounts[$slideIndex]) -CurrentSlide ($slideIndex + 1) -TotalSlides $Presentation.Slides.Count -IsFirstSlide:($slideIndex -eq 0)
+    $slideParameters = @{
+        Slide = $slide
+        Settings = $slideSettings
+        VisibleBullets = [int]$Snapshot.visibleBulletCounts[$slideIndex]
+        CurrentSlide = $slideIndex + 1
+        TotalSlides = $Presentation.Slides.Count
+        IsFirstSlide = $slideIndex -eq 0
+    }
+    Show-DeckSlide @slideParameters
     if ($useSyncOutput) { Write-Host "`e[?2026l" -NoNewline }
 }

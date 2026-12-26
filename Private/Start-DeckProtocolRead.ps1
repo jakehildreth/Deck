@@ -26,7 +26,9 @@ function Start-DeckProtocolRead {
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
-    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '', Justification = 'Constructs pending read state without changing external state.')]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Constructs pending read state without changing external state.')]
     param(
         [Parameter(Mandatory)][System.IO.Stream]$Stream,
         [Parameter()][string]$SessionId,
@@ -43,7 +45,9 @@ function Start-DeckProtocolRead {
             if ($messageType -notin $definition.MessageTypes) {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                     [System.IO.InvalidDataException]::new("Unknown protocol message type $messageType."),
-                    'DeckProtocolUnknownMessageType', [System.Management.Automation.ErrorCategory]::InvalidData, $messageType
+                    'DeckProtocolUnknownMessageType',
+                    [System.Management.Automation.ErrorCategory]::InvalidData,
+                    $messageType
                 )
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -51,7 +55,7 @@ function Start-DeckProtocolRead {
         }
     }
     $header = [byte[]]::new(4)
-    return [pscustomobject]@{
+    [pscustomobject]@{
         Stream = $Stream
         SessionId = $SessionId
         ExpectedMessageType = $ExpectedMessageType

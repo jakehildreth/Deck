@@ -160,7 +160,8 @@ Key benefits of our solution.
 
             if (-not $imageSegment) {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                    [System.InvalidOperationException]::new('Image slide requires an image using ![alt](path) syntax'),
+                    [System.InvalidOperationException]::new(
+                        'Image slide requires an image using ![alt](path) syntax'),
                     'ImageSlideImageMissing',
                     [System.Management.Automation.ErrorCategory]::InvalidData,
                     $Slide
@@ -312,7 +313,13 @@ Key benefits of our solution.
                                 $isNewest = ($revealIndex -eq ($VisibleBullets - 1))
                                 $revealIndex++
                                 if ($fade.Enabled -and -not $isNewest) {
-                                    $convertedLines.Add((Format-ProgressiveBulletLine -Line $filteredLine -Fade -FadeColor $fade.Color))
+                                    $lineParameters = @{
+                                        Line = $filteredLine
+                                        Fade = $true
+                                        FadeColor = $fade.Color
+                                    }
+                                    $convertedLine = Format-ProgressiveBulletLine @lineParameters
+                                    $convertedLines.Add($convertedLine)
                                 } else {
                                     $convertedLines.Add((Format-ProgressiveBulletLine -Line $filteredLine))
                                 }
@@ -328,7 +335,13 @@ Key benefits of our solution.
 
                 # Store total progressive bullet count on the slide object for navigation
                 if (-not $Slide.PSObject.Properties['TotalProgressiveBullets']) {
-                    Add-Member -InputObject $Slide -NotePropertyName 'TotalProgressiveBullets' -NotePropertyValue $progressiveBulletCount -Force
+                    $memberParameters = @{
+                        InputObject = $Slide
+                        NotePropertyName = 'TotalProgressiveBullets'
+                        NotePropertyValue = $progressiveBulletCount
+                        Force = $true
+                    }
+                    Add-Member @memberParameters
                 }
             }
 
@@ -357,7 +370,8 @@ Key benefits of our solution.
                 $heightDiff = $targetHeight - $tempLeftPanelSize.Height
                 $topPad = [math]::Floor($heightDiff / 2.0)
                 $bottomPad = $heightDiff - $topPad
-                $finalLeftContent = [Spectre.Console.Padder]::new($leftRows, [Spectre.Console.Padding]::new(0, $topPad, 0, $bottomPad))
+                $leftPadding = [Spectre.Console.Padding]::new(0, $topPad, 0, $bottomPad)
+                $finalLeftContent = [Spectre.Console.Padder]::new($leftRows, $leftPadding)
             }
 
             # Create final left panel with padded content
@@ -396,7 +410,8 @@ Key benefits of our solution.
                 # Check if image height exceeds available space and reload with height constraint if needed
                 $imageSize = Get-SpectreRenderableSize -Renderable $image -ContainerWidth $imageColumnWidth
                 if ($imageSize.Height -gt $maxImageHeight) {
-                    Write-Verbose "  Image height ($($imageSize.Height)) exceeds max ($maxImageHeight), reloading with height constraint"
+                    Write-Verbose ("  Image height ($($imageSize.Height)) exceeds max ($maxImageHeight), " +
+                        'reloading with height constraint')
                     # Reload image with both width and height constraints
                     # Get-SpectreImage doesn't have MaxHeight, so we need to calculate appropriate MaxWidth
                     # to maintain aspect ratio while fitting within height constraint
@@ -404,8 +419,14 @@ Key benefits of our solution.
                     $constrainedWidth = [math]::Floor($maxImageHeight * $aspectRatio)
                     $constrainedWidth = [math]::Min($constrainedWidth, $maxImageWidth)
 
-                    Write-Verbose "  Reloading with constrained width: $constrainedWidth (aspect ratio: $aspectRatio)"
-                    $image = Get-SpectreImage -ImagePath $imagePathResolved -MaxWidth $constrainedWidth -ErrorAction Stop
+                    Write-Verbose ("  Reloading with constrained width: $constrainedWidth " +
+                        "(aspect ratio: $aspectRatio)")
+                    $imageParameters = @{
+                        ImagePath = $imagePathResolved
+                        MaxWidth = $constrainedWidth
+                        ErrorAction = 'Stop'
+                    }
+                    $image = Get-SpectreImage @imageParameters
                 }
 
                 # Center horizontally first
@@ -420,7 +441,11 @@ Key benefits of our solution.
                 if ($borderInfo.Color) {
                     $imageTempPanel.BorderStyle = [Spectre.Console.Style]::new($borderInfo.Color)
                 }
-                $imagePanelSize = Get-SpectreRenderableSize -Renderable $imageTempPanel -ContainerWidth $imageColumnWidth
+                $sizeParameters = @{
+                    Renderable = $imageTempPanel
+                    ContainerWidth = $imageColumnWidth
+                }
+                $imagePanelSize = Get-SpectreRenderableSize @sizeParameters
 
                 # Add padding if needed to match target height
                 $finalImageContent = $centeredImage
@@ -428,7 +453,8 @@ Key benefits of our solution.
                     $heightDiff = $targetHeight - $imagePanelSize.Height
                     $topPad = [math]::Floor($heightDiff / 2.0)
                     $bottomPad = $heightDiff - $topPad
-                    $finalImageContent = [Spectre.Console.Padder]::new($centeredImage, [Spectre.Console.Padding]::new(0, $topPad, 0, $bottomPad))
+                    $imagePadding = [Spectre.Console.Padding]::new(0, $topPad, 0, $bottomPad)
+                    $finalImageContent = [Spectre.Console.Padder]::new($centeredImage, $imagePadding)
                 }
 
                 # Create final right panel
@@ -444,7 +470,8 @@ Key benefits of our solution.
             } catch {
                 # Show alt text in a styled box on failure
                 $altText = if ($imageAltText) { $imageAltText } else { "Image not available" }
-                $errorMarkup = [Spectre.Console.Markup]::new("[yellow]$([Spectre.Console.Markup]::Escape($altText))[/]")
+                $escapedAltText = [Spectre.Console.Markup]::Escape($altText)
+                $errorMarkup = [Spectre.Console.Markup]::new("[yellow]$escapedAltText[/]")
 
                 $errorInner = [Spectre.Console.Panel]::new($errorMarkup)
                 $errorInner.Border = [Spectre.Console.BoxBorder]::Rounded
@@ -463,7 +490,11 @@ Key benefits of our solution.
                 if ($borderInfo.Color) {
                     $errorTempPanel.BorderStyle = [Spectre.Console.Style]::new($borderInfo.Color)
                 }
-                $errorPanelSize = Get-SpectreRenderableSize -Renderable $errorTempPanel -ContainerWidth $imageColumnWidth
+                $sizeParameters = @{
+                    Renderable = $errorTempPanel
+                    ContainerWidth = $imageColumnWidth
+                }
+                $errorPanelSize = Get-SpectreRenderableSize @sizeParameters
 
                 # Add padding if needed to match target height
                 $finalErrorContent = $centeredError
@@ -471,7 +502,8 @@ Key benefits of our solution.
                     $heightDiff = $targetHeight - $errorPanelSize.Height
                     $topPad = [math]::Floor($heightDiff / 2.0)
                     $bottomPad = $heightDiff - $topPad
-                    $finalErrorContent = [Spectre.Console.Padder]::new($centeredError, [Spectre.Console.Padding]::new(0, $topPad, 0, $bottomPad))
+                    $errorPadding = [Spectre.Console.Padding]::new(0, $topPad, 0, $bottomPad)
+                    $finalErrorContent = [Spectre.Console.Padder]::new($centeredError, $errorPadding)
                 }
 
                 # Create final right panel

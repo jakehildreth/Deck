@@ -236,7 +236,11 @@ Get-Process | Where-Object CPU -gt 100
                 # Use the font for the detected heading level; fall back to 'mini' for h3
                 $fontSetting = $Settings[$headingLevelKey]
                 $defaultFont = if ($headingLevelKey -eq 'h3') { 'mini' } else { 'default' }
-                $fontName = if (-not $fontSetting -or $fontSetting -eq 'default') { $defaultFont } else { $fontSetting }
+                $fontName = if (-not $fontSetting -or $fontSetting -eq 'default') {
+                    $defaultFont
+                } else {
+                    $fontSetting
+                }
                 $fontPath = if (Test-Path $fontName) {
                     $fontName
                 } else {
@@ -263,7 +267,8 @@ Get-Process | Where-Object CPU -gt 100
                         $colMax = ($columnContent -split "`r?`n" |
                             ForEach-Object {
                             $stripped = $_ -replace '<([a-zA-Z][a-zA-Z0-9]*)>(.*?)</\1>', '$2'
-                            $stripped = $stripped -replace '<span\s+style=[''"]color:\s*([a-zA-Z][a-zA-Z0-9]*)[''"]>(.*?)</span>', '$2'
+                            $stripped = $stripped -replace
+                                '<span\s+style=[''"]color:\s*([a-zA-Z][a-zA-Z0-9]*)[''"]>(.*?)</span>', '$2'
                             $stripped.Length
                         } |
                             Measure-Object -Maximum).Maximum
@@ -272,7 +277,13 @@ Get-Process | Where-Object CPU -gt 100
                         $maxWidths += 0
                     }
                 }
-                Add-Member -InputObject $Slide -NotePropertyName 'MaxColumnWidths' -NotePropertyValue $maxWidths -Force
+                $memberParameters = @{
+                    InputObject = $Slide
+                    NotePropertyName = 'MaxColumnWidths'
+                    NotePropertyValue = $maxWidths
+                    Force = $true
+                }
+                Add-Member @memberParameters
             }
 
             # Create column renderables
@@ -352,7 +363,13 @@ Get-Process | Where-Object CPU -gt 100
 
             # Store total progressive bullet count on the slide object for navigation
             if (-not $Slide.PSObject.Properties['TotalProgressiveBullets']) {
-                Add-Member -InputObject $Slide -NotePropertyName 'TotalProgressiveBullets' -NotePropertyValue $progressiveBulletCount -Force
+                $memberParameters = @{
+                    InputObject = $Slide
+                    NotePropertyName = 'TotalProgressiveBullets'
+                    NotePropertyValue = $progressiveBulletCount
+                    Force = $true
+                }
+                Add-Member @memberParameters
             }
 
             # Create columns layout using Grid for equal-width columns
@@ -422,7 +439,13 @@ Get-Process | Where-Object CPU -gt 100
                 $measureRenderables.Add($measureGrid)
                 $measureRows = [Spectre.Console.Rows]::new([object[]]$measureRenderables.ToArray())
                 $fullSize = Get-SpectreRenderableSize -Renderable $measureRows -ContainerWidth ($windowWidth - 8)
-                Add-Member -InputObject $Slide -NotePropertyName 'FullContentHeight' -NotePropertyValue $fullSize.Height -Force
+                $memberParameters = @{
+                    InputObject = $Slide
+                    NotePropertyName = 'FullContentHeight'
+                    NotePropertyValue = $fullSize.Height
+                    Force = $true
+                }
+                Add-Member @memberParameters
             }
             $actualContentHeight = $Slide.FullContentHeight
 
@@ -444,7 +467,8 @@ Get-Process | Where-Object CPU -gt 100
             $topPadding = [math]::Max(0, [math]::Ceiling($remainingSpace / 2.0))
             $bottomPadding = [math]::Max(0, $remainingSpace - $topPadding)
 
-            Write-Verbose "  Content height: $actualContentHeight, top padding: $topPadding, bottom padding: $bottomPadding"
+            Write-Verbose ("  Content height: $actualContentHeight, top padding: $topPadding, " +
+                "bottom padding: $bottomPadding")
             # Create panel with internal padding
             $panel = [Spectre.Console.Panel]::new($rows)
             $panel.Expand = $true

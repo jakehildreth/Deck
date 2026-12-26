@@ -68,7 +68,13 @@ $FoundErrors = @(
             Write-Error -ErrorRecord $_
             $LoaderExceptions = $($_.Exception.LoaderExceptions) | Sort-Object -Unique
             foreach ($E in $LoaderExceptions) {
-                Write-Error -Exception $E -ErrorId 'DeckAssemblyLoaderException' -Category InvalidOperation -TargetObject $Import.FullName
+                $writeErrorParameters = @{
+                    Exception = $E
+                    ErrorId = 'DeckAssemblyLoaderException'
+                    Category = 'InvalidOperation'
+                    TargetObject = $Import.FullName
+                }
+                Write-Error @writeErrorParameters
             }
             $true
             #Write-Error -Message "StackTrace: $($_.Exception.StackTrace)"
@@ -76,7 +82,13 @@ $FoundErrors = @(
             Write-Error -ErrorRecord $_
             $LoaderExceptions = $($_.Exception.LoaderExceptions) | Sort-Object -Unique
             foreach ($E in $LoaderExceptions) {
-                Write-Error -Exception $E -ErrorId 'DeckAssemblyLoaderException' -Category InvalidOperation -TargetObject $Import.FullName
+                $writeErrorParameters = @{
+                    Exception = $E
+                    ErrorId = 'DeckAssemblyLoaderException'
+                    Category = 'InvalidOperation'
+                    TargetObject = $Import.FullName
+                }
+                Write-Error @writeErrorParameters
             }
             $true
             #Write-Error -Message "StackTrace: $($_.Exception.StackTrace)"

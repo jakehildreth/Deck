@@ -151,8 +151,8 @@ console.log("Hello!");
     )
 
     if (-not $Content) {
-        return @()
-    }
+        @()
+    } else {
 
     $codeBlockPattern = '(?s)```(\w+)?\r?\n(.*?)\r?\n```'
     $tablePattern = '(?m)^(\|.+\|)\r?\n(\|[\s:|\-]+\|)\r?\n((?:\|.+\|\r?\n?)+)'
@@ -189,7 +189,8 @@ console.log("Hello!");
         foreach ($match in [regex]::Matches($Content, $imagePattern)) {
             $isInlineCode = $false
             foreach ($inlineCodeMatch in $inlineCodeMatches) {
-                if ($match.Index -ge $inlineCodeMatch.Index -and $match.Index -lt ($inlineCodeMatch.Index + $inlineCodeMatch.Length)) {
+                if ($match.Index -ge $inlineCodeMatch.Index -and
+                    $match.Index -lt ($inlineCodeMatch.Index + $inlineCodeMatch.Length)) {
                     $isInlineCode = $true
                     break
                 }
@@ -263,7 +264,8 @@ console.log("Hello!");
         $segments.Add(@{ Type = 'Text'; Content = $Content })
     }
 
-    return $segments.ToArray()
+    $segments.ToArray()
+    }
 }
 
 

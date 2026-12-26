@@ -80,7 +80,8 @@ Build-Module -ModuleName 'Deck' {
         GUID                   = '409fc543-77b9-48d6-87cc-8bee16c2a20d'
         Author                 = 'Jake Hildreth'
         CompanyName            = 'Gilmour Technologies Ltd'
-        Copyright              = "(c) 2026 - $CopyrightYear Jake Hildreth @ Gilmour Technologies Ltd. All rights reserved."
+        Copyright              = "(c) 2026 - $CopyrightYear Jake Hildreth @ Gilmour Technologies Ltd. " +
+            'All rights reserved.'
         Description            = 'Deck makes terminal presentations easy!'
         PowerShellVersion      = '7.4'
         Tags                   = @('Windows', 'MacOS', 'Linux')
@@ -91,15 +92,34 @@ Build-Module -ModuleName 'Deck' {
     New-ConfigurationManifest @Manifest
 
     # Add standard module dependencies (directly, but can be used with loop as well)
-    New-ConfigurationModule -Type RequiredModule -Name 'TextMate', 'Microsoft.PowerShell.PSResourceGet' -Guid 'Auto' -Version 'Latest'
+    $moduleParameters = @{
+        Type = 'RequiredModule'
+        Name = 'TextMate', 'Microsoft.PowerShell.PSResourceGet'
+        Guid = 'Auto'
+        Version = 'Latest'
+    }
+    New-ConfigurationModule @moduleParameters
 
-    # Add approved modules, that can be used as a dependency, but only when specific function from those modules is used
+    # Add approved modules that can be dependencies only when specific functions from those modules are used
     # And on that time only that function and dependant functions will be copied over
-    # Keep in mind it has it's limits when "copying" functions such as it should not depend on DLLs or other external files
-    #New-ConfigurationModule -Type ApprovedModule -Name 'PSSharedGoods', 'PSWriteColor', 'Connectimo', 'PSUnifi', 'PSWebToolbox', 'PSMyPassword'
+    # Copying functions has limits; for example, copied functions must not depend on DLLs or external files
+    # $approvedModules = @{
+    #     Type = 'ApprovedModule'
+    #     Name = 'PSSharedGoods', 'PSWriteColor', 'Connectimo', 'PSUnifi', 'PSWebToolbox', 'PSMyPassword'
+    # }
+    # New-ConfigurationModule @approvedModules
 
     #New-ConfigurationModuleSkip -IgnoreFunctionName 'Invoke-Formatter', 'Find-Module' -IgnoreModuleName 'platyPS'
-    New-ConfigurationModuleSkip -IgnoreFunctionName 'Clear-Host', 'Get-TrueColorBg', 'Get-TrueColorFg', 'Format-TextMate', 'Test-TextMate' -IgnoreModuleName 'platyPS', 'Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Archive', 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Security'
+    $skipParameters = @{
+        IgnoreFunctionName = @(
+            'Clear-Host', 'Get-TrueColorBg', 'Get-TrueColorFg', 'Format-TextMate', 'Test-TextMate'
+        )
+        IgnoreModuleName = @(
+            'platyPS', 'Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Archive',
+            'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Security'
+        )
+    }
+    New-ConfigurationModuleSkip @skipParameters
 
     $ConfigurationFormat = [ordered] @{
         RemoveComments                              = $false
@@ -139,11 +159,26 @@ Build-Module -ModuleName 'Deck' {
     New-ConfigurationFormat -ApplyTo 'OnMergePSD1' -PSD1Style 'Minimal'
 
     # configuration for documentation, at the same time it enables documentation processing
-    New-ConfigurationDocumentation -Enable:$false -StartClean -UpdateWhenNew -PathReadme 'Docs\Readme.md' -Path 'Docs'
+    $documentationParameters = @{
+        Enable = $false
+        StartClean = $true
+        UpdateWhenNew = $true
+        PathReadme = 'Docs\Readme.md'
+        Path = 'Docs'
+    }
+    New-ConfigurationDocumentation @documentationParameters
 
     New-ConfigurationImportModule -ImportSelf -ImportRequiredModules
 
-    New-ConfigurationBuild -Enable:$true -SignModule:$false -DeleteTargetModuleBeforeBuild -MergeModuleOnBuild -MergeFunctionsFromApprovedModules -DoNotAttemptToFixRelativePaths
+    $buildParameters = @{
+        Enable = $true
+        SignModule = $false
+        DeleteTargetModuleBeforeBuild = $true
+        MergeModuleOnBuild = $true
+        MergeFunctionsFromApprovedModules = $true
+        DoNotAttemptToFixRelativePaths = $true
+    }
+    New-ConfigurationBuild @buildParameters
 
     New-ConfigurationArtefact -Type Unpacked -Enable -Path "$PSScriptRoot\..\Artefacts\Unpacked"
     New-ConfigurationArtefact -Type Packed -Enable -Path "$PSScriptRoot\..\Artefacts\Packed" -IncludeTagName

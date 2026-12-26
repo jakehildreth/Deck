@@ -3,7 +3,8 @@ function Test-DeckPresenterCapability {
     .SYNOPSIS
         Validates presenter terminal capabilities and dimensions.
     .DESCRIPTION
-        Checks interactive host access, UTF-8 output, Spectre availability, and the 77x17 minimum presenter terminal.
+        Checks interactive host access, UTF-8 output, Spectre availability, and the 77x17 minimum presenter
+        terminal.
     .PARAMETER Width
         Terminal width. Zero reads the current host dimension.
     .PARAMETER Height
@@ -45,7 +46,8 @@ function Test-DeckPresenterCapability {
             }
             if ([Console]::IsOutputRedirected) {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                    [System.InvalidOperationException]::new('Presenter mode requires an interactive terminal display.'),
+                    [System.InvalidOperationException]::new(
+                        'Presenter mode requires an interactive terminal display.'),
                     'PresenterTerminalDisplayRequired',
                     [System.Management.Automation.ErrorCategory]::InvalidOperation,
                     $Host
@@ -82,7 +84,8 @@ function Test-DeckPresenterCapability {
 
     if ($Width -lt 77 -or $Height -lt 17) {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.InvalidOperationException]::new("Presenter mode requires a 77x17 terminal. Current dimensions are ${Width}x${Height}."),
+            [System.InvalidOperationException]::new(
+                "Presenter mode requires a 77x17 terminal. Current dimensions are ${Width}x${Height}."),
             'PresenterTerminalTooSmall',
             [System.Management.Automation.ErrorCategory]::InvalidOperation,
             @{ Width = $Width; Height = $Height }
