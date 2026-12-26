@@ -1,4 +1,4 @@
-function Test-DeckTerminalRenderingCapability {
+﻿function Test-DeckTerminalRenderingCapability {
     <#
     .SYNOPSIS
         Validates detected terminal, ANSI, UTF-8, box-drawing, and Spectre capabilities.

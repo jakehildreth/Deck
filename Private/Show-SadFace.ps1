@@ -1,4 +1,4 @@
-function Show-SadFace {
+﻿function Show-SadFace {
     <#
     .SYNOPSIS
         Displays sad ASCII art with installation instructions.

@@ -1,4 +1,4 @@
-function Get-SpectreColorFromSettings {
+﻿function Get-SpectreColorFromSettings {
     <#
     .SYNOPSIS
         Converts a color name from settings to a Spectre.Console.Color object.

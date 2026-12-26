@@ -1,4 +1,4 @@
-function Show-PresenterScreen {
+﻿function Show-PresenterScreen {
     <#
     .SYNOPSIS
         Renders the presenter slide and speaker notes in the Open divider layout.

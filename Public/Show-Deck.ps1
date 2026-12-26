@@ -1,4 +1,4 @@
-function Test-DeckConsoleKeyAvailable {
+﻿function Test-DeckConsoleKeyAvailable {
     <#
     .SYNOPSIS
         Tests whether a console key is available without blocking.

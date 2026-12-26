@@ -1,4 +1,4 @@
-function Get-BorderStyleFromSettings {
+﻿function Get-BorderStyleFromSettings {
     <#
     .SYNOPSIS
         Gets border color and style from settings.

@@ -1,4 +1,4 @@
-function ConvertFrom-DeckMarkdown {
+﻿function ConvertFrom-DeckMarkdown {
     <#
     .SYNOPSIS
         Parses markdown file for slide presentation data.

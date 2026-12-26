@@ -1,4 +1,4 @@
-function ConvertTo-TableCell {
+﻿function ConvertTo-TableCell {
     <#
     .SYNOPSIS
         Converts a markdown table cell string into Spectre Console markup.

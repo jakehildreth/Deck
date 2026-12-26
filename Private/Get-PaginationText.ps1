@@ -1,4 +1,4 @@
-function Get-PaginationText {
+﻿function Get-PaginationText {
     <#
     .SYNOPSIS
         Generates pagination text for slide numbers.

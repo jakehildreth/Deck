@@ -1,4 +1,4 @@
-function Format-ProgressiveBulletLine {
+﻿function Format-ProgressiveBulletLine {
     <#
     .SYNOPSIS
         Converts a raw bullet line to Spectre markup, applying the fade tone.

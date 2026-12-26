@@ -1,4 +1,4 @@
-function ConvertTo-SpectreMarkup {
+﻿function ConvertTo-SpectreMarkup {
     <#
     .SYNOPSIS
         Converts markdown formatting to Spectre Console markup.
