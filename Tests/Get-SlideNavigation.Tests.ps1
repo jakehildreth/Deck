@@ -3,7 +3,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Get-SlideNavigation.ps1"
 }
 
-Describe 'Get-SlideNavigation' {
+Describe 'Get-SlideNavigation' -Tag 'Unit' {
     Context 'Forward Navigation Keys' {
         It 'Returns Next for Right Arrow key' {
             $key = [System.Management.Automation.Host.KeyInfo]::new(39, [char]0, 0, $false)

@@ -1,14 +1,14 @@
 BeforeAll {
-    . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
+    . "$PSScriptRoot/../Private/Get-TerminalDimension.ps1"
     . "$PSScriptRoot/../Private/Get-TerminalSyncSupport.ps1"
     . "$PSScriptRoot/../Private/Show-TitleSlide.ps1"
     . "$PSScriptRoot/../Private/Show-ContentSlide.ps1"
-    . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegments.ps1"
+    . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegment.ps1"
     . "$PSScriptRoot/../Private/Show-DeckSlide.ps1"
     . "$PSScriptRoot/../Private/Show-DeckAudienceSnapshot.ps1"
 }
 
-Describe 'Audience snapshot rendering' {
+Describe 'Audience snapshot rendering' -Tag 'Integration' {
     It 'Renders the absolute slide and bullet state with retained source metadata' {
         $slide = [pscustomobject]@{ Content = '### Audience'; SourceFile = '/tmp/source.md'; TotalProgressiveBullets = 2; Overrides = [pscustomobject]@{ autoAdvance = 100 } }
         $presentation = [pscustomobject]@{
@@ -18,7 +18,7 @@ Describe 'Audience snapshot rendering' {
         }
         $snapshot = [pscustomobject]@{ slideIndex = 0; visibleBulletCounts = @(2) }
 
-        Mock Get-TerminalDimensions { @{ Width = 80; Height = 23 } }
+        Mock Get-TerminalDimension { @{ Width = 80; Height = 23 } }
         Mock Get-TerminalSyncSupport { $false }
         Mock Show-DeckSlide { $script:effectiveSettings = $Settings }
         Mock Write-Host { }

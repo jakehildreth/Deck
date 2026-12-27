@@ -3,7 +3,7 @@ BeforeAll {
     Import-Module (Join-Path $modulePath 'Deck.psd1') -Force
 }
 
-Describe 'Presenter discovery' {
+Describe 'Presenter discovery' -Tag 'Integration' {
     BeforeEach {
         $script:temporaryRoot = Join-Path $TestDrive ([guid]::NewGuid().ToString('N'))
         New-Item -Path $script:temporaryRoot -ItemType Directory -Force | Out-Null
@@ -31,6 +31,27 @@ Describe 'Presenter discovery' {
         }
     }
 
+    It 'Does not write a discovery registration directly for WhatIf' {
+        InModuleScope Deck -Parameters @{ TemporaryRoot = $script:temporaryRoot } {
+            param($TemporaryRoot)
+
+            Register-DeckDiscovery -TemporaryRoot $TemporaryRoot -PairingCode '0042' -SessionId 'session' -Endpoint 'endpoint' -WhatIf
+
+            [System.IO.File]::Exists((Join-Path $TemporaryRoot 'deck-0042.json')) | Should -BeFalse
+        }
+    }
+
+    It 'Restricts the discovery registration to the current user on Unix' -Skip:$IsWindows {
+        InModuleScope Deck -Parameters @{ TemporaryRoot = $script:temporaryRoot } {
+            param($TemporaryRoot)
+
+            $path = Register-DeckDiscovery -TemporaryRoot $TemporaryRoot -PairingCode '0042' -SessionId 'session' -Endpoint 'endpoint'
+
+            $expectedMode = [System.IO.UnixFileMode]::UserRead -bor [System.IO.UnixFileMode]::UserWrite
+            [System.IO.File]::GetUnixFileMode($path) | Should -Be $expectedMode
+        }
+    }
+
     It 'Removes only the owned discovery registration when the session closes' {
         $unrelatedPath = Join-Path $script:temporaryRoot 'deck-9999.json'
         [System.IO.File]::WriteAllText($unrelatedPath, 'unrelated registration')
@@ -40,7 +61,7 @@ Describe 'Presenter discovery' {
 
             $session = New-DeckPresenterSession -TemporaryRoot $TemporaryRoot
             [System.IO.File]::Exists($session.DiscoveryPath) | Should -BeTrue
-            Close-DeckPresenterSession -Session $session
+            Close-DeckPresenterSession -Session $session -Force
 
             [System.IO.File]::Exists($session.DiscoveryPath) | Should -BeFalse
             [System.IO.File]::ReadAllText((Join-Path $TemporaryRoot 'deck-9999.json')) | Should -Be 'unrelated registration'
@@ -63,7 +84,7 @@ Describe 'Presenter discovery' {
                 [System.IO.File]::ReadAllText((Join-Path $TemporaryRoot 'deck-0007.json')) | Should -Be 'unrelated registration'
                 (Resolve-DeckDiscovery -TemporaryRoot $TemporaryRoot -PairingCode '0008').SessionId | Should -Be $session.SessionId
             } finally {
-                Close-DeckPresenterSession -Session $session
+                Close-DeckPresenterSession -Session $session -Force
             }
         }
         [System.IO.File]::Exists($collisionPath) | Should -BeTrue
@@ -82,7 +103,7 @@ Describe 'Presenter discovery' {
                 $resolved.Endpoint | Should -Be $session.Endpoint
                 $resolved.SessionId | Should -Not -Be '0042'
             } finally {
-                Close-DeckPresenterSession -Session $session
+                Close-DeckPresenterSession -Session $session -Force
             }
         }
     }
@@ -98,7 +119,7 @@ Describe 'Presenter discovery' {
                 $session.DiscoveryPath | Should -Be (Join-Path $TemporaryRoot 'deck-0007.json')
                 [System.IO.File]::Exists($session.DiscoveryPath) | Should -BeTrue
             } finally {
-                Close-DeckPresenterSession -Session $session
+                Close-DeckPresenterSession -Session $session -Force
             }
         }
     }

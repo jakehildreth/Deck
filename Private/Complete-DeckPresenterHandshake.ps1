@@ -3,7 +3,8 @@ function Complete-DeckPresenterHandshake {
     .SYNOPSIS
         Advances a presenter audience handshake without blocking.
     .DESCRIPTION
-        Polls hello validation and asynchronous connection, presentation, and snapshot writes. Rejected peers receive no presentation frame.
+        Polls hello validation and asynchronous connection, presentation, and snapshot writes. Rejected peers
+        receive no presentation frame.
     .PARAMETER Handshake
         Pending state returned by Start-DeckPresenterHandshake.
     .EXAMPLE
@@ -20,9 +21,11 @@ function Complete-DeckPresenterHandshake {
     .OUTPUTS
         System.Management.Automation.PSCustomObject or null.
     .NOTES
-        Protocol and IO failures terminate the pending handshake so the caller can close only that listener and listen again.
+        Protocol and IO failures terminate the pending handshake so the caller can close only that listener and
+        listen again.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory = $true)]
         [object]$Handshake
@@ -41,6 +44,12 @@ function Complete-DeckPresenterHandshake {
             $Handshake.PendingWrite = $null
         }
 
+        $writeParameters = @{
+            Stream = $Handshake.Listener
+            SessionId = $Handshake.Session.SessionId
+            Revision = $Handshake.Revision
+        }
+
         switch ($Handshake.Stage) {
             'Hello' {
                 $message = Complete-DeckProtocolRead -Read $Handshake.Read
@@ -53,7 +62,12 @@ function Complete-DeckPresenterHandshake {
                     $reason = 'The session identifier was rejected.'
                 } else {
                     $presenterIdentity = Get-DeckPeerIdentity
-                    if (-not (Test-DeckPeerIdentity -Presenter $presenterIdentity -Audience $message.payload -Platform $presenterIdentity.Platform)) {
+                    $identityParameters = @{
+                        Presenter = $presenterIdentity
+                        Audience = $message.payload
+                        Platform = $presenterIdentity.Platform
+                    }
+                    if (-not (Test-DeckPeerIdentity @identityParameters)) {
                         $reason = 'The audience user or elevation was rejected.'
                     } elseif ($Handshake.AlreadyConnected) {
                         $reason = 'An audience is already connected.'
@@ -62,44 +76,64 @@ function Complete-DeckPresenterHandshake {
                 if ($null -ne $reason) {
                     Write-Verbose "Presenter handshake stage: Reject ($reason)"
                     $Handshake.RejectionReason = $reason
-                    $Handshake.PendingWrite = Write-DeckProtocolMessageAsync -Stream $Handshake.Listener -MessageType 'connectionRejected' -SessionId $message.sessionId -Revision 0 -Payload @{ reason = $reason }
+                    $writeParameters = @{
+                        Stream = $Handshake.Listener
+                        MessageType = 'connectionRejected'
+                        SessionId = $message.sessionId
+                        Revision = 0
+                        Payload = @{ reason = $reason }
+                    }
+                    $Handshake.PendingWrite = Write-DeckProtocolMessageAsync @writeParameters
                     $Handshake.Stage = 'Reject'
                 } else {
                     Write-Verbose 'Presenter handshake stage: Accepted (writing connectionAccepted)'
-                    $Handshake.PendingWrite = Write-DeckProtocolMessageAsync -Stream $Handshake.Listener -MessageType 'connectionAccepted' -SessionId $Handshake.Session.SessionId -Revision $Handshake.Revision -Payload @{}
+                    $writeParameters['MessageType'] = 'connectionAccepted'
+                    $writeParameters['Payload'] = @{}
+                    $Handshake.PendingWrite = Write-DeckProtocolMessageAsync @writeParameters
                     $Handshake.Stage = 'Accepted'
                 }
                 return $null
             }
             'Accepted' {
                 Write-Verbose 'Presenter handshake stage: Presentation (writing sanitized presentation)'
-                $Handshake.PendingWrite = Write-DeckProtocolMessageAsync -Stream $Handshake.Listener -MessageType 'presentation' -SessionId $Handshake.Session.SessionId -Revision $Handshake.Revision -Payload $Handshake.Presentation
+                $writeParameters['MessageType'] = 'presentation'
+                $writeParameters['Payload'] = $Handshake.Presentation
+                $Handshake.PendingWrite = Write-DeckProtocolMessageAsync @writeParameters
                 $Handshake.Stage = 'Presentation'
                 return $null
             }
             'Presentation' {
                 Write-Verbose 'Presenter handshake stage: Snapshot (writing navigationSnapshot)'
-                $Handshake.PendingWrite = Write-DeckProtocolMessageAsync -Stream $Handshake.Listener -MessageType 'navigationSnapshot' -SessionId $Handshake.Session.SessionId -Revision $Handshake.Revision -Payload $Handshake.Snapshot
+                $writeParameters['MessageType'] = 'navigationSnapshot'
+                $writeParameters['Payload'] = $Handshake.Snapshot
+                $Handshake.PendingWrite = Write-DeckProtocolMessageAsync @writeParameters
                 $Handshake.SentRevision = $Handshake.Revision
                 $Handshake.Stage = 'Snapshot'
                 return $null
             }
             'Snapshot' {
                 if ($Handshake.SentRevision -ne $Handshake.Revision) {
-                    $Handshake.PendingWrite = Write-DeckProtocolMessageAsync -Stream $Handshake.Listener -MessageType 'navigationSnapshot' -SessionId $Handshake.Session.SessionId -Revision $Handshake.Revision -Payload $Handshake.Snapshot
+                    $writeParameters['MessageType'] = 'navigationSnapshot'
+                    $writeParameters['Payload'] = $Handshake.Snapshot
+                    $Handshake.PendingWrite = Write-DeckProtocolMessageAsync @writeParameters
                     $Handshake.SentRevision = $Handshake.Revision
                     return $null
                 }
                 $Handshake.Stage = 'Done'
                 Write-Verbose 'Presenter handshake complete'
-                return [pscustomobject]@{ Status = 'Ready'; Reason = $null; Revision = $Handshake.SentRevision }
+                [pscustomobject]@{ Status = 'Ready'; Reason = $null; Revision = $Handshake.SentRevision }
             }
             'Reject' {
-                if ($Handshake.Listener -is [System.IO.Pipes.NamedPipeServerStream] -and $Handshake.Listener.IsConnected) {
+                if ($Handshake.Listener -is [System.IO.Pipes.NamedPipeServerStream] -and
+                    $Handshake.Listener.IsConnected) {
                     $Handshake.Listener.Disconnect()
                 }
                 $Handshake.Stage = 'Rejected'
-                return [pscustomobject]@{ Status = 'Rejected'; Reason = $Handshake.RejectionReason; Revision = $Handshake.Revision }
+                [pscustomobject]@{
+                    Status = 'Rejected'
+                    Reason = $Handshake.RejectionReason
+                    Revision = $Handshake.Revision
+                }
             }
         }
     } catch {

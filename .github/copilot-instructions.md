@@ -41,17 +41,17 @@ Always skip parsing markup inside code:
 |----------|---------|
 | [ConvertFrom-DeckMarkdown](../Private/ConvertFrom-DeckMarkdown.ps1) | Parse YAML frontmatter + split slides |
 | [ConvertTo-SpectreMarkup](../Private/ConvertTo-SpectreMarkup.ps1) | Bold/italic/code/color → Spectre markup |
-| [ConvertTo-CodeBlockSegments](../Private/ConvertTo-CodeBlockSegments.ps1) | Split content into Text/Code/Table segments |
+| [ConvertTo-CodeBlockSegment](../Private/ConvertTo-CodeBlockSegment.ps1) | Split content into Text/Code/Table segments |
 | [New-CodeBlockPanel](../Private/New-CodeBlockPanel.ps1) | Fenced code → syntax-highlighted Spectre Panel via TextMate |
 | [New-TableRenderable](../Private/New-TableRenderable.ps1) | Markdown table → Spectre Table via Format-SpectreTable |
 | [New-FigletText](../Private/New-FigletText.ps1) | Heading → figlet renderable from bundled .flf fonts |
 | [Get-SlideNavigation](../Private/Get-SlideNavigation.ps1) | Keyboard input → navigation commands |
-| [Get-TerminalDimensions](../Private/Get-TerminalDimensions.ps1) | Terminal width/height detection |
-| [Get-BorderStyleFromSettings](../Private/Get-BorderStyleFromSettings.ps1) | Resolve border style enum |
-| [Get-SpectreColorFromSettings](../Private/Get-SpectreColorFromSettings.ps1) | Resolve color names/hex to Spectre colors |
+| [Get-TerminalDimension](../Private/Get-TerminalDimension.ps1) | Terminal width/height detection |
+| [Get-BorderStyleFromSetting](../Private/Get-BorderStyleFromSetting.ps1) | Resolve border style enum |
+| [Get-SpectreColorFromSetting](../Private/Get-SpectreColorFromSetting.ps1) | Resolve color names/hex to Spectre colors |
 | [Resolve-FadeStyle](../Private/Resolve-FadeStyle.ps1) | Resolve + validate fadeBullets/fadeColor → fade tone (dim default) |
 | [Format-ProgressiveBulletLine](../Private/Format-ProgressiveBulletLine.ps1) | Convert a bullet line to markup and apply the fade tone |
-| [Get-PaginationText](../Private/Get-PaginationText.ps1) | Render pagination in configured style |
+| [Format-PaginationText](../Private/Format-PaginationText.ps1) | Render pagination in configured style |
 | [Import-DeckDependency](../Private/Import-DeckDependency.ps1) | TextMate auto-install and import |
 | [Show-SadFace](../Private/Show-SadFace.ps1) | Dependency failure ASCII art |
 | [Show-Logo](../Private/Show-Logo.ps1) | Module logo display |
@@ -60,7 +60,7 @@ Always skip parsing markup inside code:
 1. `ConvertFrom-DeckMarkdown` parses frontmatter + splits into slides
 2. Each slide dispatches to its type renderer
 3. Content slides: inline formatting via `ConvertTo-SpectreMarkup`, code blocks via `New-CodeBlockPanel`, tables via `New-TableRenderable`
-4. Multi-column slides: `ConvertTo-CodeBlockSegments` splits into Text/Code/Table segments per column
+4. Multi-column slides: `ConvertTo-CodeBlockSegment` splits into Text/Code/Table segments per column
 5. All renderables composed into full-height bordered panels with optional pagination
 
 ## Build and Test
@@ -84,7 +84,7 @@ Show-Deck -Path ./presentation.md -Strict
 ### New slide renderable pattern
 When adding a new content type (like tables or code blocks):
 1. Create a `New-*Renderable.ps1` in Private/ that returns `[Spectre.Console.IRenderable]`
-2. Add detection regex to `Show-ContentSlide.ps1`, `Show-ImageSlide.ps1`, and `ConvertTo-CodeBlockSegments.ps1`
+2. Add detection regex to `Show-ContentSlide.ps1`, `Show-ImageSlide.ps1`, and `ConvertTo-CodeBlockSegment.ps1`
 3. Dispatch in the segment rendering loop alongside existing Code/Table/Text branches
 4. Create a Pester test in Tests/ and a feature example in Examples/Features/
 

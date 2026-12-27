@@ -1,6 +1,6 @@
 BeforeAll {
     Import-Module PwshSpectreConsole -ErrorAction Stop
-    . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
+    . "$PSScriptRoot/../Private/Get-TerminalDimension.ps1"
     . "$PSScriptRoot/../Private/Test-DeckTerminalRenderingCapability.ps1"
     . "$PSScriptRoot/../Private/Test-DeckPresenterCapability.ps1"
 
@@ -17,7 +17,7 @@ BeforeAll {
     }
 }
 
-Describe 'Presenter terminal capabilities' {
+Describe 'Presenter terminal capabilities' -Tag 'Integration' {
     It 'Validates ANSI cursor control clearing UTF-8 box drawing and Spectre rendering' {
         $capability = Test-DeckTerminalRenderingCapability -DetectedCapability (New-TestDetectedCapability)
 
@@ -40,7 +40,7 @@ Describe 'Presenter terminal capabilities' {
         $detected.$Property = $Value
 
         { Test-DeckTerminalRenderingCapability -DetectedCapability $detected } |
-            Should -Throw -ErrorId 'DeckTerminalRenderingUnsupported,Test-DeckTerminalRenderingCapability'
+            Should -Throw -ErrorId 'DeckTerminalCapabilityMissing,Test-DeckTerminalRenderingCapability'
     }
 
     It 'Does not require a terminal brand synchronized output or true color' {

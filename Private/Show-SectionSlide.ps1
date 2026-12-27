@@ -7,7 +7,7 @@ function Show-SectionSlide {
         Displays a full-screen section slide containing a ## heading rendered as medium
         figlet text. Section slides serve as dividers between major parts of a presentation,
         creating visual breaks and organizing content into logical sections.
-        
+
         The rendering process:
         1. Extracts ## heading text from slide content
         2. Detects inline color tags for color override
@@ -15,11 +15,11 @@ function Show-SectionSlide {
         4. Creates centered figlet text with specified color
         5. Calculates padding to vertically center content
         6. Renders in bordered panel filling terminal height
-        
+
         Section slides use the h2 font setting (also accepts aliases: sectionFont, h2Font).
         The default h2 font is 'small', which is smaller than title slides but larger
         than content slide headers.
-        
+
         Section slides should contain ONLY a ## heading with no other content. Additional
         content will not be displayed.
 
@@ -83,34 +83,35 @@ function Show-SectionSlide {
         - Default h2 font is 'small' (medium-sized figlet text)
         - Fonts loaded from ../Fonts/ directory relative to script
         - Custom fonts must be valid FIGlet (.flf) format
-        
+
         Font Aliases:
         - h2, sectionFont, h2Font all map to the same setting
         - Normalized by ConvertFrom-DeckMarkdown during parsing
-        
+
         Color Priority:
         - Inline tags: <color>text</color> or <span style="color:name">text</span>
         - h2Color setting in frontmatter
         - foreground setting as fallback
-        
+
         Content Rules:
         - MUST contain exactly one ## heading
         - NO additional content after heading
         - Use # for title slides instead
         - Use ### for content slides with headers
-        
+
         Visual Design:
         - Content vertically centered in panel
         - Figlet text horizontally centered
         - Panel fills entire terminal height
         - Typically smaller than title slides but larger than content headers
-        
+
         Usage Pattern:
         - Opening: Title slide (#)
         - Sections: Section slides (##) to divide major topics
         - Content: Content slides (###) for detailed information
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory = $true)]
         [PSCustomObject]$Slide,
@@ -120,9 +121,6 @@ function Show-SectionSlide {
 
         [Parameter()]
         [switch]$IsFirstSlide,
-
-        [Parameter(Mandatory = $false)]
-        [int]$VisibleBullets = [int]::MaxValue,
 
         [Parameter(Mandatory = $false)]
         [int]$CurrentSlide = 1,
@@ -142,7 +140,13 @@ function Show-SectionSlide {
                 $sectionText = $Matches[1].Trim()
                 Write-Verbose "  Section: $sectionText"
             } else {
-                throw "Section slide does not contain a valid ## heading"
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new('Section slide does not contain a valid ## heading'),
+                    'SectionSlideHeadingMissing',
+                    [System.Management.Automation.ErrorCategory]::InvalidData,
+                    $Slide
+                )
+                $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
 
             # Check for color tags in heading text and extract color
@@ -154,21 +158,21 @@ function Show-SectionSlide {
                 $headingColor = $Matches[1]
                 Write-Verbose "  Extracted color from span: $headingColor"
             }
-            
+
             # Strip HTML tags from section text
             $sectionText = $sectionText -replace "<span\s+style=['""]color:\w+['""]>(.*?)</span>", '$1'
             $sectionText = $sectionText -replace '<(\w+)>(.*?)</\1>', '$2'
 
             # Get colors and styles from settings
-            $colorName = if ($headingColor) { 
-                $headingColor 
-            } elseif ($Settings.h2Color) { 
-                $Settings.h2Color 
-            } else { 
-                $Settings.foreground 
+            $colorName = if ($headingColor) {
+                $headingColor
+            } elseif ($Settings.h2Color) {
+                $Settings.h2Color
+            } else {
+                $Settings.foreground
             }
-            $figletColor = Get-SpectreColorFromSettings -ColorName $colorName -SettingName 'Figlet'
-            $borderInfo = Get-BorderStyleFromSettings -Settings $Settings
+            $figletColor = Get-SpectreColorFromSetting -ColorName $colorName -SettingName 'Figlet'
+            $borderInfo = Get-BorderStyleFromSetting -Settings $Settings
 
             # Create figlet text object with optional font from settings
             $figletParams = @{
@@ -176,61 +180,55 @@ function Show-SectionSlide {
                 Color = $figletColor
                 Justification = 'Center'
             }
-            # Default to 'small' font if h2 is 'default', otherwise use specified font
-            $fontName = if (-not $Settings.h2 -or $Settings.h2 -eq 'default') { 'small' } else { $Settings.h2 }
-            $fontPath = if (Test-Path $fontName) {
-                $fontName
-            } else {
-                Join-Path ($PSScriptRoot -replace '[/\\]Private$') "Fonts/$fontName.flf"
-            }
-            if (Test-Path $fontPath) {
+            $fontPath = Resolve-DeckHeadingFont -HeadingLevel 2 -Settings $Settings -Section
+            if ($fontPath) {
                 $figletParams['FontPath'] = $fontPath
-                Write-Verbose "  Using h2 font: $fontName"
+                Write-Verbose "  Using h2 font: $fontPath"
             }
             $figlet = New-FigletText @figletParams
 
             # Create panel with internal padding calculated to fill terminal height
             # Account for rendering behavior to prevent scrolling
-            $dimensions = Get-TerminalDimensions
+            $dimensions = Get-TerminalDimension
             $windowHeight = $dimensions.Height
             $windowWidth = $dimensions.Width
-            
+
             # Set panel to expand and measure what we need to fill
             $panel = [Spectre.Console.Panel]::new($figlet)
             $panel.Expand = $true
-            
+
             # Add border style first
             if ($borderInfo.Style) {
                 $panel.Border = [Spectre.Console.BoxBorder]::$($borderInfo.Style)
             }
-            
+
             # Measure figlet with horizontal padding already applied
             # Horizontal padding is 4 on each side = 8 total
             $contentWidth = $windowWidth - 8
             $figletSize = Get-SpectreRenderableSize -Renderable $figlet -ContainerWidth $contentWidth
             $actualFigletHeight = $figletSize.Height
-            
+
             # Calculate vertical padding needed
             # Total height = border (2) + top padding + content + bottom padding
             $borderHeight = 2
             $remainingSpace = $windowHeight - $actualFigletHeight - $borderHeight
             $topPadding = [math]::Max(0, [math]::Ceiling($remainingSpace / 2.0))
             $bottomPadding = [math]::Max(0, $remainingSpace - $topPadding)
-            
+
             $panel.Padding = [Spectre.Console.Padding]::new(4, $topPadding, 4, $bottomPadding)
-            
+
             # Border style already added above
             if ($borderInfo.Style) {
                 $panel.Border = [Spectre.Console.BoxBorder]::$($borderInfo.Style)
             }
-            
+
             # Add border color
             if ($borderInfo.Color) {
                 $panel.BorderStyle = [Spectre.Console.Style]::new($borderInfo.Color)
             }
-            
+
             # Add help text header for first slide, otherwise pagination
-            if ($IsFirstSlide) {
+            if ($IsFirstSlide.IsPresent) {
                 $panel.Header = [Spectre.Console.PanelHeader]::new("[grey39]press ? for help[/]")
             } elseif ($Settings.pagination -eq $true) {
                 $paginationParams = @{
@@ -241,11 +239,11 @@ function Show-SectionSlide {
                 if ($borderInfo.Color) {
                     $paginationParams['Color'] = $borderInfo.Color
                 }
-                $paginationText = Get-PaginationText @paginationParams
+                $paginationText = Format-PaginationText @paginationParams
                 $panel.Header = [Spectre.Console.PanelHeader]::new($paginationText)
                 $panel.Header.Justification = [Spectre.Console.Justify]::Right
             }
-            
+
             # Render panel
             Out-SpectreHost $panel
         } catch {

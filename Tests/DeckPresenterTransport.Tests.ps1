@@ -15,7 +15,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Close-DeckPresenterSession.ps1"
 }
 
-Describe 'Deck presenter transport' {
+Describe 'Deck presenter transport' -Tag 'Integration' {
     BeforeEach {
         $script:sessions = @()
         $script:connections = @()
@@ -29,7 +29,7 @@ Describe 'Deck presenter transport' {
             }
         }
         foreach ($session in $script:sessions) {
-            Close-DeckPresenterSession -Session $session
+            Close-DeckPresenterSession -Session $session -Force
         }
     }
 
@@ -227,7 +227,7 @@ Describe 'Deck presenter transport' {
         $firstDirectory = $firstSession.Directory
         $secondEndpoint = $secondSession.Endpoint
 
-        Close-DeckPresenterSession -Session $firstSession
+        Close-DeckPresenterSession -Session $firstSession -Force
 
         $firstSession.IsClosed | Should -Be $true
         $firstSession.Listener | Should -BeNullOrEmpty
@@ -240,7 +240,7 @@ Describe 'Deck presenter transport' {
         }
     }
 
-    It 'Warns without throwing when controlled cleanup fails' {
+    It 'Reports a non-terminating error when controlled cleanup fails' {
         $listener = [pscustomobject]@{}
         $listener | Add-Member -MemberType ScriptMethod -Name Dispose -Value { throw 'Injected disposal failure' }
         $session = [pscustomobject]@{
@@ -251,11 +251,28 @@ Describe 'Deck presenter transport' {
             IsClosed = $false
         }
 
-        $script:cleanupWarnings = $null
-        { Close-DeckPresenterSession -Session $session -WarningVariable script:cleanupWarnings -WarningAction SilentlyContinue } |
+        $script:cleanupErrors = $null
+        { Close-DeckPresenterSession -Session $session -Force -ErrorVariable script:cleanupErrors -ErrorAction SilentlyContinue } |
             Should -Not -Throw
-        $script:cleanupWarnings | Should -Match 'Failed to dispose the Deck presenter listener'
+        $script:cleanupErrors.FullyQualifiedErrorId | Should -Contain 'DeckPresenterListenerDisposeFailed,Close-DeckPresenterSession'
+        $cleanupError = $script:cleanupErrors | Where-Object FullyQualifiedErrorId -EQ 'DeckPresenterListenerDisposeFailed,Close-DeckPresenterSession'
+        $cleanupError.Exception.Message | Should -Match 'Failed to dispose the Deck presenter listener'
         $session.IsClosed | Should -Be $true
+    }
+
+    It 'Honors ErrorAction Stop for controlled cleanup failures' {
+        $listener = [pscustomobject]@{}
+        $listener | Add-Member -MemberType ScriptMethod -Name Dispose -Value { throw 'Injected disposal failure' }
+        $session = [pscustomobject]@{
+            SessionId = 'session-1'
+            Endpoint = 'unused'
+            Directory = $null
+            Listener = $listener
+            IsClosed = $false
+        }
+
+        { Close-DeckPresenterSession -Session $session -Force -ErrorAction Stop } |
+            Should -Throw -ErrorId 'DeckPresenterListenerDisposeFailed,Close-DeckPresenterSession'
     }
 
     It 'Generates a different endpoint after a collision without reclaiming the first path' {
@@ -540,11 +557,13 @@ try {
             Set-Content -Path (Join-Path $Session.Directory 'unexpected.txt') -Value 'Do not delete'
             throw [System.IO.IOException]::new('Primary listener failure')
         }
-        $script:cleanupWarnings = $null
+        $script:cleanupErrors = $null
         try {
-            { New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot -WarningVariable script:cleanupWarnings -WarningAction SilentlyContinue } |
+            { New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot -ErrorVariable script:cleanupErrors -ErrorAction SilentlyContinue } |
                 Should -Throw '*Primary listener failure*'
-            $script:cleanupWarnings | Should -Match 'partial Deck session directory'
+            $script:cleanupErrors.FullyQualifiedErrorId | Should -Contain 'DeckPresenterSessionDirectoryRollbackFailed,New-DeckPresenterSession'
+            $cleanupError = $script:cleanupErrors | Where-Object FullyQualifiedErrorId -EQ 'DeckPresenterSessionDirectoryRollbackFailed,New-DeckPresenterSession'
+            $cleanupError.Exception.Message | Should -Match 'partial Deck session directory'
         } finally {
             if ($script:partialDirectory -and [System.IO.Directory]::Exists($script:partialDirectory)) {
                 Remove-Item -Path $script:partialDirectory -Recurse -Force
@@ -566,6 +585,93 @@ try {
         }
     }
 
+    It 'Bypasses only endpoint confirmation with Force' {
+        $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
+        $script:sessions += $session
+
+        Close-DeckPresenterSession -Session $session -Force -WhatIf
+
+        $session.IsClosed | Should -Be $false
+        if (-not $IsWindows) {
+            [System.IO.File]::Exists($session.Endpoint) | Should -Be $true
+        }
+
+        Close-DeckPresenterSession -Session $session -Force
+
+        $session.IsClosed | Should -Be $true
+        if (-not $IsWindows) {
+            [System.IO.File]::Exists($session.Endpoint) | Should -Be $false
+        }
+    }
+
+    It 'Leaves the endpoint intact when endpoint confirmation is refused' {
+        $command = @"
+. '$PSScriptRoot/../Private/Close-DeckPresenterSession.ps1'
+`$directory = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
+`$endpoint = Join-Path `$directory 'deck.sock'
+[System.IO.Directory]::CreateDirectory(`$directory) | Out-Null
+[System.IO.File]::WriteAllText(`$endpoint, 'endpoint')
+`$listener = [pscustomobject]@{}
+`$listener | Add-Member -MemberType ScriptMethod -Name Dispose -Value {}
+`$session = [pscustomobject]@{
+    Listener = `$listener
+    IsClosed = `$false
+    Endpoint = `$endpoint
+    OwnsEndpoint = `$true
+    Directory = `$directory
+    OwnsDirectory = `$true
+    OwnsDiscovery = `$false
+    DiscoveryPath = `$null
+}
+try {
+    Close-DeckPresenterSession -Session `$session -Confirm:`$false
+    [pscustomobject]@{
+        EndpointExists = [System.IO.File]::Exists(`$endpoint)
+        IsClosed = `$session.IsClosed
+    } | ConvertTo-Json -Compress
+} finally {
+    Remove-Item -Path `$directory -Recurse -Force -ErrorAction SilentlyContinue
+}
+"@
+        $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
+
+        $output = 'N' | & (Get-Process -Id $PID).Path -NoProfile -EncodedCommand $encodedCommand
+
+        $result = $output | Select-Object -Last 1 | ConvertFrom-Json
+        $result.EndpointExists | Should -Be $true
+        $result.IsClosed | Should -Be $false
+    }
+
+    It 'Closes without endpoint confirmation when the session owns no endpoint' {
+        $command = @"
+. '$PSScriptRoot/../Private/Close-DeckPresenterSession.ps1'
+`$listener = [pscustomobject]@{ Disposed = `$false }
+`$listener | Add-Member -MemberType ScriptMethod -Name Dispose -Value { `$this.Disposed = `$true }
+`$session = [pscustomobject]@{
+    Listener = `$listener
+    IsClosed = `$false
+    Endpoint = `$null
+    OwnsEndpoint = `$false
+    Directory = `$null
+    OwnsDirectory = `$false
+    OwnsDiscovery = `$false
+    DiscoveryPath = `$null
+}
+Close-DeckPresenterSession -Session `$session -Confirm:`$false
+[pscustomobject]@{
+    ListenerDisposed = `$listener.Disposed
+    IsClosed = `$session.IsClosed
+} | ConvertTo-Json -Compress
+"@
+        $encodedCommand = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($command))
+
+        $output = 'N' | & (Get-Process -Id $PID).Path -NoProfile -EncodedCommand $encodedCommand
+
+        $result = $output | Select-Object -Last 1 | ConvertFrom-Json
+        $result.ListenerDisposed | Should -Be $true
+        $result.IsClosed | Should -Be $true
+    }
+
     It 'Does not close or delete a presenter session with WhatIf' {
         $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
         $script:sessions += $session
@@ -583,7 +689,7 @@ try {
     It 'Rejects listener creation for a closed session with a meaningful error' {
         $session = New-DeckPresenterSession -TemporaryRoot $script:temporaryRoot
         $script:sessions += $session
-        Close-DeckPresenterSession -Session $session
+        Close-DeckPresenterSession -Session $session -Force
 
         { New-DeckPresenterListener -Session $session } |
             Should -Throw -ErrorId 'DeckPresenterSessionClosed,New-DeckPresenterListener'

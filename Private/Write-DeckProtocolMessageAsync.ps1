@@ -15,13 +15,24 @@ function Write-DeckProtocolMessageAsync {
     .PARAMETER Payload
         Message payload.
     .EXAMPLE
-        $task = Write-DeckProtocolMessageAsync -Stream $stream -MessageType 'navigationSnapshot' -SessionId $id -Revision 2 -Payload $snapshot
+        $parameters = @{
+            Stream = $stream
+            MessageType = 'navigationSnapshot'
+            SessionId = $id
+            Revision = 2
+            Payload = $snapshot
+        }
+        $task = Write-DeckProtocolMessageAsync @parameters
         Starts a snapshot write.
     .EXAMPLE
-        $task = Write-DeckProtocolMessageAsync -Stream $stream -MessageType 'renderComplete' -SessionId $id -Revision 2 -Payload @{}
+        $parameters.MessageType = 'renderComplete'
+        $parameters.Payload = @{}
+        $task = Write-DeckProtocolMessageAsync @parameters
         Starts an acknowledgement write.
     .EXAMPLE
-        $task = Write-DeckProtocolMessageAsync -Stream $stream -MessageType 'renderError' -SessionId $id -Revision 2 -Payload @{ reason = 'Failed' }
+        $parameters.MessageType = 'renderError'
+        $parameters.Payload = @{ reason = 'Failed' }
+        $task = Write-DeckProtocolMessageAsync @parameters
         Starts a render-error write.
     .OUTPUTS
         System.Threading.Tasks.Task.
@@ -38,6 +49,12 @@ function Write-DeckProtocolMessageAsync {
         [Parameter(Mandatory)][AllowNull()][object]$Payload
     )
 
-    [byte[]]$frame = ConvertTo-DeckProtocolFrame -MessageType $MessageType -SessionId $SessionId -Revision $Revision -Payload $Payload
-    return $Stream.WriteAsync($frame, 0, $frame.Length)
+    $frameParameters = @{
+        MessageType = $MessageType
+        SessionId = $SessionId
+        Revision = $Revision
+        Payload = $Payload
+    }
+    [byte[]]$frame = ConvertTo-DeckProtocolFrame @frameParameters
+    $Stream.WriteAsync($frame, 0, $frame.Length)
 }

@@ -3,7 +3,8 @@ function Complete-DeckAudienceConnection {
     .SYNOPSIS
         Advances a pending audience connection without blocking.
     .DESCRIPTION
-        Polls the asynchronous connection and audience-hello write, returning null until the connection is ready for handshake reads.
+        Polls the asynchronous connection and audience-hello write, returning null until the connection is ready
+        for handshake reads.
     .PARAMETER PendingConnection
         State returned by Start-DeckAudienceConnection.
     .EXAMPLE
@@ -22,6 +23,7 @@ function Complete-DeckAudienceConnection {
         Connection and protocol failures terminate with DeckAudienceConnectionFailed.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)]
         [psobject]$PendingConnection
@@ -32,7 +34,9 @@ function Complete-DeckAudienceConnection {
             if ($PendingConnection.Stopwatch.Elapsed.TotalSeconds -ge 10) {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                     [System.TimeoutException]::new('The presenter did not accept a connection within 10 seconds.'),
-                    'DeckAudienceConnectionFailed', [System.Management.Automation.ErrorCategory]::ConnectionError, $PendingConnection.Endpoint
+                    'DeckAudienceConnectionFailed',
+                    [System.Management.Automation.ErrorCategory]::ConnectionError,
+                    $PendingConnection.Endpoint
                 )
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -41,18 +45,29 @@ function Complete-DeckAudienceConnection {
         try {
             $null = $PendingConnection.ConnectTask.GetAwaiter().GetResult()
         } catch {
-            $exception = if ($null -ne $_.Exception.InnerException) { $_.Exception.InnerException } else { $_.Exception }
+            $exception = if ($null -ne $_.Exception.InnerException) {
+                $_.Exception.InnerException
+            } else {
+                $_.Exception
+            }
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 $exception, 'DeckAudienceConnectionFailed',
                 [System.Management.Automation.ErrorCategory]::ConnectionError, $PendingConnection.Endpoint
             )
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
-        $PendingConnection.WriteTask = Write-DeckProtocolMessageAsync -Stream $PendingConnection.Client -MessageType 'audienceHello' -SessionId $PendingConnection.SessionId -Revision 0 -Payload (Get-DeckPeerIdentity)
+        $writeParameters = @{
+            Stream = $PendingConnection.Client
+            MessageType = 'audienceHello'
+            SessionId = $PendingConnection.SessionId
+            Revision = 0
+            Payload = Get-DeckPeerIdentity
+        }
+        $PendingConnection.WriteTask = Write-DeckProtocolMessageAsync @writeParameters
         $PendingConnection.Stage = 'Hello'
     }
 
-    return [pscustomobject]@{
+    [pscustomobject]@{
         Stream = $PendingConnection.Client
         SessionId = $PendingConnection.SessionId
         Endpoint = $PendingConnection.Endpoint

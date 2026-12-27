@@ -3,8 +3,14 @@
 # Source: Deck (2).px (66x21)
 # Generated: 2026-05-25 11:05:16
 
+[System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+    'PSAvoidUsingWriteHost', '',
+    Justification = 'Renders the interactive logo directly to the terminal.')]
+param()
+
 # Enable Virtual Terminal Processing for ANSI colors (Windows PowerShell 5.1 compatibility)
-if ($PSVersionTable.PSVersion.Major -le 5 -and $env:OS -eq 'Windows_NT' -and $Host.Name -ne 'Windows PowerShell ISE Host') {
+if ($PSVersionTable.PSVersion.Major -le 5 -and $env:OS -eq 'Windows_NT' -and
+    $Host.Name -ne 'Windows PowerShell ISE Host') {
     try {
         Add-Type -TypeDefinition @"
 using System;
@@ -26,7 +32,7 @@ public class VTConsole {
 "@ -ErrorAction SilentlyContinue
         [VTConsole]::EnableVT()
     } catch {
-        # VT processing may already be enabled or not available
+        Write-Warning "Virtual terminal processing could not be enabled: $_"
     }
 }
 
@@ -35,6 +41,7 @@ $LowerHalfBlock = [char]0x2584
 $UpperHalfBlock = [char]0x2580
 
 function ConvertTo-ConsoleColor {
+    [OutputType([string])]
     param([int]$R, [int]$G, [int]$B)
     $colorMap = @(
         @{ Color = [System.ConsoleColor]::Black;       R = 0;   G = 0;   B = 0   }
@@ -66,17 +73,21 @@ function ConvertTo-ConsoleColor {
             $nearestColor = $entry.Color
         }
     }
-    return $nearestColor
+    $nearestColor
 }
+
 
 function Get-TrueColorFg {
+    [OutputType([string])]
     param([int]$R, [int]$G, [int]$B)
-    return "$ESC[38;2;${R};${G};${B}m"
+    "$ESC[38;2;${R};${G};${B}m"
 }
 
+
 function Get-TrueColorBg {
+    [OutputType([string])]
     param([int]$R, [int]$G, [int]$B)
-    return "$ESC[48;2;${R};${G};${B}m"
+    "$ESC[48;2;${R};${G};${B}m"
 }
 
 

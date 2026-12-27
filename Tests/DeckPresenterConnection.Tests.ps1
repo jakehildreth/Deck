@@ -5,7 +5,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Update-DeckAudienceTimeout.ps1"
 }
 
-Describe 'Presenter connection synchronization' {
+Describe 'Presenter connection synchronization' -Tag 'Integration' {
     It 'Supersedes a queued stale snapshot while a write is pending' {
         $stream = [System.IO.MemoryStream]::new()
         $firstWrite = [System.Threading.Tasks.TaskCompletionSource]::new()

@@ -15,19 +15,41 @@ function New-PresenterNavigationState {
     .OUTPUTS
         PSCustomObject containing absolute presenter navigation state.
     .EXAMPLE
-        New-PresenterNavigationState -ProgressiveBulletCounts @(2, 0) -AutoAdvanceMilliseconds @(1000, 0) -Now ([DateTimeOffset]::UtcNow)
+        $parameters = @{
+            ProgressiveBulletCounts = @(2, 0)
+            AutoAdvanceMilliseconds = @(1000, 0)
+            Now = [DateTimeOffset]::UtcNow
+        }
+        New-PresenterNavigationState @parameters
 
         Creates state for two slides and enables a one-second delay on the first slide.
     .EXAMPLE
-        New-PresenterNavigationState -ProgressiveBulletCounts @(2, 3) -AutoAdvanceMilliseconds @(0, 500) -StartSlide 2 -Now ([DateTimeOffset]::UtcNow)
+        $parameters = @{
+            ProgressiveBulletCounts = @(2, 3)
+            AutoAdvanceMilliseconds = @(0, 500)
+            StartSlide = 2
+            Now = [DateTimeOffset]::UtcNow
+        }
+        New-PresenterNavigationState @parameters
 
         Starts on the second slide with every progressive bullet hidden.
     .EXAMPLE
-        New-PresenterNavigationState -ProgressiveBulletCounts @(1, 1) -AutoAdvanceMilliseconds @(0, 0) -StartSlide 0 -Now ([DateTimeOffset]::UtcNow)
+        $parameters = @{
+            ProgressiveBulletCounts = @(1, 1)
+            AutoAdvanceMilliseconds = @(0, 0)
+            StartSlide = 0
+            Now = [DateTimeOffset]::UtcNow
+        }
+        New-PresenterNavigationState @parameters
 
         Uses the existing zero-reset behavior to select the first slide.
     .EXAMPLE
-        New-PresenterNavigationState -ProgressiveBulletCounts @(0) -AutoAdvanceMilliseconds @(0) -Now ([DateTimeOffset]::UtcNow)
+        $parameters = @{
+            ProgressiveBulletCounts = @(0)
+            AutoAdvanceMilliseconds = @(0)
+            Now = [DateTimeOffset]::UtcNow
+        }
+        New-PresenterNavigationState @parameters
 
         Creates one slide with auto-advance disabled.
     .NOTES
@@ -35,6 +57,9 @@ function New-PresenterNavigationState {
         The caller supplies Now so tests and presentation loops control time explicitly.
     #>
     [CmdletBinding()]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Constructs in-memory navigation state without changing external state.')]
     [OutputType([PSCustomObject])]
     param(
         [Parameter(Mandatory)]
@@ -62,7 +87,8 @@ function New-PresenterNavigationState {
         $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
     if ($StartSlide -gt $ProgressiveBulletCounts.Count) {
-        $exception = [ArgumentOutOfRangeException]::new('StartSlide', $StartSlide, "The presentation has $($ProgressiveBulletCounts.Count) slide(s).")
+        $exception = [ArgumentOutOfRangeException]::new(
+            'StartSlide', $StartSlide, "The presentation has $($ProgressiveBulletCounts.Count) slide(s).")
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
             $exception,
             'StartSlideOutOfRange',

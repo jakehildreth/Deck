@@ -33,6 +33,7 @@ function Show-DeckSlide {
         Both ordinary and audience rendering use this function; speaker notes are never read here.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)][psobject]$Slide,
         [Parameter(Mandatory)][hashtable]$Settings,
@@ -47,28 +48,37 @@ function Show-DeckSlide {
         Add-Member -InputObject $Slide -NotePropertyName 'SourceFile' -NotePropertyValue $SourceFile -Force
     }
 
+    $slideParameters = @{
+        Slide = $Slide
+        Settings = $Settings
+        IsFirstSlide = $IsFirstSlide
+        CurrentSlide = $CurrentSlide
+        TotalSlides = $TotalSlides
+    }
+
     if ($Slide.Content -match '^\s*#\s+.+$' -and $Slide.Content -notmatch '\n[^#]') {
         Write-Verbose "Rendering title slide $CurrentSlide/$TotalSlides"
-        Show-TitleSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+        Show-TitleSlide @slideParameters
     } elseif ($Slide.Content -match '^\s*##\s+.+$' -and $Slide.Content -notmatch '\n[^#]') {
         Write-Verbose "Rendering section slide $CurrentSlide/$TotalSlides"
-        Show-SectionSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+        Show-SectionSlide @slideParameters
     } elseif (@(Split-DeckColumnContent -Content $Slide.Content).Count -gt 1) {
         Write-Verbose "Rendering multi-column slide $CurrentSlide/$TotalSlides"
-        Show-MultiColumnSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
-    } elseif ($Slide.Content -match '!\[[^\]]*\]\([^)]+\)' -and ($Slide.Content -replace '!\[[^\]]*\]\([^)]+\)', '').Trim().Length -gt 0) {
-        $imageSegment = ConvertTo-CodeBlockSegments -Content $Slide.Content -IncludeImages |
+        Show-MultiColumnSlide @slideParameters -VisibleBullets $VisibleBullets
+    } elseif ($Slide.Content -match '!\[[^\]]*\]\([^)]+\)' -and
+        ($Slide.Content -replace '!\[[^\]]*\]\([^)]+\)', '').Trim().Length -gt 0) {
+        $imageSegment = ConvertTo-CodeBlockSegment -Content $Slide.Content -IncludeImages |
             Where-Object Type -eq 'Image' |
             Select-Object -First 1
         if ($imageSegment) {
             Write-Verbose "Rendering image slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-            Show-ImageSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+            Show-ImageSlide @slideParameters -VisibleBullets $VisibleBullets
         } else {
             Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-            Show-ContentSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+            Show-ContentSlide @slideParameters -VisibleBullets $VisibleBullets
         }
     } else {
         Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-        Show-ContentSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+        Show-ContentSlide @slideParameters -VisibleBullets $VisibleBullets
     }
 }

@@ -17,7 +17,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Complete-DeckPresenterHandshake.ps1"
 }
 
-Describe 'Presenter recovery handshake' {
+Describe 'Presenter recovery handshake' -Tag 'Integration' {
     BeforeEach {
         $script:sessions = @()
         $script:clients = @()
@@ -28,7 +28,7 @@ Describe 'Presenter recovery handshake' {
     AfterEach {
         foreach ($client in $script:clients) { $client.Dispose() }
         foreach ($listener in $script:listeners) { $listener.Dispose() }
-        foreach ($session in $script:sessions) { Close-DeckPresenterSession -Session $session }
+        foreach ($session in $script:sessions) { Close-DeckPresenterSession -Session $session -Force }
     }
 
     It 'Completes a reconnect handshake without waiting for a silent hello' {

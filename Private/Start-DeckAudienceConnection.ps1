@@ -3,7 +3,9 @@ function Start-DeckAudienceConnection {
     .SYNOPSIS
         Starts a cancellable audience connection attempt.
     .DESCRIPTION
-        Opens a byte-mode named-pipe client and runs its reliable synchronous Connect method on a .NET task with an outer ten-second deadline. The caller can process local cancellation while the connection is pending.
+        Opens a byte-mode named-pipe client and runs its reliable synchronous Connect method on a .NET task
+        with an outer ten-second deadline. The caller can process local cancellation while the connection is
+        pending.
     .PARAMETER SessionId
         Opaque presenter session identifier.
     .PARAMETER Endpoint
@@ -24,6 +26,10 @@ function Start-DeckAudienceConnection {
         The caller owns disposal of the returned client.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Only constructs pending state; the caller owns the connection action.')]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
@@ -39,7 +45,9 @@ function Start-DeckAudienceConnection {
             '.', $Endpoint, [System.IO.Pipes.PipeDirection]::InOut,
             [System.IO.Pipes.PipeOptions]::Asynchronous
         )
-        $connectMethod = $client.GetType().GetMethods() | Where-Object { $_.Name -eq 'Connect' -and $_.GetParameters().Count -eq 0 } | Select-Object -First 1
+        $connectMethod = $client.GetType().GetMethods() |
+            Where-Object { $_.Name -eq 'Connect' -and $_.GetParameters().Count -eq 0 } |
+            Select-Object -First 1
         $connectAction = [System.Action][System.Delegate]::CreateDelegate([System.Action], $client, $connectMethod)
         $connectTask = [System.Threading.Tasks.Task]::Run($connectAction)
     } catch {
@@ -50,7 +58,7 @@ function Start-DeckAudienceConnection {
         $PSCmdlet.ThrowTerminatingError($errorRecord)
     }
 
-    return [pscustomobject]@{
+    [pscustomobject]@{
         Client = $client
         Stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
         ConnectTask = $connectTask

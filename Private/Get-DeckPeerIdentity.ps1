@@ -13,7 +13,14 @@ function Get-DeckPeerIdentity {
         Displays the current user identity sent during the audience handshake.
     .EXAMPLE
         $identity = Get-DeckPeerIdentity
-        Write-DeckProtocolMessage -Stream $client -MessageType 'audienceHello' -SessionId $sessionId -Revision 0 -Payload $identity
+        $parameters = @{
+            Stream = $client
+            MessageType = 'audienceHello'
+            SessionId = $sessionId
+            Revision = 0
+            Payload = $identity
+        }
+        Write-DeckProtocolMessage @parameters
         Sends the current identity in an audience hello.
     .OUTPUTS
         System.Management.Automation.PSCustomObject
@@ -22,6 +29,7 @@ function Get-DeckPeerIdentity {
         The audience sends this identity in its hello envelope before receiving presentation content.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param()
 
     if ($IsWindows) {
@@ -40,7 +48,7 @@ function Get-DeckPeerIdentity {
         $platform = 'Unix'
     }
 
-    return [pscustomobject]@{
+    [pscustomobject]@{
         User = $user
         IsElevated = $isElevated
         Platform = $platform

@@ -3,7 +3,8 @@ function Update-DeckAudienceStatus {
     .SYNOPSIS
         Reduces an audience acknowledgement into presenter synchronization status.
     .DESCRIPTION
-        Accepts only renderComplete for the current revision as synchronized, marks a current render error unsynchronized, and ignores stale acknowledgements and errors.
+        Accepts only renderComplete for the current revision as synchronized, marks a current render error
+        unsynchronized, and ignores stale acknowledgements and errors.
     .PARAMETER Message
         Received renderComplete or renderError envelope, or null while pending.
     .PARAMETER CurrentRevision
@@ -25,18 +26,23 @@ function Update-DeckAudienceStatus {
         Timeout and stale messages never imply peer loss.
     #>
     [CmdletBinding()]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Returns reduced status without changing external state.')]
     [OutputType([string])]
     param(
         [Parameter()][AllowNull()][psobject]$Message,
         [Parameter(Mandatory)][ValidateRange(0, [long]::MaxValue)][long]$CurrentRevision,
-        [Parameter(Mandatory)][ValidateSet('Synced', 'Rendering', 'Unsynchronized', 'Disconnected')][string]$CurrentStatus
+        [Parameter(Mandatory)]
+        [ValidateSet('Synced', 'Rendering', 'Unsynchronized', 'Disconnected')]
+        [string]$CurrentStatus
     )
 
     if ($null -eq $Message -or $Message.revision -ne $CurrentRevision) {
-        return $CurrentStatus
+        $CurrentStatus
+    } elseif ($Message.messageType -eq 'renderComplete') {
+        'Synced'
+    } else {
+        'Unsynchronized'
     }
-    if ($Message.messageType -eq 'renderComplete') {
-        return 'Synced'
-    }
-    return 'Unsynchronized'
 }

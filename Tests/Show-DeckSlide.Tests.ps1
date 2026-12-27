@@ -1,5 +1,5 @@
 BeforeAll {
-    . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegments.ps1"
+    . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegment.ps1"
     . "$PSScriptRoot/../Private/Show-ImageSlide.ps1"
     . "$PSScriptRoot/../Private/Show-DeckSlide.ps1"
     function Show-SectionSlide { }
@@ -7,7 +7,7 @@ BeforeAll {
     function Show-ContentSlide { }
 }
 
-Describe 'Show-DeckSlide' {
+Describe 'Show-DeckSlide' -Tag 'Unit' {
     It 'Passes source metadata to relative image rendering' {
         $slide = [pscustomobject]@{
             Content = "![diagram](images/diagram.png)`nCaption"

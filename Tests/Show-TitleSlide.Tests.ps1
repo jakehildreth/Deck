@@ -1,18 +1,19 @@
 BeforeAll {
     # Import the private function directly for testing
     $modulePath = Split-Path -Parent $PSScriptRoot
-    . (Join-Path $modulePath 'Private/Get-TerminalDimensions.ps1')
-    . (Join-Path $modulePath 'Private/Get-BorderStyleFromSettings.ps1')
-    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSettings.ps1')
-    . (Join-Path $modulePath 'Private/Get-PaginationText.ps1')
+    . (Join-Path $modulePath 'Private/Get-TerminalDimension.ps1')
+    . (Join-Path $modulePath 'Private/Get-BorderStyleFromSetting.ps1')
+    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSetting.ps1')
+    . (Join-Path $modulePath 'Private/Format-PaginationText.ps1')
     . (Join-Path $modulePath 'Private/New-FigletText.ps1')
+    . (Join-Path $modulePath 'Private/Resolve-DeckHeadingFont.ps1')
     . (Join-Path $modulePath 'Private/Show-TitleSlide.ps1')
 
     # Import dependency for type availability
     Import-Module PwshSpectreConsole -ErrorAction SilentlyContinue
 }
 
-Describe 'Show-TitleSlide' {
+Describe 'Show-TitleSlide' -Tag 'Unit' {
     Context 'When rendering a valid title slide' {
         BeforeAll {
             $slide = [PSCustomObject]@{
@@ -80,6 +81,22 @@ Describe 'Show-TitleSlide' {
         }
     }
 
+    Context 'Shared heading font resolution' {
+        It 'Passes the resolved title font to the figlet renderer' {
+            $slide = [pscustomobject]@{ Number = 1; Content = '# Title'; IsBlank = $false }
+            $settings = @{ foreground = 'white'; h1 = 'shared' }
+            Mock Resolve-DeckHeadingFont { 'TestDrive:\shared.flf' }
+            Mock New-FigletText { [Spectre.Console.FigletText]::new($Text) }
+            Mock Get-TerminalDimension { @{ Width = 80; Height = 24 } }
+            Mock Out-SpectreHost { }
+
+            Show-TitleSlide -Slide $slide -Settings $settings
+
+            Should -Invoke Resolve-DeckHeadingFont -Exactly 1 -ParameterFilter { $HeadingLevel -eq 1 }
+            Should -Invoke New-FigletText -Exactly 1 -ParameterFilter { $FontPath -eq 'TestDrive:\shared.flf' }
+        }
+    }
+
     Context 'When slide content is invalid' {
         BeforeAll {
             $settings = @{
@@ -95,7 +112,7 @@ Describe 'Show-TitleSlide' {
             }
             
             { Show-TitleSlide -Slide $slide -Settings $settings } | 
-                Should -Throw -ExpectedMessage '*does not contain a valid # heading*'
+                Should -Throw -ExpectedMessage '*does not contain a valid # heading*' -ErrorId 'TitleSlideHeadingMissing,Show-TitleSlide'
         }
 
         It 'Should throw error when slide has ## heading instead of #' {
@@ -106,7 +123,7 @@ Describe 'Show-TitleSlide' {
             }
             
             { Show-TitleSlide -Slide $slide -Settings $settings } | 
-                Should -Throw -ExpectedMessage '*does not contain a valid # heading*'
+                Should -Throw -ExpectedMessage '*does not contain a valid # heading*' -ErrorId 'TitleSlideHeadingMissing,Show-TitleSlide'
         }
     }
 

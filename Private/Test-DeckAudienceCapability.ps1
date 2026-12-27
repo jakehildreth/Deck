@@ -3,7 +3,8 @@ function Test-DeckAudienceCapability {
     .SYNOPSIS
         Validates audience terminal capabilities before connecting.
     .DESCRIPTION
-        Checks interactive keyboard input, readable dimensions, UTF-8 output, ANSI cursor and clearing, box drawing, and Spectre rendering without imposing the presenter minimum size.
+        Checks interactive keyboard input, readable dimensions, UTF-8 output, ANSI cursor and clearing,
+        box drawing, and Spectre rendering without imposing the presenter minimum size.
     .EXAMPLE
         Test-DeckAudienceCapability
         Validates the current audience terminal.
@@ -20,20 +21,39 @@ function Test-DeckAudienceCapability {
         Audience capability failures do not create a connection and cannot terminate the presenter.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param()
 
     try {
         if ([Console]::IsInputRedirected) {
-            throw [System.InvalidOperationException]::new('Audience mode requires interactive keyboard input.')
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                [System.InvalidOperationException]::new('Audience mode requires interactive keyboard input.'),
+                'AudienceKeyboardInputRequired',
+                [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                $Host
+            )
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
         if ([Console]::IsOutputRedirected) {
-            throw [System.InvalidOperationException]::new('Audience mode requires an interactive terminal display.')
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                [System.InvalidOperationException]::new('Audience mode requires an interactive terminal display.'),
+                'AudienceTerminalDisplayRequired',
+                [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                $Host
+            )
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
         $rawUi = $Host.UI.RawUI
         $null = $rawUi.KeyAvailable
-        $dimensions = Get-TerminalDimensions
+        $dimensions = Get-TerminalDimension
         if ($dimensions.Width -lt 1 -or $dimensions.Height -lt 0) {
-            throw [System.InvalidOperationException]::new('Audience mode requires readable terminal dimensions.')
+            $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                [System.InvalidOperationException]::new('Audience mode requires readable terminal dimensions.'),
+                'AudienceTerminalDimensionsUnavailable',
+                [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                $dimensions
+            )
+            $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
         $null = Test-DeckTerminalRenderingCapability
     } catch {

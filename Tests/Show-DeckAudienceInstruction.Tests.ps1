@@ -1,8 +1,8 @@
 BeforeAll {
-    . "$PSScriptRoot/../Private/Show-DeckAudienceInstructions.ps1"
+    . "$PSScriptRoot/../Private/Show-DeckAudienceInstruction.ps1"
 }
 
-Describe 'Audience instructions' {
+Describe 'Audience instructions' -Tag 'Integration' {
     BeforeEach {
         Mock Write-Host { }
     }
@@ -10,7 +10,7 @@ Describe 'Audience instructions' {
     It 'Shows the short audience command and four-digit code without using the clipboard' {
         Mock Set-Clipboard { }
 
-        Show-DeckAudienceInstructions -PairingCode '0042'
+        Show-DeckAudienceInstruction -PairingCode '0042'
 
         Should -Invoke Write-Host -Times 1 -Exactly -ParameterFilter {
             $Object -eq 'A second terminal is required for the audience. Open a new terminal and run this exact command there:'
@@ -38,7 +38,7 @@ Describe 'Audience instructions' {
     }
 
     It 'Requires exactly four digits' {
-        { Show-DeckAudienceInstructions -PairingCode '42' } | Should -Throw
-        { Show-DeckAudienceInstructions -PairingCode '0042' } | Should -Not -Throw
+        { Show-DeckAudienceInstruction -PairingCode '42' } | Should -Throw
+        { Show-DeckAudienceInstruction -PairingCode '0042' } | Should -Not -Throw
     }
 }

@@ -12,7 +12,7 @@ AfterAll {
     $env:TERM         = $script:origTerm
 }
 
-Describe 'Get-TerminalSyncSupport' {
+Describe 'Get-TerminalSyncSupport' -Tag 'Unit' {
 
     BeforeEach {
         Remove-Item Env:WT_SESSION   -ErrorAction SilentlyContinue

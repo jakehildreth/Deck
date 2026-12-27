@@ -1,18 +1,20 @@
-function Show-DeckAudienceInstructions {
+function Show-DeckAudienceInstruction {
     <#
     .SYNOPSIS
         Displays audience connection instructions.
     .DESCRIPTION
-        Shows the short command and four-digit local connection code for a second terminal, including cancellation and reconnection guidance.
+        Shows the short command and four-digit local connection code for a second terminal, including
+        cancellation and reconnection guidance.
     .PARAMETER PairingCode
         The four-digit local connection code.
     .EXAMPLE
-        Show-DeckAudienceInstructions -PairingCode '0042'
+        Show-DeckAudienceInstruction -PairingCode '0042'
         Displays the audience instructions.
     .OUTPUTS
         None.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)]
         [ValidatePattern('^[0-9]{4}$')]
@@ -20,7 +22,8 @@ function Show-DeckAudienceInstructions {
     )
 
     Write-Host ''
-    Write-Host 'A second terminal is required for the audience. Open a new terminal and run this exact command there:'
+    Write-Host ('A second terminal is required for the audience. Open a new terminal and run this exact ' +
+        'command there:')
     Write-Host 'Show-Deck -AudienceMode' -ForegroundColor Cyan
     Write-Host 'When prompted, enter the following code:'
     Write-Host $PairingCode -ForegroundColor Cyan

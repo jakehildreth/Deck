@@ -3,7 +3,8 @@ function Get-DeckProtocolDefinition {
     .SYNOPSIS
         Gets the Deck protocol message and frame definitions.
     .DESCRIPTION
-        Defines the protocol version, valid message names, and per-message frame limits for protocol readers and writers.
+        Defines the protocol version, valid message names, and per-message frame limits for protocol readers
+        and writers.
     .EXAMPLE
         $definition = Get-DeckProtocolDefinition
         $definition.MessageTypes
@@ -23,6 +24,7 @@ function Get-DeckProtocolDefinition {
         This is the single source for protocol message names and presentation/control size limits.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param()
 
     $presentationLimit = 16MB
@@ -37,7 +39,7 @@ function Get-DeckProtocolDefinition {
         renderError = $controlLimit
     }
 
-    return [pscustomobject]@{
+    [pscustomobject]@{
         ProtocolVersion = 1
         MessageTypes = @($frameLimits.Keys)
         FrameLimits = $frameLimits

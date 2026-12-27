@@ -1,4 +1,4 @@
-function ConvertTo-TableCell {
+﻿function ConvertTo-TableCell {
     <#
     .SYNOPSIS
         Converts a markdown table cell string into Spectre Console markup.
@@ -41,14 +41,13 @@ function ConvertTo-TableCell {
         is a single line, the leading-marker regex applies at the start of the cell.
     #>
     [CmdletBinding()]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory = $true)]
         [AllowEmptyString()]
         [string]$Text
     )
 
-    process {
-        # Links, bullets, and inline formatting are all handled by ConvertTo-SpectreMarkup.
-        ConvertTo-SpectreMarkup -Text $Text
-    }
+    # Links, bullets, and inline formatting are all handled by ConvertTo-SpectreMarkup.
+    ConvertTo-SpectreMarkup -Text $Text
 }

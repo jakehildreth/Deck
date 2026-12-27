@@ -64,6 +64,10 @@ function New-TableRenderable {
         Uses Format-SpectreTable from PwshSpectreConsole for table construction.
     #>
     [CmdletBinding()]
+    [OutputType('Spectre.Console.IRenderable')]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Constructs a renderable without changing external state.')]
     param(
         [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
@@ -77,23 +81,25 @@ function New-TableRenderable {
         [int]$MaxWidth = 0
     )
 
-    process {
-        # Split into non-empty lines
-        $lines = $RawTable -split "`r?`n" | Where-Object { $_.Trim() -ne '' }
+    # Split into non-empty lines
+    $lines = $RawTable -split "`r?`n" |
+        Where-Object { $_.Trim() -ne '' }
 
-        if ($lines.Count -lt 2) {
-            Write-Warning 'Table requires at least a header and separator row'
-            return [Spectre.Console.Text]::new($RawTable)
-        }
-
+    if ($lines.Count -lt 2) {
+        Write-Warning 'Table requires at least a header and separator row'
+        [Spectre.Console.Text]::new($RawTable)
+    } else {
         # --- parse header row ---
-        $rawHeaderCells = @($lines[0].Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
+        $rawHeaderCells = @($lines[0].Trim().Trim('|') -split '\|' |
+            ForEach-Object { $_.Trim() })
         $columnWidths = @()
         if ($MaxWidth -gt 0) {
             $columnCount = $rawHeaderCells.Count
             $minimumWidth = (2 * $columnCount) + 1
             if ($MaxWidth -lt $minimumWidth) {
-                $exception = [System.ArgumentException]::new("A $columnCount-column table requires at least ${minimumWidth} characters to preserve every column and separator.")
+                $exception = [System.ArgumentException]::new(
+                    "A $columnCount-column table requires at least ${minimumWidth} characters to preserve every " +
+                    'column and separator.')
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                     $exception,
                     'TableWidthTooSmall',
@@ -110,22 +116,27 @@ function New-TableRenderable {
             }
         }
         # Property keys retain full header text so truncated duplicate labels cannot collapse columns.
-        $headerCells = @($rawHeaderCells | ForEach-Object { ConvertTo-TableCell -Text $_ })
+        $headerCells = @($rawHeaderCells |
+            ForEach-Object { ConvertTo-TableCell -Text $_ })
         $truncateCell = {
             param([string]$Markup, [int]$Width)
             $visibleText = [Spectre.Console.Markup]::Remove($Markup)
             $truncated = ConvertTo-TruncatedText -Text $visibleText -Width $Width -Compact
-            if ($truncated -ceq $visibleText) { return $Markup }
-
-            $escaped = [Spectre.Console.Markup]::Escape($truncated)
-            if ($Markup -match '^\[([^\]]+)\].*\[/\]$') {
-                return "[$($Matches[1])]$escaped[/]"
+            if ($truncated -ceq $visibleText) {
+                $Markup
+            } else {
+                $escaped = [Spectre.Console.Markup]::Escape($truncated)
+                if ($Markup -match '^\[([^\]]+)\].*\[/\]$') {
+                    "[$($Matches[1])]$escaped[/]"
+                } else {
+                    $escaped
+                }
             }
-            $escaped
         }
 
         # --- parse separator row for alignment ---
-        $separatorCells = @($lines[1].Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
+        $separatorCells = @($lines[1].Trim().Trim('|') -split '\|' |
+            ForEach-Object { $_.Trim() })
 
         # Build -Property array with alignment from separator row
         $properties = for ($i = 0; $i -lt $headerCells.Count; $i++) {
@@ -155,10 +166,13 @@ function New-TableRenderable {
         }
 
         # --- build PSCustomObjects from data rows ---
-        $dataLines = $lines | Select-Object -Skip 2
+        $dataLines = $lines |
+            Select-Object -Skip 2
         $dataObjects = foreach ($dataLine in $dataLines) {
-            $rawCells = @($dataLine.Trim().Trim('|') -split '\|' | ForEach-Object { $_.Trim() })
-            $cells = @($rawCells | ForEach-Object { ConvertTo-TableCell -Text $_ })
+            $rawCells = @($dataLine.Trim().Trim('|') -split '\|' |
+                ForEach-Object { $_.Trim() })
+            $cells = @($rawCells |
+                ForEach-Object { ConvertTo-TableCell -Text $_ })
             if ($columnWidths.Count -gt 0) {
                 for ($index = 0; $index -lt $cells.Count -and $index -lt $columnWidths.Count; $index++) {
                     $cells[$index] = & $truncateCell -Markup $cells[$index] -Width $columnWidths[$index]
@@ -202,10 +216,10 @@ function New-TableRenderable {
             }
         }
 
-        if ($Centered) {
-            return Format-SpectreAligned -Data $tableRenderable -HorizontalAlignment Center
+        if ($Centered.IsPresent) {
+            Format-SpectreAligned -Data $tableRenderable -HorizontalAlignment Center
+        } else {
+            $tableRenderable
         }
-
-        $tableRenderable
     }
 }

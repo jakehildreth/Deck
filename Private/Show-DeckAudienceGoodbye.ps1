@@ -3,7 +3,8 @@ function Show-DeckAudienceGoodbye {
     .SYNOPSIS
         Shows the audience goodbye screen after a presenter disconnects.
     .DESCRIPTION
-        Clears the audience terminal, centers the ordinary-mode goodbye message, and pauses briefly before clearing the screen.
+        Clears the audience terminal, centers the ordinary-mode goodbye message, and pauses briefly before
+        clearing the screen.
     .EXAMPLE
         Show-DeckAudienceGoodbye
         Displays the centered goodbye message.
@@ -11,10 +12,11 @@ function Show-DeckAudienceGoodbye {
         None.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param()
 
     Write-Host "$([char]27)[H" -NoNewline
-    $dimensions = Get-TerminalDimensions
+    $dimensions = Get-TerminalDimension
     $windowWidth = $dimensions.Width
     $windowHeight = $dimensions.Height
     $goodbyeText = 'Goodbye! '
@@ -28,7 +30,7 @@ function Show-DeckAudienceGoodbye {
             Write-Host (' ' * $horizontalPadding) -NoNewline
             Write-Host $goodbyeText -NoNewline
             Write-Host $heart -ForegroundColor Magenta -NoNewline
-            Write-Host (' ' * ($windowWidth - $horizontalPadding - $fullMessageLength))
+            Write-Host (' ' * [math]::Max(0, $windowWidth - $horizontalPadding - $fullMessageLength))
         } else {
             Write-Host (' ' * $windowWidth)
         }

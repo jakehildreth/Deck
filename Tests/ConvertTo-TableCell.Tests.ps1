@@ -7,7 +7,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/ConvertTo-TableCell.ps1"
 }
 
-Describe 'ConvertTo-TableCell' {
+Describe 'ConvertTo-TableCell' -Tag 'Unit' {
     Context 'Markdown links' {
         It 'Converts [text](url) to a clickable link' {
             $result = ConvertTo-TableCell -Text '[@jeffhicks](https://techhub.social/@JeffHicks)'

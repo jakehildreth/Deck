@@ -3,7 +3,8 @@ function Complete-DeckProtocolRead {
     .SYNOPSIS
         Advances a pending protocol read without blocking.
     .DESCRIPTION
-        Returns null while IO is pending, starts the payload read after a valid header, and returns a validated envelope when complete.
+        Returns null while IO is pending, starts the payload read after a valid header, and returns a validated
+        envelope when complete.
     .PARAMETER Read
         Pending state returned by Start-DeckProtocolRead.
     .EXAMPLE
@@ -22,6 +23,7 @@ function Complete-DeckProtocolRead {
         End-of-stream, invalid frames, and protocol failures are terminating errors for the owning connection loop.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param(
         [Parameter(Mandatory)][psobject]$Read
     )
@@ -35,8 +37,11 @@ function Complete-DeckProtocolRead {
             $length = [System.BitConverter]::ToInt32($Read.Header, 0)
             if ($length -le 0 -or $length -gt $Read.MaximumLength) {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                    [System.IO.InvalidDataException]::new("Invalid protocol payload length $length. The limit is $($Read.MaximumLength) bytes."),
-                    'DeckProtocolInvalidFrameLength', [System.Management.Automation.ErrorCategory]::InvalidData, $length
+                    [System.IO.InvalidDataException]::new(
+                        "Invalid protocol payload length $length. The limit is $($Read.MaximumLength) bytes."),
+                    'DeckProtocolInvalidFrameLength',
+                    [System.Management.Automation.ErrorCategory]::InvalidData,
+                    $length
                 )
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -49,7 +54,12 @@ function Complete-DeckProtocolRead {
         }
         $null = $Read.Task.GetAwaiter().GetResult()
         $Read.Stage = 'Done'
-        return ConvertFrom-DeckProtocolMessage -Bytes $Read.Payload -SessionId $Read.SessionId -ExpectedMessageType $Read.ExpectedMessageType
+        $messageParameters = @{
+            Bytes = $Read.Payload
+            SessionId = $Read.SessionId
+            ExpectedMessageType = $Read.ExpectedMessageType
+        }
+        ConvertFrom-DeckProtocolMessage @messageParameters
     } catch {
         $Read.Stage = 'Failed'
         $PSCmdlet.ThrowTerminatingError($_)

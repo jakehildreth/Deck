@@ -5,7 +5,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Complete-DeckAudienceConnection.ps1"
     . "$PSScriptRoot/../Private/Show-DeckAudienceSnapshot.ps1"
     . "$PSScriptRoot/../Private/Show-DeckAudienceGoodbye.ps1"
-    . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
+    . "$PSScriptRoot/../Private/Get-TerminalDimension.ps1"
     . "$PSScriptRoot/../Private/Test-DeckTerminalRenderingCapability.ps1"
     . "$PSScriptRoot/../Private/Test-DeckAudienceCapability.ps1"
     . "$PSScriptRoot/../Private/ConvertFrom-DeckMarkdown.ps1"
@@ -16,7 +16,7 @@ BeforeAll {
     Mock Test-DeckAudienceCapability { }
 }
 
-Describe 'Audience CLI integration' {
+Describe 'Audience CLI integration' -Tag 'Integration' {
     It 'Rejects unsupported audience capabilities before connecting' {
         Mock Test-DeckAudienceCapability {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
@@ -32,6 +32,18 @@ Describe 'Audience CLI integration' {
         { Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint' } |
             Should -Throw -ErrorId 'AudienceTerminalUnsupported'
         Should -Invoke Start-DeckAudienceConnection -Times 0 -Exactly
+    }
+
+    It 'Previews audience startup without connecting or processing input' {
+        Mock Start-DeckAudienceConnection { }
+        Mock Get-DeckAudienceAction { }
+        Mock Write-Host { }
+
+        Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint' -WhatIf
+
+        Should -Invoke Start-DeckAudienceConnection -Times 0 -Exactly
+        Should -Invoke Get-DeckAudienceAction -Times 0 -Exactly
+        Should -Invoke Write-Host -Times 0 -Exactly
     }
 
     It 'Ignores navigation, help, and notes input but accepts local exit' {
@@ -99,7 +111,7 @@ Describe 'Audience CLI integration' {
         }
         Mock Show-DeckAudienceSnapshot { }
         Mock Get-DeckAudienceAction { 'None' }
-        Mock Get-TerminalDimensions { @{ Width = 20; Height = 5 } }
+        Mock Get-TerminalDimension { @{ Width = 20; Height = 5 } }
         Mock Write-DeckProtocolMessageAsync { [System.Threading.Tasks.Task]::CompletedTask }
         Mock Write-Host { }
 
@@ -252,10 +264,12 @@ Describe 'Audience CLI integration' {
             [System.Threading.Tasks.Task]::CompletedTask
         }
         Mock Write-Host { }
+        Mock Write-Warning { }
 
         { Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint' } |
             Should -Throw '*Fatal render failure*'
         $script:renderErrorSent | Should -Be $true
+        Should -Invoke Write-Warning -ParameterFilter { $Message -eq 'Audience render error: Fatal render failure' }
     }
 
     It 'Reports a nonfatal render error and recovers on a later snapshot' {
@@ -288,6 +302,7 @@ Describe 'Audience CLI integration' {
             [System.Threading.Tasks.Task]::CompletedTask
         }
         Mock Write-Host { }
+        Mock Write-Warning { }
 
         Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint'
 
@@ -295,6 +310,7 @@ Describe 'Audience CLI integration' {
         $script:frames[0].Revision | Should -Be 0
         $script:frames[1].Revision | Should -Be 4
         $script:renderCalls | Should -Be 2
+        Should -Invoke Write-Warning -ParameterFilter { $Message -eq 'Audience render error: Recoverable render failure' }
     }
 
     It 'Acknowledges a later absolute snapshot only after its render completes' {
@@ -365,7 +381,7 @@ Describe 'Audience CLI integration' {
             $script:renderCalls++
             $Snapshot | Should -Be $script:testSnapshot
         }
-        Mock Get-TerminalDimensions {
+        Mock Get-TerminalDimension {
             $script:dimensionCalls++
             if ($script:dimensionCalls -eq 1) {
                 @{ Width = 100; Height = 29 }
@@ -427,7 +443,7 @@ Describe 'Audience CLI integration' {
                 throw [System.InvalidOperationException]::new('Resize render failed')
             }
         }
-        Mock Get-TerminalDimensions {
+        Mock Get-TerminalDimension {
             $script:dimensionCalls++
             if ($script:dimensionCalls -eq 1) {
                 @{ Width = 100; Height = 29 }
@@ -447,11 +463,13 @@ Describe 'Audience CLI integration' {
             [System.Threading.Tasks.Task]::CompletedTask
         }
         Mock Write-Host { }
+        Mock Write-Warning { }
 
         Start-DeckAudience -SessionId 'session' -Endpoint 'endpoint'
 
         $script:renderCalls | Should -Be 2
         $script:frames.Type | Should -Be @('renderComplete', 'renderError')
         $script:frames.Revision | Should -Be @(4, 4)
+        Should -Invoke Write-Warning -ParameterFilter { $Message -eq 'Audience render error: Resize render failed' }
     }
 }

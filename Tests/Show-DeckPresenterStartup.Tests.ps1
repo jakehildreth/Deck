@@ -30,7 +30,7 @@ BeforeAll {
     }
 }
 
-Describe 'Show-Deck presenter startup integration' {
+Describe 'Show-Deck presenter startup integration' -Tag 'Integration' {
     It 'Passes the parsed presentation and StartSlide to presenter mode' {
         InModuleScope Deck {
             $file = Join-Path $TestDrive 'presenter.md'
@@ -141,7 +141,7 @@ Describe 'Show-Deck presenter startup integration' {
             Show-Deck -Path $file -PresenterMode -WhatIf
 
             Should -Invoke Test-DeckPresenterCapability -Times 1 -Exactly
-            Should -Invoke Import-DeckDependency -Times 0 -Exactly
+            Should -Invoke Import-DeckDependency -Times 1 -Exactly
             Should -Invoke Start-DeckPresenter -Times 0 -Exactly
         }
     }
@@ -162,7 +162,7 @@ Describe 'Show-Deck presenter startup integration' {
 
             { Show-Deck -Path $file -WhatIf } | Should -Not -Throw
 
-            Should -Invoke Import-DeckDependency -Times 0 -Exactly
+            Should -Invoke Import-DeckDependency -Times 1 -Exactly
             Should -Invoke Show-DeckSlide -Times 0 -Exactly
         }
     }
@@ -178,7 +178,7 @@ Describe 'Show-Deck presenter startup integration' {
 
             $tempFilesAfter = @(Get-ChildItem -Path ([System.IO.Path]::GetTempPath()) -File | Select-Object -ExpandProperty FullName)
             @($tempFilesAfter | Where-Object { $_ -notin $tempFilesBefore }) | Should -BeNullOrEmpty
-            Should -Invoke Import-DeckDependency -Times 0 -Exactly
+            Should -Invoke Import-DeckDependency -Times 1 -Exactly
             Should -Invoke ConvertFrom-DeckMarkdown -Times 0 -Exactly
             Should -Invoke Show-DeckSlide -Times 0 -Exactly
         }
@@ -196,7 +196,7 @@ Describe 'Show-Deck presenter startup integration' {
 
             $tempFilesAfter = @(Get-ChildItem -Path ([System.IO.Path]::GetTempPath()) -File | Select-Object -ExpandProperty FullName)
             @($tempFilesAfter | Where-Object { $_ -notin $tempFilesBefore }) | Should -BeNullOrEmpty
-            Should -Invoke Import-DeckDependency -Times 0 -Exactly
+            Should -Invoke Import-DeckDependency -Times 1 -Exactly
             Should -Invoke ConvertFrom-DeckMarkdown -Times 0 -Exactly
             Should -Invoke Test-DeckPresenterCapability -Times 0 -Exactly
             Should -Invoke Start-DeckPresenter -Times 0 -Exactly
@@ -210,8 +210,18 @@ Describe 'Show-Deck presenter startup integration' {
 
             { Show-Deck -AudienceMode -SessionId 'opaque-session' -Endpoint 'opaque-endpoint' -WhatIf } | Should -Not -Throw
 
-            Should -Invoke Import-DeckDependency -Times 0 -Exactly
+            Should -Invoke Import-DeckDependency -Times 1 -Exactly
             Should -Invoke Start-DeckAudience -Times 0 -Exactly
+        }
+    }
+
+    It 'Reports a stable error when a Markdown download fails' {
+        InModuleScope Deck {
+            Mock Import-DeckDependency { }
+            Mock Write-Host { }
+
+            { Show-Deck -Path 'http://[::1' } |
+                Should -Throw -ExpectedMessage '*Failed to download markdown from URL:*' -ErrorId 'DeckMarkdownDownloadFailed,Show-Deck'
         }
     }
 
@@ -222,7 +232,8 @@ Describe 'Show-Deck presenter startup integration' {
             Mock Resolve-DeckDiscovery { }
             Mock Start-DeckAudience { }
 
-            { Show-Deck -AudienceMode } | Should -Throw '*exactly four digits*'
+            { Show-Deck -AudienceMode } |
+                Should -Throw -ExpectedMessage '*exactly four digits*' -ErrorId 'DeckPairingCodeInvalid,Show-Deck'
 
             Should -Invoke Resolve-DeckDiscovery -Times 0 -Exactly
             Should -Invoke Start-DeckAudience -Times 0 -Exactly
@@ -235,8 +246,10 @@ Describe 'Show-Deck presenter startup integration' {
             Mock Read-DeckPairingCode { }
             Mock Start-DeckAudience { }
 
-            { Show-Deck -AudienceMode -SessionId 'session-only' } | Should -Throw '*must be supplied together*'
-            { Show-Deck -AudienceMode -Endpoint 'endpoint-only' } | Should -Throw '*must be supplied together*'
+            { Show-Deck -AudienceMode -SessionId 'session-only' } |
+                Should -Throw -ExpectedMessage '*must be supplied together*' -ErrorId 'DeckAudienceConnectionParametersIncomplete,Show-Deck'
+            { Show-Deck -AudienceMode -Endpoint 'endpoint-only' } |
+                Should -Throw -ExpectedMessage '*must be supplied together*' -ErrorId 'DeckAudienceConnectionParametersIncomplete,Show-Deck'
 
             Should -Invoke Read-DeckPairingCode -Times 0 -Exactly
             Should -Invoke Start-DeckAudience -Times 0 -Exactly
@@ -364,7 +377,7 @@ Describe 'Show-Deck presenter startup integration' {
         }
     }
 
-    It 'Warns on temporary source cleanup failures without replacing the primary outcome' {
+    It 'Reports temporary source cleanup failures without replacing the primary outcome' {
         $server = Start-TestDeckWebServer -Content '# Web slide'
         InModuleScope Deck -Parameters @{ Server = $server } {
             param($Server)
@@ -385,22 +398,21 @@ Describe 'Show-Deck presenter startup integration' {
                 throw [System.InvalidOperationException]::new('Primary presenter failure')
             }
             Mock Remove-Item { throw 'Injected cleanup failure' }
-            Mock Write-Warning { }
             Mock Write-Host { }
 
             try {
                 $thrown = $null
                 try {
-                    Show-Deck -Path $Server.Url -PresenterMode
+                    Show-Deck -Path $Server.Url -PresenterMode -ErrorVariable script:cleanupErrors -ErrorAction SilentlyContinue
                 } catch {
                     $thrown = $_
                 }
 
                 $thrown.FullyQualifiedErrorId | Should -Be 'PresentationFailed,Show-Deck'
                 $thrown.Exception.Message | Should -Match 'Primary presenter failure'
-                Should -Invoke Write-Warning -ParameterFilter {
-                    $Message -match 'Failed to clean up Deck temporary source'
-                }
+                $script:cleanupErrors.FullyQualifiedErrorId | Should -Contain 'DeckTemporarySourceCleanupFailed,Show-Deck'
+                $cleanupError = $script:cleanupErrors | Where-Object FullyQualifiedErrorId -EQ 'DeckTemporarySourceCleanupFailed,Show-Deck'
+                $cleanupError.Exception.Message | Should -Match 'Failed to clean up Deck temporary source'
             } finally {
                 if ($Server.Listener.IsListening) {
                     $Server.Listener.Stop()
