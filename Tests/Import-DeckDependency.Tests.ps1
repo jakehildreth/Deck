@@ -10,6 +10,47 @@ Describe 'Import-DeckDependency' -Tag 'Unit' {
         }
     }
 
+    Context 'When only TextMate is already loaded' {
+        It 'Should still import PwshSpectreConsole' {
+            Mock Get-Module {
+                if ($ListAvailable) {
+                    return [PSCustomObject]@{ Name = $Name }
+                }
+                if ($Name -eq 'TextMate') {
+                    return [PSCustomObject]@{ Name = 'TextMate' }
+                }
+                return $null
+            }
+            Mock Import-Module { }
+
+            Import-DeckDependency
+
+            Should -Invoke Import-Module -Times 1 -Exactly -ParameterFilter {
+                $Name -contains 'TextMate' -and $Name -contains 'PwshSpectreConsole'
+            }
+        }
+    }
+
+    Context 'When rendering dependencies are not installed' {
+        It 'Should install both with PSResourceGet before importing them' {
+            Mock Get-Module { $null }
+            Mock Install-PSResource { }
+            Mock Import-Module { }
+
+            Import-DeckDependency
+
+            Should -Invoke Install-PSResource -Times 1 -Exactly -ParameterFilter {
+                $Name -contains 'TextMate' -and
+                $Name -contains 'PwshSpectreConsole' -and
+                $Repository -eq 'PSGallery' -and
+                $TrustRepository
+            }
+            Should -Invoke Import-Module -Times 1 -Exactly -ParameterFilter {
+                $Name -contains 'TextMate' -and $Name -contains 'PwshSpectreConsole'
+            }
+        }
+    }
+
     Context 'When WhatIf is specified' {
         It 'Should not install or import TextMate' {
             Mock Get-Module { $null }

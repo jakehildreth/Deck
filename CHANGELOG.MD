@@ -8,6 +8,8 @@ All notable changes to Deck are documented here. Versions are CalVer (`yyyy.M.dH
 - Resolve module hygiene, rendering, navigation, and release remediation findings
 - Fix merged-module self-import by removing the standalone logo script's suppression attribute and empty `param()` (#160)
 - Update module dependencies and metadata
+- Raise the minimum supported PowerShell version to 7.6 for current TextMate releases
+- Install TextMate and PwshSpectreConsole at runtime so fresh systems do not fail during Deck import
 
 ### 2026.12.42118
 - Add GitHub release publishing: qualifying pushes to `main` create a GitHub release with a zipped module artefact attached (#71)

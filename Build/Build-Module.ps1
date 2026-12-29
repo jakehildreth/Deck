@@ -83,7 +83,7 @@ Build-Module -ModuleName 'Deck' {
         Copyright              = "(c) 2025 - $CopyrightYear Jake Hildreth @ Gilmour Technologies Ltd. " +
             'All rights reserved.'
         Description            = 'Deck makes terminal presentations easy!'
-        PowerShellVersion      = '7.4'
+        PowerShellVersion      = '7.6'
         IconUri                = 'https://raw.githubusercontent.com/jakehildreth/Deck/main/Deck.png'
         LicenseUri             = 'https://github.com/jakehildreth/Deck/blob/main/LICENSE'
         ProjectUri             = 'https://github.com/jakehildreth/Deck'
@@ -97,7 +97,7 @@ Build-Module -ModuleName 'Deck' {
     # Add standard module dependencies (directly, but can be used with loop as well)
     $moduleParameters = @{
         Type = 'RequiredModule'
-        Name = 'TextMate', 'Microsoft.PowerShell.PSResourceGet'
+        Name = 'Microsoft.PowerShell.PSResourceGet'
         Guid = 'Auto'
         Version = 'Latest'
     }
@@ -115,7 +115,9 @@ Build-Module -ModuleName 'Deck' {
     #New-ConfigurationModuleSkip -IgnoreFunctionName 'Invoke-Formatter', 'Find-Module' -IgnoreModuleName 'platyPS'
     $skipParameters = @{
         IgnoreFunctionName = @(
-            'Clear-Host', 'Get-TrueColorBg', 'Get-TrueColorFg', 'Format-TextMate', 'Test-TextMate'
+            'Clear-Host', 'Get-TrueColorBg', 'Get-TrueColorFg', 'Format-TextMate', 'Test-TextMate',
+            'Format-SpectreAligned', 'Format-SpectreRows', 'Format-SpectreTable', 'Get-SpectreImage',
+            'Get-SpectreRenderableSize', 'New-SpectreLayout', 'Out-SpectreHost'
         )
         IgnoreModuleName = @(
             'platyPS', 'Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Archive',

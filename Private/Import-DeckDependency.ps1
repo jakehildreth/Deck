@@ -1,11 +1,11 @@
 function Import-DeckDependency {
     <#
     .SYNOPSIS
-        Imports TextMate module (and its PwshSpectreConsole dependency) with automatic installation fallback.
+        Imports TextMate and PwshSpectreConsole with automatic installation fallback.
 
     .DESCRIPTION
-        Attempts to import the TextMate module required for syntax-highlighted code block rendering.
-        TextMate transitively loads PwshSpectreConsole, so all Spectre types and cmdlets remain available.
+        Attempts to import the modules required for syntax highlighting and terminal rendering.
+        TextMate 0.4+ does not declare PwshSpectreConsole as a required module, so Deck loads both explicitly.
         Implements a three-tier loading strategy:
 
         1. Try Import-Module (module already installed)
@@ -28,8 +28,8 @@ function Import-DeckDependency {
 
     .EXAMPLE
         Import-DeckDependency -Verbose
-        # VERBOSE: Checking for TextMate module
-        # VERBOSE: TextMate loaded successfully
+        # VERBOSE: Checking Deck rendering dependencies
+        # VERBOSE: Loaded Deck dependencies: TextMate, PwshSpectreConsole
 
         Verbose output shows loading progress.
 
@@ -38,12 +38,12 @@ function Import-DeckDependency {
 
     .NOTES
         Dependency Requirements:
-        - Module: TextMate (which transitively loads PwshSpectreConsole)
+        - Modules: TextMate and PwshSpectreConsole
         - Repository: PSGallery (default PowerShell repository)
         - Required for: Syntax-highlighted code block rendering + all terminal rendering in Deck
 
         Installation Methods:
-        - Primary: Install-PSResource (PSResourceGet module, PowerShell 7.4+)
+        - Primary: Install-PSResource (PSResourceGet module, PowerShell 7.6+)
         - Fallback: Users can manually install with Install-Module (older systems)
         - TrustRepository: Uses -TrustRepository to avoid confirmation prompts
 
@@ -64,14 +64,13 @@ function Import-DeckDependency {
         - Failure: Friendly ASCII art + manual installation instructions
 
         Verbose Messages:
-        - "Checking for TextMate module"
-        - "TextMate loaded successfully"
-        - "TextMate module not found. Attempting to install..."
-        - "TextMate installed and loaded successfully"
+        - "Checking Deck rendering dependencies"
+        - "Deck dependencies not found: <modules>. Attempting to install..."
+        - "Loaded Deck dependencies: TextMate, PwshSpectreConsole"
         - "Dependency check complete"
 
         Warning Messages:
-        - "TextMate module not found. Attempting to install..."
+        - "Deck dependencies not found: <modules>. Attempting to install..."
 
         Related Functions:
         - Show-SadFace: Called on installation failure
@@ -81,61 +80,63 @@ function Import-DeckDependency {
     param()
 
     begin {
-        Write-Verbose 'Checking for TextMate module'
+        Write-Verbose 'Checking Deck rendering dependencies'
     }
 
     process {
-        # Check if module is already loaded in the current session
-        $loadedModule = Get-Module -Name TextMate
+        $dependencyNames = @('TextMate', 'PwshSpectreConsole')
+        $loadedModuleNames = @(Get-Module -Name $dependencyNames | Select-Object -ExpandProperty Name)
 
-        if ($loadedModule) {
-            Write-Verbose 'TextMate is already loaded in the session'
+        if ($dependencyNames.Count -eq $loadedModuleNames.Count) {
+            Write-Verbose 'Deck rendering dependencies are already loaded'
             return
         }
 
-        # Check if module is installed
-        $module = Get-Module -ListAvailable -Name TextMate |
-            Select-Object -First 1
+        $modulesToInstall = @(
+            foreach ($dependencyName in $dependencyNames) {
+                if ($dependencyName -notin $loadedModuleNames -and
+                    -not (Get-Module -ListAvailable -Name $dependencyName | Select-Object -First 1)) {
+                    $dependencyName
+                }
+            }
+        )
 
-        if (-not $module) {
-            Write-Warning 'TextMate module not found. Attempting to install...'
+        if ($modulesToInstall.Count -gt 0) {
+            $moduleList = $modulesToInstall -join ', '
+            Write-Warning "Deck dependencies not found: $moduleList. Attempting to install..."
 
             try {
-                # Try to install using Install-PSResource (PSResourceGet)
-                if ($PSCmdlet.ShouldProcess('TextMate', 'Install module from PSGallery')) {
-                    Install-PSResource -Name TextMate -Repository PSGallery -TrustRepository -ErrorAction Stop
-                    Write-Verbose 'TextMate installed successfully'
+                if ($PSCmdlet.ShouldProcess($moduleList, 'Install modules from PSGallery')) {
+                    Install-PSResource -Name $modulesToInstall -Repository PSGallery -TrustRepository -ErrorAction Stop
+                    Write-Verbose "Installed Deck dependencies: $moduleList"
                 }
             } catch {
-                # Installation failed - show sad face and exit
                 Show-SadFace
 
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                    [System.Exception]::new('Failed to install TextMate module'),
+                    [System.Exception]::new("Failed to install Deck dependencies: $moduleList"),
                     'DependencyInstallFailure',
                     [System.Management.Automation.ErrorCategory]::NotInstalled,
-                    'TextMate'
+                    $moduleList
                 )
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
         }
 
-        # Now import the module (it was installed but not loaded)
+        $moduleList = $dependencyNames -join ', '
         try {
-            if ($PSCmdlet.ShouldProcess('TextMate', 'Import module')) {
-                Import-Module -Name TextMate -ErrorAction Stop
-                Write-Verbose 'TextMate loaded successfully'
+            if ($PSCmdlet.ShouldProcess($moduleList, 'Import modules')) {
+                Import-Module -Name $dependencyNames -ErrorAction Stop
+                Write-Verbose "Loaded Deck dependencies: $moduleList"
             }
         } catch {
-            # Import failed even though module exists
             Show-SadFace
 
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-                [System.Exception]::new(
-                    'Failed to import TextMate module. The module is installed but cannot be loaded.'),
+                [System.Exception]::new("Failed to import installed Deck dependencies: $moduleList"),
                 'DependencyImportFailure',
                 [System.Management.Automation.ErrorCategory]::InvalidOperation,
-                'TextMate'
+                $moduleList
             )
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
