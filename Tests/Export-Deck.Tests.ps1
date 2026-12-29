@@ -345,6 +345,8 @@ Fifth slide
         Set-Content -Path $source -Value @'
 ### Code Panel
 
+Before code.
+
 ```powershell
 Get-Process | Select-Object -First 1
 ```
@@ -363,6 +365,14 @@ Get-Process | Select-Object -First 1
         $code.EndX | Should -BeLessThan ($codeBorder.X + $codeBorder.Width)
         $code.Y | Should -BeGreaterThan $codeBorder.Y
         $code.Y | Should -BeLessThan ($codeBorder.Y + $codeBorder.Height)
+        $language = $page.TextRuns | Where-Object Text -eq 'powershell' | Select-Object -First 1
+        $language | Should -Not -BeNullOrEmpty
+        $language.X | Should -BeGreaterThan ($codeBorder.X - 1)
+        $language.X | Should -BeLessThan ($codeBorder.X + $codeBorder.Width / 2)
+        $language.Y | Should -BeGreaterThan $code.Y
+        $language.Y | Should -BeLessThan ($codeBorder.Y + $codeBorder.Height + $language.FontSize)
+        $before = $page.TextRuns | Where-Object Text -eq 'Before code.' | Select-Object -First 1
+        $before.Y | Should -BeGreaterThan ($language.Y + 1)
     }
 
     It 'Exports a comprehensive landscape deck with every slide type and rich content' {
@@ -485,6 +495,11 @@ Right `code`.
         $pdf.Pages[0].Text | Should -Match 'Image caption\.'
         @($pdf.Pages[0].Images).Count | Should -Be 1
         $pdf.Pages[0].Images[0].DisplayHeight | Should -BeGreaterThan 180
+        $imageBorders = @($pdf.Pages[0].Paths | Where-Object Operation -eq '1')
+        $imageBorders.Count | Should -Be 3
+        $slideBorder = $imageBorders | Sort-Object Width -Descending | Select-Object -First 1
+        $panelBorders = @($imageBorders | Where-Object Width -lt ($slideBorder.Width - 10))
+        ($panelBorders.Height | Measure-Object -Minimum).Minimum | Should -BeGreaterThan 100
         $pdf.Pages[0].AltTexts | Should -Contain 'Pixel'
         $pdf.Pages[1].Text | Should -Match 'Left bold\.'
         $pdf.Pages[1].Text | Should -Match 'Right code\.'
