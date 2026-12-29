@@ -242,7 +242,6 @@ console.log("Hello!");
                     Type    = 'Image'
                     AltText = $item.AltText
                     Path    = $item.Path
-                    Source  = $item.Match.Value
                     Index   = $item.Index
                     Length  = $item.Length
                 })

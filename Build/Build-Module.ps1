@@ -192,13 +192,6 @@ Build-Module -ModuleName 'Deck' {
 # ── Post-build: copy fonts into artefact and optionally publish ───────────────
 $artefactPath = Join-Path -Path $PSScriptRoot -ChildPath '..' 'Artefacts' 'Unpacked' 'Deck'
 
-$pdfEngineProject = Join-Path -Path $PSScriptRoot -ChildPath 'PdfEngine' 'Deck.PdfEngine.csproj'
-$pdfEngineOutput = Join-Path -Path $artefactPath -ChildPath 'Lib' 'Core'
-& dotnet publish $pdfEngineProject --configuration Release --output $pdfEngineOutput --nologo --verbosity minimal
-if ($LASTEXITCODE -ne 0) {
-    throw "Playwright dependency build failed with exit code $LASTEXITCODE."
-}
-
 Write-Host "Copying Fonts/ into build artefact..." -ForegroundColor Cyan
 Copy-Item -Path (Join-Path -Path $PSScriptRoot -ChildPath '..' 'Fonts') -Destination $artefactPath -Recurse -Force
 Write-Host "Fonts copied." -ForegroundColor Green

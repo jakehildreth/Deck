@@ -8,9 +8,14 @@ function Show-SectionSlide {
         figlet text. Section slides serve as dividers between major parts of a presentation,
         creating visual breaks and organizing content into logical sections.
 
-        The shared semantic model classifies the slide and represents its heading
-        and inline formatting. This terminal adapter applies the h2 font and color
-        settings, centers the figlet content, and renders the bordered panel.
+        The rendering process:
+        1. Extracts ## heading text from slide content
+        2. Detects inline color tags for color override
+        3. Loads font file from h2 setting (default: 'small' font)
+        4. Creates centered figlet text with specified color
+        5. Calculates padding to vertically center content
+        6. Renders in bordered panel filling terminal height
+
         Section slides use the h2 font setting (also accepts aliases: sectionFont, h2Font).
         The default h2 font is 'small', which is smaller than title slides but larger
         than content slide headers.
@@ -20,9 +25,6 @@ function Show-SectionSlide {
 
     .PARAMETER Slide
         The slide object containing a ## heading. Must match pattern: ^##\s+(.+)$
-
-    .PARAMETER SemanticSlide
-        A section slide previously converted to the shared semantic model.
 
     .PARAMETER Settings
         The presentation settings hashtable containing:
@@ -111,20 +113,14 @@ function Show-SectionSlide {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true, ParameterSetName = 'Content')]
+        [Parameter(Mandatory = $true)]
         [PSCustomObject]$Slide,
-
-        [Parameter(Mandatory = $true, ParameterSetName = 'Semantic')]
-        [PSCustomObject]$SemanticSlide,
 
         [Parameter(Mandatory = $true)]
         [hashtable]$Settings,
 
         [Parameter()]
         [switch]$IsFirstSlide,
-
-        [Parameter(Mandatory = $false)]
-        [int]$VisibleBullets = [int]::MaxValue,
 
         [Parameter(Mandatory = $false)]
         [int]$CurrentSlide = 1,
@@ -139,10 +135,11 @@ function Show-SectionSlide {
 
     process {
         try {
-            if ($PSCmdlet.ParameterSetName -eq 'Content') {
-                $SemanticSlide = ConvertTo-DeckSemanticSlide -Slide $Slide -VisibleBullets $VisibleBullets
-            }
-            if (-not $SemanticSlide -or $SemanticSlide.Type -ne 'Section') {
+            # Extract the ## heading text
+            if ($Slide.Content -match '^##\s+(.+)$') {
+                $sectionText = $Matches[1].Trim()
+                Write-Verbose "  Section: $sectionText"
+            } else {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                     [System.InvalidOperationException]::new('Section slide does not contain a valid ## heading'),
                     'SectionSlideHeadingMissing',
@@ -152,18 +149,19 @@ function Show-SectionSlide {
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
 
-            $heading = $SemanticSlide.Blocks[0]
-            $sectionText = ($heading.Inlines | ForEach-Object {
-                if ($_.Type -eq 'Color') { $_.Text } else { $_.Source }
-            }) -join ''
-            $headingColor = ($heading.Inlines |
-                Where-Object Type -eq 'Color' |
-                Select-Object -First 1).Color
-            Write-Verbose "  Section: $sectionText"
-            if ($headingColor) {
-                Write-Verbose "  Extracted color from semantic inline: $headingColor"
+            # Check for color tags in heading text and extract color
+            $headingColor = $null
+            if ($sectionText -match '<(\w+)>.*?</\1>') {
+                $headingColor = $Matches[1]
+                Write-Verbose "  Extracted color from tag: $headingColor"
+            } elseif ($sectionText -match "<span\s+style=['""]color:(\w+)['""]>.*?</span>") {
+                $headingColor = $Matches[1]
+                Write-Verbose "  Extracted color from span: $headingColor"
             }
 
+            # Strip HTML tags from section text
+            $sectionText = $sectionText -replace "<span\s+style=['""]color:\w+['""]>(.*?)</span>", '$1'
+            $sectionText = $sectionText -replace '<(\w+)>(.*?)</\1>', '$2'
 
             # Get colors and styles from settings
             $colorName = if ($headingColor) {

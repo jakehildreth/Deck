@@ -25,9 +25,6 @@ function Show-TitleSlide {
     .PARAMETER Slide
         The slide object containing a # heading. Must match pattern: ^#\s+(.+)$
 
-    .PARAMETER SemanticSlide
-        A title slide previously converted to the shared semantic model.
-
     .PARAMETER Settings
         The presentation settings hashtable containing:
         - foreground: Default text color
@@ -111,20 +108,14 @@ function Show-TitleSlide {
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true, ParameterSetName = 'Content')]
+        [Parameter(Mandatory = $true)]
         [PSCustomObject]$Slide,
-
-        [Parameter(Mandatory = $true, ParameterSetName = 'Semantic')]
-        [PSCustomObject]$SemanticSlide,
 
         [Parameter(Mandatory = $true)]
         [hashtable]$Settings,
 
         [Parameter()]
         [switch]$IsFirstSlide,
-
-        [Parameter(Mandatory = $false)]
-        [int]$VisibleBullets = [int]::MaxValue,
 
         [Parameter(Mandatory = $false)]
         [int]$CurrentSlide = 1,
@@ -134,21 +125,10 @@ function Show-TitleSlide {
     )
 
     try {
-        if ($PSCmdlet.ParameterSetName -eq 'Content') {
-            $SemanticSlide = ConvertTo-DeckSemanticSlide -Slide $Slide -VisibleBullets $VisibleBullets
-        }
-        if ($SemanticSlide -and $SemanticSlide.Type -eq 'Title') {
-            $heading = $SemanticSlide.Blocks[0]
-            $titleText = ($heading.Inlines | ForEach-Object {
-                if ($_.Type -eq 'Color') { $_.Text } else { $_.Source }
-            }) -join ''
-            $headingColor = ($heading.Inlines |
-                Where-Object Type -eq 'Color' |
-                Select-Object -First 1).Color
+        # Extract the # heading text
+        if ($Slide.Content -match '^#\s+(.+)$') {
+            $titleText = $Matches[1].Trim()
             Write-Verbose "  Title: $titleText"
-            if ($headingColor) {
-                Write-Verbose "  Extracted color from semantic inline: $headingColor"
-            }
         } else {
             $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                 [System.InvalidOperationException]::new('Title slide does not contain a valid # heading'),
@@ -159,21 +139,19 @@ function Show-TitleSlide {
             $PSCmdlet.ThrowTerminatingError($errorRecord)
         }
 
-        if (-not $SemanticSlide) {
-            # Check for color tags in heading text and extract color
-            $headingColor = $null
-            if ($titleText -match '<(\w+)>.*?</\1>') {
-                $headingColor = $Matches[1]
-                Write-Verbose "  Extracted color from tag: $headingColor"
-            } elseif ($titleText -match "<span\s+style=['""]color:(\w+)['""]>.*?</span>") {
-                $headingColor = $Matches[1]
-                Write-Verbose "  Extracted color from span: $headingColor"
-            }
-
-            # Strip HTML tags from title text
-            $titleText = $titleText -replace "<span\s+style=['""]color:\w+['""]>(.*?)</span>", '$1'
-            $titleText = $titleText -replace '<(\w+)>(.*?)</\1>', '$2'
+        # Check for color tags in heading text and extract color
+        $headingColor = $null
+        if ($titleText -match '<(\w+)>.*?</\1>') {
+            $headingColor = $Matches[1]
+            Write-Verbose "  Extracted color from tag: $headingColor"
+        } elseif ($titleText -match "<span\s+style=['""]color:(\w+)['""]>.*?</span>") {
+            $headingColor = $Matches[1]
+            Write-Verbose "  Extracted color from span: $headingColor"
         }
+
+        # Strip HTML tags from title text
+        $titleText = $titleText -replace "<span\s+style=['""]color:\w+['""]>(.*?)</span>", '$1'
+        $titleText = $titleText -replace '<(\w+)>(.*?)</\1>', '$2'
 
         # Get colors and styles from settings
         $colorName = if ($headingColor) {
