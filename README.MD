@@ -87,7 +87,7 @@ For speaker notes and two-terminal presenting, see [Examples/PresenterView.md](E
 ## Requirements
 
 - PowerShell 7.6 or later
-- [TextMate](https://github.com/trackd/TextMate) (auto-installed if missing; transitively loads PwshSpectreConsole)
+- [TextMate](https://github.com/trackd/TextMate) and [PwshSpectreConsole](https://github.com/ShaunLawrie/PwshSpectreConsole) (auto-installed if missing)
 - Windows, Linux, or macOS (Apple Silicon only — x64 Intel macOS is not supported)
 
 ## Built With
