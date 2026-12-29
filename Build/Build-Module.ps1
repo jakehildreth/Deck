@@ -80,10 +80,13 @@ Build-Module -ModuleName 'Deck' {
         GUID                   = '409fc543-77b9-48d6-87cc-8bee16c2a20d'
         Author                 = 'Jake Hildreth'
         CompanyName            = 'Gilmour Technologies Ltd'
-        Copyright              = "(c) 2026 - $CopyrightYear Jake Hildreth @ Gilmour Technologies Ltd. " +
+        Copyright              = "(c) 2025 - $CopyrightYear Jake Hildreth @ Gilmour Technologies Ltd. " +
             'All rights reserved.'
         Description            = 'Deck makes terminal presentations easy!'
         PowerShellVersion      = '7.4'
+        IconUri                = 'https://raw.githubusercontent.com/jakehildreth/Deck/main/Deck.png'
+        LicenseUri             = 'https://github.com/jakehildreth/Deck/blob/main/LICENSE'
+        ProjectUri             = 'https://github.com/jakehildreth/Deck'
         Tags                   = @('Windows', 'MacOS', 'Linux')
     }
     if ($Prerelease) {
