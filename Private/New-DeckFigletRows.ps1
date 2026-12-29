@@ -147,6 +147,9 @@ function New-DeckFigletRows {
         The .flf font file to use.
     .PARAMETER MaxWidth
         The maximum rendered width in columns before wrapping.
+    .PARAMETER AsGroups
+        Returns one newline-joined string per wrapped figlet group instead of
+        flattening every group into one row sequence.
     .EXAMPLE
         New-DeckFigletRows -Text 'Deck' -FontPath ./Fonts/Standard.flf
         Returns the six Standard-font rows for 'Deck'.
@@ -167,7 +170,10 @@ function New-DeckFigletRows {
 
         [Parameter()]
         [ValidateRange(1, [int]::MaxValue)]
-        [int]$MaxWidth = 100
+        [int]$MaxWidth = 100,
+
+        [Parameter()]
+        [switch]$AsGroups
     )
 
     $font = Import-DeckFlfFont -Path $FontPath
@@ -220,10 +226,14 @@ function New-DeckFigletRows {
     }
 
     foreach ($row in $rows) {
-        for ($lineIndex = 0; $lineIndex -lt $font.Height; $lineIndex++) {
+        [string[]]$renderedRows = for ($lineIndex = 0; $lineIndex -lt $font.Height; $lineIndex++) {
             $rendered = -join ($row | ForEach-Object { $_[$lineIndex] })
-            $rendered = $rendered.Replace($hardblank, ' ').TrimEnd(' ')
-            $rendered
+            $rendered.Replace($hardblank, ' ').TrimEnd(' ')
+        }
+        if ($AsGroups.IsPresent) {
+            [string]::Join("`n", $renderedRows)
+        } else {
+            $renderedRows
         }
     }
 }

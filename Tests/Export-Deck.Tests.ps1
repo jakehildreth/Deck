@@ -1473,6 +1473,36 @@ Describe 'Export-Deck visual regressions' {
             Assert-PdfFigletTitle -Page $script:comprehensiveVisuals.Pages[0] -ExpectedRow '/ ___|' -MinimumRows 6
         }
 
+        It 'Centers each wrapped figlet title group without independently centering its rows' {
+            $page = $script:comprehensiveVisuals.Pages[0]
+            $rows = @($page.TextRuns | Where-Object Text -Match '[\\/_|]' | Sort-Object -Property Y -Descending)
+            @($rows.Y | Select-Object -Unique).Count | Should -BeGreaterOrEqual 11
+
+            $secondGroupIndex = -1
+            for ($index = 0; $index -lt $rows.Count; $index++) {
+                if ($rows[$index].Text -match '_____\s+_\s+_\s+_') {
+                    $secondGroupIndex = $index
+                    break
+                }
+            }
+            $secondGroupIndex | Should -BeGreaterThan 0
+            $groups = @(
+                ,@($rows[0..($secondGroupIndex - 1)])
+                ,@($rows[$secondGroupIndex..($rows.Count - 1)])
+            )
+            $groups.Count | Should -Be 2
+            foreach ($group in $groups) {
+                $groupRows = @($group)
+                $leadingEdges = @($groupRows | ForEach-Object X)
+                [Math]::Round((($leadingEdges | Measure-Object -Maximum).Maximum - ($leadingEdges | Measure-Object -Minimum).Minimum), 2) |
+                    Should -BeLessOrEqual 1.0 -Because 'rows within one figlet group must share a leading edge'
+
+                $groupCenter = (($groupRows | Measure-Object -Property X -Minimum).Minimum + ($groupRows | Measure-Object -Property EndX -Maximum).Maximum) / 2
+                [Math]::Abs($groupCenter - ($page.Width / 2)) |
+                    Should -BeLessOrEqual 2.0 -Because 'each wrapped figlet group must be centered like the terminal'
+            }
+        }
+
         It 'Renders the comprehensive image with visible geometry and contrast against the slide' {
             Assert-PdfVisibleImage -Page $script:comprehensiveVisuals.Pages[3]
         }

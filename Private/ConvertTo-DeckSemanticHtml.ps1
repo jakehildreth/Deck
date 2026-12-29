@@ -345,12 +345,12 @@ function ConvertTo-DeckSemanticHtml {
                 $level = [Math]::Min(3, [Math]::Max(1, [int]$Block.Level))
                 $content = & $emitInlines $Block.Inlines
                 $fontPath = Resolve-DeckFigletFontPath -Setting $slideSettings["h$level"] -Level $level
-                $figletRows = if ($fontPath) {
-                    @(New-DeckFigletRows -Text (ConvertTo-DeckSemanticLiteral -Inlines $Block.Inlines) -FontPath $fontPath -MaxWidth $figletWidth)
+                $figletGroups = if ($fontPath) {
+                    @(New-DeckFigletRows -Text (ConvertTo-DeckSemanticLiteral -Inlines $Block.Inlines) -FontPath $fontPath -MaxWidth $figletWidth -AsGroups)
                 } else {
                     @()
                 }
-                if ($figletRows.Count -gt 0) {
+                if ($figletGroups.Count -gt 0) {
                     $inlineColor = Get-DeckSemanticInlineColor -Inlines $Block.Inlines
                     $colorName = if ($inlineColor) {
                         $inlineColor
@@ -360,9 +360,11 @@ function ConvertTo-DeckSemanticHtml {
                         $slideForeground
                     }
                     $headingColor = & $cssColor $colorName $slideForeground
-                    $rows = ($figletRows | ForEach-Object { [System.Net.WebUtility]::HtmlEncode($_) }) -join "`n"
                     $label = [System.Net.WebUtility]::HtmlEncode((($Block.Inlines | ForEach-Object { $_.Text }) -join ''))
-                    [void]$html.AppendLine("<pre class=`"figlet`" data-accent=`"true`" aria-label=`"$label`" style=`"color:$headingColor`">$rows</pre>")
+                    foreach ($figletGroup in $figletGroups) {
+                        $rows = [System.Net.WebUtility]::HtmlEncode($figletGroup)
+                        [void]$html.AppendLine("<pre class=`"figlet`" data-accent=`"true`" aria-label=`"$label`" style=`"color:$headingColor;align-self:center`">$rows</pre>")
+                    }
                 } else {
                     [void]$html.AppendLine("<h$level data-accent=`"true`">$content</h$level>")
                 }
