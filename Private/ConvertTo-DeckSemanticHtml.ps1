@@ -272,7 +272,7 @@ function ConvertTo-DeckSemanticHtml {
     [void]$document.AppendLine(":root { --page-width: ${pageWidthCss}in; --page-height: ${pageHeightCss}in; --page-margin: ${marginCss}in; }")
     [void]$document.AppendLine("@page { size: $PageSize $pageOrientation; margin: $normalizedMargin; }")
     [void]$document.AppendLine('html, body { margin: 0; padding: 0; background: white; }')
-    [void]$document.AppendLine('body { font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace; font-size: 14pt; line-height: 0.9; }')
+    [void]$document.AppendLine('body { font-family: "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Consolas, monospace; font-size: 14pt; line-height: 0.9; }')
     [void]$document.AppendLine('.slide-region { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: calc(var(--page-width) - 2 * var(--page-margin)); height: calc(var(--page-height) - 2 * var(--page-margin)); min-width: 0; min-height: 0; overflow: hidden; }')
     [void]$document.AppendLine('.slide-layout > .slide-region { break-after: page; } .slide-layout > .slide-region:last-child { break-after: auto; }')
     [void]$document.AppendLine(".slide-frame { position: relative; flex: none; background: $background; color: $foreground; }")
