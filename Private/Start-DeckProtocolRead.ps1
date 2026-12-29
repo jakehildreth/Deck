@@ -25,6 +25,10 @@ function Start-DeckProtocolRead {
         Complete-DeckProtocolRead advances the state only when asynchronous IO completes.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Constructs pending read state without changing external state.')]
     param(
         [Parameter(Mandatory)][System.IO.Stream]$Stream,
         [Parameter()][string]$SessionId,
@@ -34,13 +38,16 @@ function Start-DeckProtocolRead {
     $definition = Get-DeckProtocolDefinition
     $maximumLength = 0
     if ($ExpectedMessageType.Count -eq 0) {
-        $maximumLength = ($definition.FrameLimits.Values | Measure-Object -Maximum).Maximum
+        $maximumLength = ($definition.FrameLimits.Values |
+            Measure-Object -Maximum).Maximum
     } else {
         foreach ($messageType in $ExpectedMessageType) {
             if ($messageType -notin $definition.MessageTypes) {
                 $errorRecord = [System.Management.Automation.ErrorRecord]::new(
                     [System.IO.InvalidDataException]::new("Unknown protocol message type $messageType."),
-                    'DeckProtocolUnknownMessageType', [System.Management.Automation.ErrorCategory]::InvalidData, $messageType
+                    'DeckProtocolUnknownMessageType',
+                    [System.Management.Automation.ErrorCategory]::InvalidData,
+                    $messageType
                 )
                 $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
@@ -48,7 +55,7 @@ function Start-DeckProtocolRead {
         }
     }
     $header = [byte[]]::new(4)
-    return [pscustomobject]@{
+    [pscustomobject]@{
         Stream = $Stream
         SessionId = $SessionId
         ExpectedMessageType = $ExpectedMessageType

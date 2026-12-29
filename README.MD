@@ -1,7 +1,7 @@
 ![The Deck logo displays the word "Deck" in a chunky pixel/bitmap font with a tan and beige color on a black background, evoking a retro video game version of a deck.](Deck.png)
 # Deck
 
-Terminal-based presentations from Markdown files using PowerShell.
+Terminal-based presentations from Markdown files using ~~PowerPoint~~ PowerShell.
 
 ![PowerShell 7.4+](https://img.shields.io/badge/PowerShell-7.4%2B-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20arm64%20%7C%20Linux-lightgrey)

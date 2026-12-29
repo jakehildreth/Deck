@@ -3,7 +3,8 @@ function Test-DeckPeerIdentity {
     .SYNOPSIS
         Compares presenter and audience connection identities.
     .DESCRIPTION
-        Requires the same user on every platform and matching elevation on Windows before presentation content is exchanged.
+        Requires the same user on every platform and matching elevation on Windows before presentation content
+        is exchanged.
     .PARAMETER Presenter
         The presenter identity.
     .PARAMETER Audience
@@ -17,7 +18,12 @@ function Test-DeckPeerIdentity {
         Test-DeckPeerIdentity -Presenter $presenter -Audience $audience -Platform 'Unix'
         Checks the user identity of two Unix peers.
     .EXAMPLE
-        $accepted = Test-DeckPeerIdentity -Presenter $presenter -Audience $hello.payload -Platform $presenter.Platform
+        $parameters = @{
+            Presenter = $presenter
+            Audience = $hello.payload
+            Platform = $presenter.Platform
+        }
+        $accepted = Test-DeckPeerIdentity @parameters
         Validates an audience hello payload before presentation content is sent.
     .OUTPUTS
         System.Boolean
@@ -26,6 +32,7 @@ function Test-DeckPeerIdentity {
         NamedPipeServerStream with CurrentUserOnly supplies the operating-system same-user boundary.
     #>
     [CmdletBinding()]
+    [OutputType([bool])]
     param(
         [Parameter(Mandatory = $true)]
         [object]$Presenter,
@@ -39,19 +46,21 @@ function Test-DeckPeerIdentity {
     )
 
     if ([string]$Presenter.User -cne [string]$Audience.User) {
-        return $false
-    }
-    if ($Platform -eq 'Windows') {
+        $false
+    } elseif ($Platform -eq 'Windows') {
+        $invalidElevation = $false
         foreach ($identity in @($Presenter, $Audience)) {
             $elevationProperty = $identity.PSObject.Properties['IsElevated']
             if ($null -eq $elevationProperty -or $identity.IsElevated -isnot [bool]) {
-                return $false
+                $invalidElevation = $true
             }
         }
-        if ($Presenter.IsElevated -ne $Audience.IsElevated) {
-            return $false
+        if ($invalidElevation -or $Presenter.IsElevated -ne $Audience.IsElevated) {
+            $false
+        } else {
+            $true
         }
+    } else {
+        $true
     }
-
-    return $true
 }

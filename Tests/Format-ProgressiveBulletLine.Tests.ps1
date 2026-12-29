@@ -6,7 +6,7 @@ BeforeAll {
     Import-Module PwshSpectreConsole -ErrorAction SilentlyContinue
 }
 
-Describe 'Format-ProgressiveBulletLine' {
+Describe 'Format-ProgressiveBulletLine' -Tag 'Unit' {
     Context 'When fade is disabled' {
         It 'Should convert the bullet marker to a glyph and not fade' {
             $result = Format-ProgressiveBulletLine -Line '* first' 

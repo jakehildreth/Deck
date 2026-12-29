@@ -7,7 +7,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/ConvertTo-SpectreMarkup.ps1"
 }
 
-Describe 'ConvertTo-SpectreMarkup' {
+Describe 'ConvertTo-SpectreMarkup' -Tag 'Unit' {
     Context 'Bold formatting' {
         It 'Converts **bold** syntax' {
             $result = ConvertTo-SpectreMarkup -Text 'This is **bold** text'

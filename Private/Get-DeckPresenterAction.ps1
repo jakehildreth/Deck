@@ -23,15 +23,18 @@ function Get-DeckPresenterAction {
     param()
 
     if (-not [Console]::KeyAvailable) {
-        return 'None'
+        'None'
+    } else {
+        $key = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
+        if ($key.Character -eq '?') {
+            'Help'
+        } else {
+            $action = Get-SlideNavigation -KeyInfo $key
+            if ($action -eq 'None') {
+                'Key'
+            } else {
+                $action
+            }
+        }
     }
-    $key = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
-    if ($key.Character -eq '?') {
-        return 'Help'
-    }
-    $action = Get-SlideNavigation -KeyInfo $key
-    if ($action -eq 'None') {
-        return 'Key'
-    }
-    return $action
 }

@@ -4,7 +4,7 @@ BeforeAll {
     $script:command = Get-Command Show-Deck
 }
 
-Describe 'Show-Deck presenter parameter sets' {
+Describe 'Show-Deck presenter parameter sets' -Tag 'Integration' {
     It 'Defines ordinary, presenter, and audience parameter sets' {
         $sets = @($script:command.ParameterSets)
         $sets.Name | Should -Contain 'Ordinary'

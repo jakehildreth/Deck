@@ -1,6 +1,6 @@
 BeforeAll {
     . "$PSScriptRoot/../Private/ConvertTo-DeckSemanticSlide.ps1"
-    . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegments.ps1"
+    . "$PSScriptRoot/../Private/ConvertTo-CodeBlockSegment.ps1"
     . "$PSScriptRoot/../Private/ConvertTo-TableCell.ps1"
     . "$PSScriptRoot/../Private/Show-ImageSlide.ps1"
     . "$PSScriptRoot/../Private/Show-DeckSlide.ps1"
@@ -9,7 +9,7 @@ BeforeAll {
     function Show-ContentSlide { }
 }
 
-Describe 'Show-DeckSlide' {
+Describe 'Show-DeckSlide' -Tag 'Unit' {
     It 'Passes content semantics and source metadata to the content renderer' {
         $slide = [pscustomobject]@{
             Content = @'

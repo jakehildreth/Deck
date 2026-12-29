@@ -304,7 +304,7 @@ function ConvertTo-SpectreMarkup {
         Transforms common markdown inline formatting into Spectre Console markup tags
         for rich terminal rendering. This enables markdown text to display with colors,
         bold, italic, and other formatting in the terminal.
-        
+
         The conversion process handles:
         1. Protection of inline code blocks (backticks) from markup conversion
         2. HTML color tags (<color>text</color> and <span style="color:name">text</span>)
@@ -313,11 +313,11 @@ function ConvertTo-SpectreMarkup {
         5. Strikethrough formatting (~~text~~)
         6. Clickable links ([text](https://url) → OSC 8)
         7. Inline code styling with grey on grey15 background
-        
+
         Conversion order matters to prevent conflicts between overlapping patterns.
         Code blocks are protected first using placeholders, then restored after all
         other conversions to prevent markdown inside code examples from being parsed.
-        
+
         Image markdown syntax ![alt](url) is escaped to prevent Spectre.Console from
         attempting to parse it.
 
@@ -366,7 +366,7 @@ function ConvertTo-SpectreMarkup {
 
     .OUTPUTS
         System.String
-        
+
         Returns the input text with markdown formatting converted to Spectre Console
         markup tags ([bold], [italic], [color], etc.).
 
@@ -380,7 +380,7 @@ function ConvertTo-SpectreMarkup {
         6. Convert italic (*text* and _text_)
         7. Convert strikethrough (~~text~~)
         8. Restore protected code blocks
-        
+
         Markdown Patterns Supported:
         - Bullets: - text or * text → • text (leading whitespace preserved)
         - Bold: **text** or __text__ → [bold]text[/]
@@ -389,23 +389,23 @@ function ConvertTo-SpectreMarkup {
         - Strikethrough: ~~text~~ → [strikethrough]text[/]
         - HTML color: <color>text</color> → [color]text[/]
         - Span color: <span style="color:name">text</span> → [name]text[/]
-        
+
         Code Block Protection:
         - Inline code content is escaped using [Spectre.Console.Markup]::Escape()
         - Prevents special characters in code from being interpreted as markup
         - Temporarily replaced with placeholders during other conversions
         - Restored after all pattern matching complete
-        
+
         Image Syntax Escaping:
         - ![alt](url) → ![[alt]](url)
         - Prevents Spectre.Console from parsing image references
         - Preserves image syntax for display as text
-        
+
         Color Names:
         - Must match Spectre.Console.Color names (case-insensitive)
         - Examples: Red, Green, Blue, Cyan1, Magenta1, Yellow, White, Black
         - Invalid colors may cause rendering issues
-        
+
         Not Supported:
         - Nested formatting (e.g., ***bold italic***)
         - Per-character coloring
@@ -420,6 +420,7 @@ function ConvertTo-SpectreMarkup {
           with DECK_STRIKETHROUGH=true|false.
     #>
     [CmdletBinding()]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory = $true, ParameterSetName = 'Text', ValueFromPipeline = $true)]
         [AllowEmptyString()]
@@ -462,7 +463,7 @@ function ConvertTo-SpectreMarkup {
             # scope, so a plain $codeIndex++ would never increment here and
             # every block would collide on placeholder 0.
             $script:codeIndex++
-            return $placeholder
+            $placeholder
         })
 
         # Escape image syntax only after inline-code spans are protected. This keeps
@@ -471,8 +472,9 @@ function ConvertTo-SpectreMarkup {
 
         # Convert HTML color tags to Spectre markup
         # <span style="color:colorname">text</span> -> [colorname]text[/]
-        $result = $result -replace '<span\s+style=[''"]color:\s*([a-zA-Z][a-zA-Z0-9]*)[''"]>(.*?)</span>', '[$1]$2[/]'
-        
+        $result = $result -replace
+            '<span\s+style=[''"]color:\s*([a-zA-Z][a-zA-Z0-9]*)[''"]>(.*?)</span>', '[$1]$2[/]'
+
         # Convert simple color tags: <colorname>text</colorname> -> [colorname]text[/]
         $result = $result -replace '<([a-zA-Z][a-zA-Z0-9]*)>(.*?)</\1>', '[$1]$2[/]'
 
@@ -494,7 +496,8 @@ function ConvertTo-SpectreMarkup {
                 $strikeSupported = Test-StrikethroughSupport
             }
             if (-not $strikeSupported -and -not $script:StrikethroughWarned) {
-                Write-Warning 'Strikethrough (~~text~~) is used but the current terminal may not support it. Set DECK_STRIKETHROUGH=true to suppress this warning.'
+                Write-Warning ('Strikethrough (~~text~~) is used but the current terminal may not support it. ' +
+                    'Set DECK_STRIKETHROUGH=true to suppress this warning.')
                 $script:StrikethroughWarned = $true
             }
         }
@@ -512,6 +515,47 @@ function ConvertTo-SpectreMarkup {
             $result = $result.Replace($placeholder, $codeBlocks[$placeholder])
         }
 
-        return ConvertTo-SpectreLiteral -Text $result
+        # Preserve valid Spectre tags and existing escapes, then escape every
+        # remaining bracket so literal text cannot be parsed as markup.
+        $script:markupTokens = [ordered]@{}
+        $script:markupTokenIndex = 0
+        $script:markupDepth = 0
+        $markupPattern = '\x1b\[[0-9;?]*[ -/]*[@-~]|\[\[[^\[\]\r\n]*\]\]|(?<!\[)\[[^\[\]\r\n]*\](?!\])'
+        $result = [regex]::Replace($result, $markupPattern, {
+            param($match)
+            $token = $match.Value
+            $isValid = $token.StartsWith('[[') -or
+                $token.StartsWith(([string][char]27 + '['), [System.StringComparison]::Ordinal)
+            if ($token -eq '[/]') {
+                $isValid = $script:markupDepth -gt 0
+                if ($isValid) {
+                    $script:markupDepth--
+                }
+            } elseif (-not $isValid) {
+                try {
+                    $null = [Spectre.Console.Markup]::new("${token}text[/]")
+                    $isValid = $result.IndexOf('[/]', $match.Index + $match.Length) -ge 0
+                    if ($isValid) {
+                        $script:markupDepth++
+                    }
+                } catch {
+                    $isValid = $false
+                }
+            }
+            if (-not $isValid) {
+                $token
+            } else {
+                $placeholder = [string][char]31 + "MARKUP${markupTokenIndex}" + [char]31
+                $markupTokens[$placeholder] = $token
+                $script:markupTokenIndex++
+                $placeholder
+            }
+        })
+        $result = [Spectre.Console.Markup]::Escape($result)
+        foreach ($placeholder in $markupTokens.Keys) {
+            $result = $result.Replace($placeholder, $markupTokens[$placeholder])
+        }
+
+        $result
     }
 }

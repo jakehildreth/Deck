@@ -240,7 +240,7 @@ function ConvertTo-DeckSemanticSlide {
         )
 
         $segments = if ($Content) {
-            @(ConvertTo-CodeBlockSegments -Content $Content -IncludeImages:$IncludeImages)
+            @(ConvertTo-CodeBlockSegment -Content $Content -IncludeImages:$IncludeImages)
         } else {
             @()
         }
@@ -414,7 +414,7 @@ function ConvertTo-DeckSemanticSlide {
         }
     }
 
-    $segments = @(ConvertTo-CodeBlockSegments -Content $Slide.Content -IncludeImages)
+    $segments = @(ConvertTo-CodeBlockSegment -Content $Slide.Content -IncludeImages)
     $imageSegment = $segments | Where-Object Type -eq 'Image' | Select-Object -First 1
     $isImageSlide = $Slide.Content -match '!\[[^\]]*\]\([^)]+\)' -and
         ($Slide.Content -replace '!\[[^\]]*\]\([^)]+\)', '').Trim().Length -gt 0 -and

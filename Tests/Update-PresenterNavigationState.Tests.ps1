@@ -4,7 +4,7 @@ BeforeAll {
     $script:now = [DateTimeOffset]::Parse('2026-01-01T00:00:00Z')
 }
 
-Describe 'Presenter navigation state' {
+Describe 'Presenter navigation state' -Tag 'Integration' {
     It 'Starts at the requested slide with absolute zero bullet counts and notes at the top' {
 
         $state = New-PresenterNavigationState -ProgressiveBulletCounts @(2, 3, 0) -AutoAdvanceMilliseconds @(0, 0, 0) -StartSlide 2 -Now $now

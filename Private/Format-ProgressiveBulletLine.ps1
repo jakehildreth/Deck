@@ -1,4 +1,4 @@
-function Format-ProgressiveBulletLine {
+﻿function Format-ProgressiveBulletLine {
     <#
     .SYNOPSIS
         Converts a raw bullet line to Spectre markup, applying the fade tone.
@@ -33,7 +33,7 @@ function Format-ProgressiveBulletLine {
         absent, the line renders at full strength.
 
     .PARAMETER FadeColor
-        The validated fade color name (already resolved via Get-SpectreColorFromSettings).
+        The validated fade color name (already resolved via Get-SpectreColorFromSetting).
         When null or empty, the adaptive 'dim' style is used.
 
     .EXAMPLE
@@ -60,6 +60,7 @@ function Format-ProgressiveBulletLine {
         are untouched, so markup stays balanced.
     #>
     [CmdletBinding()]
+    [OutputType([string])]
     param(
         [Parameter(Mandatory = $true, ParameterSetName = 'Text')]
         [AllowEmptyString()]
@@ -77,26 +78,24 @@ function Format-ProgressiveBulletLine {
         [string]$FadeColor
     )
 
-    process {
-        $converted = if ($PSCmdlet.ParameterSetName -eq 'Semantic') {
-            $SemanticLine.Indentation + '• ' + (ConvertTo-SpectreMarkup -Inlines $SemanticLine.Inlines)
-        } else {
-            ConvertTo-SpectreMarkup -Text $Line
-        }
+    $converted = if ($PSCmdlet.ParameterSetName -eq 'Semantic') {
+        $SemanticLine.Indentation + '• ' + (ConvertTo-SpectreMarkup -Inlines $SemanticLine.Inlines)
+    } else {
+        ConvertTo-SpectreMarkup -Text $Line
+    }
 
-        if (-not $Fade.IsPresent) {
-            return $converted
-        }
-
-        if ([string]::IsNullOrWhiteSpace($FadeColor)) {
-            # Adaptive fade: dim composes over existing foreground colors
-            return "[dim]$converted[/]"
-        }
-
+    if (-not $Fade.IsPresent) {
+        $converted
+    } elseif ([string]::IsNullOrWhiteSpace($FadeColor)) {
+        # Adaptive fade: dim composes over existing foreground colors
+        "[dim]$converted[/]"
+    } else {
         # Fixed fade color takes precedence: rewrite inner foreground-color open tags
         # to the fade color, retaining any background (` on <color>`) suffix. The
         # negative lookahead keeps decorations, links, and closing [/] tags intact.
-        $recolored = $converted -replace "\[(?!(?:bold|italic|strikethrough|underline|dim|invert|conceal|slowblink|rapidblink|link|/))(?:[a-zA-Z][a-zA-Z0-9]*)(\s+on\s+[^\]]+)?\]", "[$FadeColor`${1}]"
-        return "[$FadeColor]$recolored[/]"
+        $fadePattern = "\[(?!(?:bold|italic|strikethrough|underline|dim|invert|conceal|slowblink|" +
+            "rapidblink|link|/))(?:[a-zA-Z][a-zA-Z0-9]*)(\s+on\s+[^\]]+)?\]"
+        $recolored = $converted -replace $fadePattern, "[$FadeColor`${1}]"
+        "[$FadeColor]$recolored[/]"
     }
 }

@@ -2,17 +2,17 @@ BeforeAll {
     $modulePath = Split-Path -Parent $PSScriptRoot
     Import-Module PwshSpectreConsole -ErrorAction Stop
 
-    . (Join-Path $modulePath 'Private/Get-TerminalDimensions.ps1')
-    . (Join-Path $modulePath 'Private/Get-BorderStyleFromSettings.ps1')
-    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSettings.ps1')
-    . (Join-Path $modulePath 'Private/Get-PaginationText.ps1')
+    . (Join-Path $modulePath 'Private/Get-TerminalDimension.ps1')
+    . (Join-Path $modulePath 'Private/Get-BorderStyleFromSetting.ps1')
+    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSetting.ps1')
+    . (Join-Path $modulePath 'Private/Format-PaginationText.ps1')
     . (Join-Path $modulePath 'Private/New-FigletText.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-SpectreMarkup.ps1')
     . (Join-Path $modulePath 'Private/Resolve-FadeStyle.ps1')
     . (Join-Path $modulePath 'Private/Format-ProgressiveBulletLine.ps1')
     . (Join-Path $modulePath 'Private/New-CodeBlockPanel.ps1')
     . (Join-Path $modulePath 'Private/New-TableRenderable.ps1')
-    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegments.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegment.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-DeckSemanticSlide.ps1')
     . (Join-Path $modulePath 'Private/Show-ImageSlide.ps1')
 
@@ -28,13 +28,13 @@ BeforeAll {
         $writer.ToString()
     }
 
-    Mock Get-TerminalDimensions { @{ Width = 120; Height = 40 } }
+    Mock Get-TerminalDimension { @{ Width = 120; Height = 40 } }
     Mock Get-SpectreRenderableSize { [PSCustomObject]@{ Width = 20; Height = 10 } }
     Mock Get-SpectreImage { [Spectre.Console.Text]::new('image') }
     Mock Out-SpectreHost { param($Data) $script:rendered = $Data }
 }
 
-Describe 'Show-ImageSlide' {
+Describe 'Show-ImageSlide' -Tag 'Unit' {
     BeforeEach {
         $script:rendered = $null
     }
@@ -46,7 +46,7 @@ Describe 'Show-ImageSlide' {
             Content = "### Diagram`n`n* first`n* second`n`n![Architecture](images/architecture.png)"
         }
         $model = ConvertTo-DeckSemanticSlide -Slide $slide -Settings @{} -VisibleBullets 1
-        Mock ConvertTo-CodeBlockSegments { throw 'Semantic rendering must not reparse source' }
+        Mock ConvertTo-CodeBlockSegment { throw 'Semantic rendering must not reparse source' }
 
         { Show-ImageSlide -SemanticSlide $model -Slide $slide -Settings @{ foreground = 'white'; h3 = 'default' } } | Should -Not -Throw
 
@@ -68,6 +68,16 @@ Describe 'Show-ImageSlide' {
         $image.IsDecorative | Should -BeTrue
         $image.Source | Should -Be '![](images/decorative.png)'
         $image.SourceFile | Should -Be $slide.SourceFile
+    }
+
+    It 'Rejects a slide without an image' {
+        $slide = [PSCustomObject]@{
+            Number  = 1
+            Content = 'Text only'
+        }
+
+        { Show-ImageSlide -Slide $slide -Settings @{} } |
+            Should -Throw -ExpectedMessage '*Image slide requires an image using*' -ErrorId 'ImageSlideImageMissing,Show-ImageSlide'
     }
 
     Context 'When code fences contain image examples' {

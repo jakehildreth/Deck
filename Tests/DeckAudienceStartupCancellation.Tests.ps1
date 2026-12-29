@@ -11,14 +11,14 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Start-DeckAudienceConnection.ps1"
     . "$PSScriptRoot/../Private/Complete-DeckAudienceConnection.ps1"
     . "$PSScriptRoot/../Private/Show-DeckAudienceSnapshot.ps1"
-    . "$PSScriptRoot/../Private/Get-TerminalDimensions.ps1"
+    . "$PSScriptRoot/../Private/Get-TerminalDimension.ps1"
     . "$PSScriptRoot/../Private/Test-DeckTerminalRenderingCapability.ps1"
     . "$PSScriptRoot/../Private/Test-DeckAudienceCapability.ps1"
     . "$PSScriptRoot/../Private/Start-DeckAudience.ps1"
     Mock Test-DeckAudienceCapability { }
 }
 
-Describe 'Audience startup cancellation' {
+Describe 'Audience startup cancellation' -Tag 'Integration' {
     It 'Cancels a pending connection attempt locally' {
         $endpoint = if ($IsWindows) {
             "deck-audience-cancel-$([guid]::NewGuid().ToString('N'))"

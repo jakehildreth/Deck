@@ -3,7 +3,8 @@ function Start-DeckPresenterHandshake {
     .SYNOPSIS
         Starts a nonblocking presenter audience handshake.
     .DESCRIPTION
-        Starts an asynchronous audience-hello read and retains the sanitized presentation and absolute snapshot for subsequent frame writes.
+        Starts an asynchronous audience-hello read and retains the sanitized presentation and absolute snapshot
+        for subsequent frame writes.
     .PARAMETER Session
         The presenter session and its endpoint identity.
     .PARAMETER Listener
@@ -17,13 +18,33 @@ function Start-DeckPresenterHandshake {
     .PARAMETER AlreadyConnected
         Rejects a valid additional audience with an already-connected reason instead of sending deck content.
     .EXAMPLE
-        $handshake = Start-DeckPresenterHandshake -Session $session -Presentation $presentation -Snapshot $snapshot -Revision 4
+        $parameters = @{
+            Session = $session
+            Presentation = $presentation
+            Snapshot = $snapshot
+            Revision = 4
+        }
+        $handshake = Start-DeckPresenterHandshake @parameters
         Starts a normal reconnect handshake.
     .EXAMPLE
-        $handshake = Start-DeckPresenterHandshake -Session $session -Listener $secondary -Presentation $presentation -Snapshot $snapshot -Revision 4 -AlreadyConnected
+        $parameters = @{
+            Session = $session
+            Listener = $secondary
+            Presentation = $presentation
+            Snapshot = $snapshot
+            Revision = 4
+            AlreadyConnected = $true
+        }
+        $handshake = Start-DeckPresenterHandshake @parameters
         Starts a rejection handshake for a second simultaneous audience.
     .EXAMPLE
-        $handshake = Start-DeckPresenterHandshake -Session $session -Presentation $presentation -Snapshot $snapshot -Revision 0
+        $parameters = @{
+            Session = $session
+            Presentation = $presentation
+            Snapshot = $snapshot
+            Revision = 0
+        }
+        $handshake = Start-DeckPresenterHandshake @parameters
         Starts the initial audience handshake after the listener connects.
     .OUTPUTS
         System.Management.Automation.PSCustomObject
@@ -32,6 +53,10 @@ function Start-DeckPresenterHandshake {
         The function never waits for peer IO. The caller polls completion while continuing presenter navigation.
     #>
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Only constructs pending state; the caller owns the handshake action.')]
     param(
         [Parameter(Mandatory = $true)]
         [object]$Session,
@@ -59,7 +84,7 @@ function Start-DeckPresenterHandshake {
     }
     $read = Start-DeckProtocolRead -Stream $Listener -ExpectedMessageType 'audienceHello'
     Write-Verbose 'Presenter handshake stage: Hello (waiting for audienceHello)'
-    return [pscustomobject]@{
+    [pscustomobject]@{
         Session = $Session
         Listener = $Listener
         Presentation = $Presentation

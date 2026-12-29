@@ -160,7 +160,7 @@ function ConvertTo-DeckSemanticHtml {
             return $candidate.ToLowerInvariant()
         }
         if (-not [string]::IsNullOrWhiteSpace($candidate)) {
-            $spectreColor = Get-SpectreColorFromSettings -ColorName $candidate -SettingName 'PDF'
+            $spectreColor = Get-SpectreColorFromSetting -ColorName $candidate -SettingName 'PDF'
             if ($spectreColor) {
                 return '#{0:x2}{1:x2}{2:x2}' -f $spectreColor.R, $spectreColor.G, $spectreColor.B
             }

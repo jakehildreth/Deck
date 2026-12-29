@@ -12,6 +12,10 @@
     PowerShellVersion='7.4'
     PrivateData=@{
         PSData=@{
+            IconUri='https://raw.githubusercontent.com/jakehildreth/Deck/main/Deck.png'
+            LicenseUri='https://github.com/jakehildreth/Deck/blob/main/LICENSE'
+            ProjectUri='https://github.com/jakehildreth/Deck'
+            ReleaseNotes='https://github.com/jakehildreth/Deck/blob/main/CHANGELOG.MD'
             RequireLicenseAcceptance=$false
             Tags=@('Windows',                'MacOS',                'Linux')
         }

@@ -53,22 +53,16 @@ function Get-TerminalSyncSupport {
     [OutputType([bool])]
     param()
 
-    process {
-        # Windows Terminal sets WT_SESSION to a GUID when active
-        if (-not [string]::IsNullOrEmpty($env:WT_SESSION)) {
-            return $true
-        }
-
+    # Windows Terminal sets WT_SESSION to a GUID when active
+    if (-not [string]::IsNullOrEmpty($env:WT_SESSION)) {
+        $true
+    } elseif ($env:TERM_PROGRAM -in 'iTerm.app', 'WezTerm', 'ghostty') {
         # iTerm2, WezTerm, and Ghostty advertise via TERM_PROGRAM
-        if ($env:TERM_PROGRAM -in 'iTerm.app', 'WezTerm', 'ghostty') {
-            return $true
-        }
-
+        $true
+    } elseif ($env:TERM -in 'xterm-kitty', 'xterm-ghostty') {
         # Kitty and Ghostty set unique TERM values
-        if ($env:TERM -in 'xterm-kitty', 'xterm-ghostty') {
-            return $true
-        }
-
-        return $false
+        $true
+    } else {
+        $false
     }
 }

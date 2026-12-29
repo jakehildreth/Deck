@@ -1,13 +1,14 @@
 BeforeAll {
     # Import the private function directly for testing
     $modulePath = Split-Path -Parent $PSScriptRoot
-    . (Join-Path $modulePath 'Private/Get-TerminalDimensions.ps1')
-    . (Join-Path $modulePath 'Private/Get-BorderStyleFromSettings.ps1')
-    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSettings.ps1')
-    . (Join-Path $modulePath 'Private/Get-PaginationText.ps1')
+    . (Join-Path $modulePath 'Private/Get-TerminalDimension.ps1')
+    . (Join-Path $modulePath 'Private/Get-BorderStyleFromSetting.ps1')
+    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSetting.ps1')
+    . (Join-Path $modulePath 'Private/Format-PaginationText.ps1')
     . (Join-Path $modulePath 'Private/New-FigletText.ps1')
-    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegments.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegment.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-DeckSemanticSlide.ps1')
+    . (Join-Path $modulePath 'Private/Resolve-DeckHeadingFont.ps1')
     . (Join-Path $modulePath 'Private/Show-SectionSlide.ps1')
 
     # Import dependency for type availability
@@ -36,7 +37,7 @@ Describe 'ConvertTo-DeckSemanticSlide' {
     }
 }
 
-Describe 'Show-SectionSlide' {
+Describe 'Show-SectionSlide' -Tag 'Unit' {
     It 'Adapts semantic section inlines while preserving literal figlet fallbacks' {
         $slide = [PSCustomObject]@{
             Content = '## **Deck** <magenta>rocks</magenta> [site](https://example.com)'
@@ -77,6 +78,22 @@ Describe 'Show-SectionSlide' {
         }
     }
 
+    Context 'Shared heading font resolution' {
+        It 'Passes the resolved section font to the figlet renderer' {
+            $slide = [pscustomobject]@{ Number = 1; Content = '## Section'; IsBlank = $false }
+            $settings = @{ foreground = 'white'; h2 = 'shared' }
+            Mock Resolve-DeckHeadingFont { 'TestDrive:\shared.flf' }
+            Mock New-FigletText { [Spectre.Console.FigletText]::new($Text) }
+            Mock Get-TerminalDimension { @{ Width = 80; Height = 24 } }
+            Mock Out-SpectreHost { }
+
+            Show-SectionSlide -Slide $slide -Settings $settings
+
+            Should -Invoke Resolve-DeckHeadingFont -Exactly 1 -ParameterFilter { $HeadingLevel -eq 2 -and $Section }
+            Should -Invoke New-FigletText -Exactly 1 -ParameterFilter { $FontPath -eq 'TestDrive:\shared.flf' }
+        }
+    }
+
     Context 'When slide content is invalid' {
         BeforeAll {
             $settings = @{
@@ -92,7 +109,7 @@ Describe 'Show-SectionSlide' {
             }
             
             { Show-SectionSlide -Slide $slide -Settings $settings } | 
-                Should -Throw -ExpectedMessage '*does not contain a valid ## heading*'
+                Should -Throw -ExpectedMessage '*does not contain a valid ## heading*' -ErrorId 'SectionSlideHeadingMissing,Show-SectionSlide'
         }
 
         It 'Should throw error when slide has # heading instead of ##' {
@@ -103,7 +120,7 @@ Describe 'Show-SectionSlide' {
             }
             
             { Show-SectionSlide -Slide $slide -Settings $settings } | 
-                Should -Throw -ExpectedMessage '*does not contain a valid ## heading*'
+                Should -Throw -ExpectedMessage '*does not contain a valid ## heading*' -ErrorId 'SectionSlideHeadingMissing,Show-SectionSlide'
         }
 
         It 'Should throw error when slide has ### heading instead of ##' {
@@ -114,7 +131,7 @@ Describe 'Show-SectionSlide' {
             }
             
             { Show-SectionSlide -Slide $slide -Settings $settings } | 
-                Should -Throw -ExpectedMessage '*does not contain a valid ## heading*'
+                Should -Throw -ExpectedMessage '*does not contain a valid ## heading*' -ErrorId 'SectionSlideHeadingMissing,Show-SectionSlide'
         }
     }
 

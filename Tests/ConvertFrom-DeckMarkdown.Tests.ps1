@@ -6,7 +6,7 @@ BeforeAll {
     New-Item -Path $script:testDir -ItemType Directory -Force | Out-Null
 }
 
-Describe 'ConvertFrom-DeckMarkdown' {
+Describe 'ConvertFrom-DeckMarkdown' -Tag 'Unit' {
     Context 'When parsing markdown with YAML frontmatter' {
         BeforeAll {
             $testFile = Join-Path $script:testDir 'test-with-yaml.md'
@@ -463,6 +463,90 @@ Content here
         }
     }
 
+    Context 'When parsing fenced code blocks' {
+        It 'Rejects an unclosed fence with its source line number' {
+            $testFile = Join-Path $script:testDir 'unclosed-code-fence.md'
+            $content = @'
+# First
+
+---
+
+# Second
+
+```powershell
+Get-Process
+'@
+            Set-Content -Path $testFile -Value $content
+
+            { ConvertFrom-DeckMarkdown -Path $testFile } |
+                Should -Throw -ExpectedMessage 'Unclosed code fence at line 7' -ErrorId 'UnclosedCodeFence,ConvertFrom-DeckMarkdown'
+        }
+
+        It 'Includes removed YAML frontmatter in the unclosed fence source line' {
+            $testFile = Join-Path $script:testDir 'unclosed-code-fence-with-frontmatter.md'
+            $content = @'
+---
+background: black
+foreground: white
+---
+# Deck
+
+```powershell
+Get-Process
+'@
+            Set-Content -Path $testFile -Value $content
+
+            $throwParameters = @{
+                ExpectedMessage = 'Unclosed code fence at line 7'
+                ErrorId = 'UnclosedCodeFence,ConvertFrom-DeckMarkdown'
+            }
+            { ConvertFrom-DeckMarkdown -Path $testFile } |
+                Should -Throw @throwParameters
+        }
+
+        It 'Counts a blank line consumed after YAML frontmatter in the unclosed fence source line' {
+            $testFile = Join-Path $script:testDir 'unclosed-code-fence-after-frontmatter-blank-line.md'
+            $content = @'
+---
+background: black
+---
+
+# Deck
+
+```powershell
+Get-Process
+'@
+            Set-Content -Path $testFile -Value $content
+
+            $throwParameters = @{
+                ExpectedMessage = 'Unclosed code fence at line 7'
+                ErrorId = 'UnclosedCodeFence,ConvertFrom-DeckMarkdown'
+            }
+            { ConvertFrom-DeckMarkdown -Path $testFile } |
+                Should -Throw @throwParameters
+        }
+
+        It 'Requires a closing fence with the same number of backticks' {
+            $testFile = Join-Path $script:testDir 'matched-length-code-fence.md'
+            $content = @'
+# Fenced example
+
+````markdown
+```
+---
+```
+````
+'@
+            Set-Content -Path $testFile -Value $content
+
+            $result = ConvertFrom-DeckMarkdown -Path $testFile -WarningAction SilentlyContinue
+
+            $result.Slides | Should -HaveCount 1
+            $result.Slides[0].Content | Should -Match '````markdown'
+            $result.Slides[0].Content | Should -Match '---'
+        }
+    }
+
     Context 'When parsing speaker notes' {
         It 'Should reject an unclosed notes block instead of exposing it as slide content' {
             $testFile = Join-Path $script:testDir 'speaker-notes-unclosed.md'
@@ -475,7 +559,7 @@ Visible content.
             Set-Content -Path $testFile -Value $content
 
             { ConvertFrom-DeckMarkdown -Path $testFile } |
-                Should -Throw '*Unclosed speaker notes block*'
+                Should -Throw -ExpectedMessage '*Unclosed speaker notes block*' -ErrorId 'UnclosedSpeakerNotes,ConvertFrom-DeckMarkdown'
         }
 
         It 'Should extract case-insensitive multiline notes with flexible delimiter whitespace' {

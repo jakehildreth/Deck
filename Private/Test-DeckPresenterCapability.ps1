@@ -3,7 +3,8 @@ function Test-DeckPresenterCapability {
     .SYNOPSIS
         Validates presenter terminal capabilities and dimensions.
     .DESCRIPTION
-        Checks interactive host access, UTF-8 output, Spectre availability, and the 77x17 minimum presenter terminal.
+        Checks interactive host access, UTF-8 output, Spectre availability, and the 77x17 minimum presenter
+        terminal.
     .PARAMETER Width
         Terminal width. Zero reads the current host dimension.
     .PARAMETER Height
@@ -23,6 +24,7 @@ function Test-DeckPresenterCapability {
         No terminal-brand allowlist or optional terminal feature is required.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [ValidateRange(0, [int]::MaxValue)]
         [int]$Width = 0,
@@ -34,14 +36,27 @@ function Test-DeckPresenterCapability {
     if ($Width -eq 0 -or $Height -eq 0) {
         try {
             if ([Console]::IsInputRedirected) {
-                throw [System.InvalidOperationException]::new('Presenter mode requires interactive keyboard input.')
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new('Presenter mode requires interactive keyboard input.'),
+                    'PresenterKeyboardInputRequired',
+                    [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                    $Host
+                )
+                $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
             if ([Console]::IsOutputRedirected) {
-                throw [System.InvalidOperationException]::new('Presenter mode requires an interactive terminal display.')
+                $errorRecord = [System.Management.Automation.ErrorRecord]::new(
+                    [System.InvalidOperationException]::new(
+                        'Presenter mode requires an interactive terminal display.'),
+                    'PresenterTerminalDisplayRequired',
+                    [System.Management.Automation.ErrorCategory]::InvalidOperation,
+                    $Host
+                )
+                $PSCmdlet.ThrowTerminatingError($errorRecord)
             }
             $rawUi = $Host.UI.RawUI
             $null = $rawUi.KeyAvailable
-            $dimensions = Get-TerminalDimensions
+            $dimensions = Get-TerminalDimension
             if ($Width -eq 0) { $Width = $dimensions.Width }
             if ($Height -eq 0) { $Height = $dimensions.Height + 1 }
         } catch {
@@ -69,7 +84,8 @@ function Test-DeckPresenterCapability {
 
     if ($Width -lt 77 -or $Height -lt 17) {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.InvalidOperationException]::new("Presenter mode requires a 77x17 terminal. Current dimensions are ${Width}x${Height}."),
+            [System.InvalidOperationException]::new(
+                "Presenter mode requires a 77x17 terminal. Current dimensions are ${Width}x${Height}."),
             'PresenterTerminalTooSmall',
             [System.Management.Automation.ErrorCategory]::InvalidOperation,
             @{ Width = $Width; Height = $Height }

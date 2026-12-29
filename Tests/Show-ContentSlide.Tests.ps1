@@ -1,18 +1,19 @@
 BeforeAll {
     # Import the private function directly for testing
     $modulePath = Split-Path -Parent $PSScriptRoot
-    . (Join-Path $modulePath 'Private/Get-TerminalDimensions.ps1')
-    . (Join-Path $modulePath 'Private/Get-BorderStyleFromSettings.ps1')
-    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSettings.ps1')
-    . (Join-Path $modulePath 'Private/Get-PaginationText.ps1')
+    . (Join-Path $modulePath 'Private/Get-TerminalDimension.ps1')
+    . (Join-Path $modulePath 'Private/Get-BorderStyleFromSetting.ps1')
+    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSetting.ps1')
+    . (Join-Path $modulePath 'Private/Format-PaginationText.ps1')
     . (Join-Path $modulePath 'Private/New-FigletText.ps1')
+    . (Join-Path $modulePath 'Private/Resolve-DeckHeadingFont.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-SpectreMarkup.ps1')
     . (Join-Path $modulePath 'Private/Resolve-FadeStyle.ps1')
     . (Join-Path $modulePath 'Private/Format-ProgressiveBulletLine.ps1')
     . (Join-Path $modulePath 'Private/New-CodeBlockPanel.ps1')
     . (Join-Path $modulePath 'Private/New-TableRenderable.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-TableCell.ps1')
-    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegments.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegment.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-DeckSemanticSlide.ps1')
     . (Join-Path $modulePath 'Private/Show-ContentSlide.ps1')
 
@@ -24,7 +25,7 @@ BeforeAll {
     Mock Get-SpectreRenderableSize { [PSCustomObject]@{ Width = 80; Height = 10 } }
 }
 
-Describe 'Show-ContentSlide' {
+Describe 'Show-ContentSlide' -Tag 'Unit' {
     It 'Renders a semantic content slide without reparsing its source' {
         $slide = [PSCustomObject]@{
             Number = 1
@@ -369,6 +370,20 @@ Get-Process
 
             Should -Invoke Format-ProgressiveBulletLine -Times 1 -Exactly -ParameterFilter { $SemanticLine.Source -like '* first' -and $Fade }
             Should -Invoke Format-ProgressiveBulletLine -Times 1 -Exactly -ParameterFilter { $SemanticLine.Source -like '* second' -and -not $Fade }
+        }
+    }
+
+    Context 'Shared heading font resolution' {
+        It 'Passes the resolved content font to the figlet renderer' {
+            $slide = [pscustomobject]@{ Number = 1; Content = '### Header'; IsBlank = $false }
+            $settings = @{ foreground = 'white'; h3 = 'shared' }
+            Mock Resolve-DeckHeadingFont { 'TestDrive:\shared.flf' }
+            Mock New-FigletText { [Spectre.Console.FigletText]::new($Text) }
+
+            Show-ContentSlide -Slide $slide -Settings $settings
+
+            Should -Invoke Resolve-DeckHeadingFont -Exactly 1 -ParameterFilter { $HeadingLevel -eq 3 }
+            Should -Invoke New-FigletText -Exactly 1 -ParameterFilter { $FontPath -eq 'TestDrive:\shared.flf' }
         }
     }
 

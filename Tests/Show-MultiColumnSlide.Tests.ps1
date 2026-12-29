@@ -1,14 +1,14 @@
 BeforeAll {
     $modulePath = Split-Path -Parent $PSScriptRoot
-    . (Join-Path $modulePath 'Private/Get-TerminalDimensions.ps1')
-    . (Join-Path $modulePath 'Private/Get-BorderStyleFromSettings.ps1')
-    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSettings.ps1')
-    . (Join-Path $modulePath 'Private/Get-PaginationText.ps1')
+    . (Join-Path $modulePath 'Private/Get-TerminalDimension.ps1')
+    . (Join-Path $modulePath 'Private/Get-BorderStyleFromSetting.ps1')
+    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSetting.ps1')
+    . (Join-Path $modulePath 'Private/Format-PaginationText.ps1')
     . (Join-Path $modulePath 'Private/New-FigletText.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-SpectreMarkup.ps1')
     . (Join-Path $modulePath 'Private/Resolve-FadeStyle.ps1')
     . (Join-Path $modulePath 'Private/Format-ProgressiveBulletLine.ps1')
-    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegments.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegment.ps1')
     . (Join-Path $modulePath 'Private/New-CodeBlockPanel.ps1')
     . (Join-Path $modulePath 'Private/New-TableRenderable.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-TableCell.ps1')
@@ -21,7 +21,7 @@ BeforeAll {
     Mock Get-SpectreRenderableSize { [PSCustomObject]@{ Width = 80; Height = 10 } }
 }
 
-Describe 'Show-MultiColumnSlide' {
+Describe 'Show-MultiColumnSlide' -Tag 'Unit' {
     It 'Renders semantic mixed columns without reparsing their source' {
         $slide = [PSCustomObject]@{
             Number = 1
@@ -45,16 +45,15 @@ Get-Process
 '@
         }
         $model = ConvertTo-DeckSemanticSlide -Slide $slide -Settings @{ fadeBullets = $true } -VisibleBullets 1
-        Mock ConvertTo-CodeBlockSegments { throw 'Semantic rendering must not reparse source' }
+        Mock ConvertTo-CodeBlockSegment { throw 'Semantic rendering must not reparse source' }
         Mock Get-SpectreImage { throw 'Multi-column images retain their literal terminal representation' }
 
         { Show-MultiColumnSlide -SemanticSlide $model -Slide $slide -Settings @{ foreground = 'white'; fadeBullets = $true } } | Should -Not -Throw
 
         Should -Invoke Out-SpectreHost -Times 1 -Exactly
-        Should -Invoke ConvertTo-CodeBlockSegments -Times 0 -Exactly
+        Should -Invoke ConvertTo-CodeBlockSegment -Times 0 -Exactly
         Should -Invoke Get-SpectreImage -Times 0 -Exactly
     }
-
     BeforeAll {
         $mockSettings = @{
             background = 'Black'

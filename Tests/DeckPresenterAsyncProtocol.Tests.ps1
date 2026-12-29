@@ -9,7 +9,7 @@ BeforeAll {
     . "$PSScriptRoot/../Private/Complete-DeckProtocolRead.ps1"
 }
 
-Describe 'Asynchronous Deck protocol IO' {
+Describe 'Asynchronous Deck protocol IO' -Tag 'Integration' {
     It 'Writes and reads an absolute navigation snapshot without blocking the caller' {
         $stream = [System.IO.MemoryStream]::new()
         $snapshot = [ordered]@{ slideIndex = 2; visibleBulletCounts = @(0, 1, 0) }

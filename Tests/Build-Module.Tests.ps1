@@ -39,7 +39,7 @@ BeforeAll {
     }
 }
 
-Describe 'Build-Module gallery publishing' {
+Describe 'Build-Module gallery publishing' -Tag 'Unit' {
     It 'Should fail the process when PSGallery credentials are missing' {
         $result = Invoke-IsolatedGalleryBuild -Scenario 'MissingCredential'
 
@@ -63,7 +63,7 @@ Describe 'Build-Module gallery publishing' {
     }
 }
 
-Describe 'Build-Module clean child process invocation' {
+Describe 'Build-Module clean child process invocation' -Tag 'Unit' {
     BeforeEach {
         $script:reinvokeLog = Join-Path $TestDrive 'reinvoke.json'
         $previousLog = $env:DECK_TEST_REINVOKE_LOG
@@ -115,7 +115,7 @@ Describe 'Build-Module clean child process invocation' {
     }
 }
 
-Describe 'Build-Module PDF engine packaging' {
+Describe 'Build-Module PDF engine packaging' -Tag 'Unit' {
     AfterEach {
         Remove-Variable -Name DeckTestPdfEngineArguments -Scope Global -ErrorAction SilentlyContinue
     }
@@ -159,7 +159,7 @@ Describe 'Build-Module PDF engine packaging' {
     }
 }
 
-Describe 'Build-Module gallery dependencies' {
+Describe 'Build-Module gallery dependencies' -Tag 'Unit' {
     AfterEach {
         Remove-Variable -Name DeckTestExternalModules, DeckTestSkippedModules -Scope Global -ErrorAction SilentlyContinue
     }

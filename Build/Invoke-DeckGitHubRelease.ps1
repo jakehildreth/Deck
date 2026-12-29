@@ -41,6 +41,7 @@ function Invoke-DeckGitHubRelease {
     None. Writes host messages only.
     #>
     [CmdletBinding(SupportsShouldProcess)]
+    [OutputType([void])]
     param (
         [Parameter(Mandatory)]
         [string]$ArtefactRoot,
@@ -90,7 +91,9 @@ function Invoke-DeckGitHubRelease {
 
     if ([string]::IsNullOrEmpty($GitHubSha)) {
         $errorRecord = [System.Management.Automation.ErrorRecord]::new(
-            [System.Exception]::new('-GitHubSha was not provided and $env:GITHUB_SHA is not set. GitHub releases must be created from GitHub Actions.'),
+            [System.Exception]::new(
+                '-GitHubSha was not provided and $env:GITHUB_SHA is not set. ' +
+                'GitHub releases must be created from GitHub Actions.'),
             'MissingGitHubSha',
             [System.Management.Automation.ErrorCategory]::InvalidOperation,
             $PSCmdlet.MyInvocation
@@ -117,7 +120,7 @@ function Invoke-DeckGitHubRelease {
     $releaseTag = if ($Prerelease) { "$moduleVersion-$Prerelease" } else { $moduleVersion }
     $releaseName = "Deck $releaseTag"
     $zipName = "Deck-$releaseTag.zip"
-    $zipPath = Join-Path (Split-Path $moduleRoot -Parent) $zipName
+    $zipPath = Join-Path -Path (Split-Path $moduleRoot -Parent) -ChildPath $zipName
     $releasesUri = "https://api.github.com/repos/$GitHubOwner/$GitHubRepository/releases"
 
     if (-not $PSCmdlet.ShouldProcess($releasesUri, 'Create GitHub release')) {
@@ -128,8 +131,12 @@ function Invoke-DeckGitHubRelease {
         Remove-Item -Path $zipPath -Force
     }
 
-    $stagingRoot = Join-Path ([System.IO.Path]::GetTempPath()) ([System.Guid]::NewGuid().ToString())
-    $stagingPath = Join-Path $stagingRoot 'Deck'
+    $stagingParameters = @{
+        Path = [System.IO.Path]::GetTempPath()
+        ChildPath = [System.Guid]::NewGuid().ToString()
+    }
+    $stagingRoot = Join-Path @stagingParameters
+    $stagingPath = Join-Path -Path $stagingRoot -ChildPath 'Deck'
     New-Item -ItemType Directory -Path $stagingPath -Force | Out-Null
     Get-ChildItem -Path $moduleRoot | Copy-Item -Destination $stagingPath -Recurse -Force
 
@@ -143,22 +150,43 @@ function Invoke-DeckGitHubRelease {
         name                   = $releaseName
         body                   = "Deck release $releaseTag"
         draft                  = $true
-        prerelease             = [bool]$Prerelease
+        prerelease             = -not [string]::IsNullOrWhiteSpace($Prerelease) -and $Prerelease -ne 'false'
         generate_release_notes = $true
     } | ConvertTo-Json
 
     Write-Host "   [>] Creating GitHub release $releaseTag" -ForegroundColor Yellow
     try {
-        $release = Invoke-RestMethod -Uri $releasesUri -Method Post -Headers $headers -Body $releaseData -ContentType 'application/json'
+        $releaseParameters = @{
+            Uri = $releasesUri
+            Method = 'Post'
+            Headers = $headers
+            Body = $releaseData
+            ContentType = 'application/json'
+        }
+        $release = Invoke-RestMethod @releaseParameters
         Write-Host "   [+] GitHub release created" -ForegroundColor Green
 
         $uploadUri = $release.upload_url -replace '{\?name,[^}]*}', "?name=$zipName"
         Write-Host "   [>] Uploading $zipName to GitHub release" -ForegroundColor Yellow
-        Invoke-RestMethod -Uri $uploadUri -Method Post -Headers $headers -InFile $zipPath -ContentType 'application/zip' | Out-Null
+        $uploadParameters = @{
+            Uri = $uploadUri
+            Method = 'Post'
+            Headers = $headers
+            InFile = $zipPath
+            ContentType = 'application/zip'
+        }
+        Invoke-RestMethod @uploadParameters | Out-Null
         Write-Host "   [+] Uploaded $zipName to GitHub release" -ForegroundColor Green
 
         $publishData = @{ draft = $false } | ConvertTo-Json
-        Invoke-RestMethod -Uri "$releasesUri/$($release.id)" -Method Patch -Headers $headers -Body $publishData -ContentType 'application/json' | Out-Null
+        $publishParameters = @{
+            Uri = "$releasesUri/$($release.id)"
+            Method = 'Patch'
+            Headers = $headers
+            Body = $publishData
+            ContentType = 'application/json'
+        }
+        Invoke-RestMethod @publishParameters | Out-Null
         Write-Host "   [+] GitHub release published" -ForegroundColor Green
     } catch {
         Write-Host "   [x] GitHub release failed: $_" -ForegroundColor Red
@@ -169,16 +197,23 @@ function Invoke-DeckGitHubRelease {
     # True release: delete accumulated prereleases and their tags only after
     # the replacement release and asset are available (ADR 0001).
     if (-not $Prerelease) {
-        $prereleaseReleases = @(Get-DeckPrereleaseReleases -Uri $releasesUri -Headers $headers)
+        $prereleaseReleases = @(Get-DeckPrereleaseRelease -Uri $releasesUri -Headers $headers)
         foreach ($existing in $prereleaseReleases) {
-            Remove-DeckRelease -Release $existing -Owner $GitHubOwner -Repository $GitHubRepository -Headers $headers
+            $removeParameters = @{
+                Release = $existing
+                Owner = $GitHubOwner
+                Repository = $GitHubRepository
+                Headers = $headers
+            }
+            Remove-DeckRelease @removeParameters
         }
     }
 }
 
-function Get-DeckPrereleaseReleases {
+function Get-DeckPrereleaseRelease {
     # Walks every page of the releases endpoint and returns only prereleases.
     [CmdletBinding()]
+    [OutputType([pscustomobject])]
     param (
         [Parameter(Mandatory)]
         [string]$Uri,
@@ -203,6 +238,7 @@ function Get-DeckPrereleaseReleases {
 function Get-DeckNextPageUri {
     # Extracts the rel="next" URL from a GitHub Link header; $null when absent.
     [CmdletBinding()]
+    [OutputType([string])]
     param (
         [Parameter()]
         [AllowNull()]
@@ -215,14 +251,16 @@ function Get-DeckNextPageUri {
     }
     $linkValue = @($LinkHeader) -join ','
     if ($linkValue -match '<([^>]+)>;\s*rel="next"') {
-        return $Matches[1]
+        $Matches[1]
+    } else {
+        return $null
     }
-    return $null
 }
 
 function Remove-DeckRelease {
     # Deletes one release and its git tag.
     [CmdletBinding()]
+    [OutputType([void])]
     param (
         [Parameter(Mandatory)]
         [object]$Release,

@@ -39,14 +39,14 @@ function Test-StrikethroughSupport {
 
     # Explicit override wins over detection
     if ($env:DECK_STRIKETHROUGH) {
-        return $env:DECK_STRIKETHROUGH -eq 'true'
+        $env:DECK_STRIKETHROUGH -eq 'true'
+    } elseif ($env:WT_SESSION) {
+        $true
+    } elseif ($env:TERM_PROGRAM -match '^(iTerm\.app|WezTerm|vscode|ghostty|Apple_Terminal)$') {
+        $true
+    } elseif ($env:TERM -match '(xterm|screen|tmux)-256color') {
+        $true
+    } else {
+        $false
     }
-
-    if ($env:WT_SESSION) { return $true }
-
-    if ($env:TERM_PROGRAM -match '^(iTerm\.app|WezTerm|vscode|ghostty|Apple_Terminal)$') { return $true }
-
-    if ($env:TERM -match '(xterm|screen|tmux)-256color') { return $true }
-
-    return $false
 }

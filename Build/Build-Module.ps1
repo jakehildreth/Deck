@@ -27,9 +27,9 @@ if ($Host.Name -eq 'Visual Studio Code Host' -or
     $passThrough = @('-NoProfile', '-File', $PSCommandPath)
     if ($CalVer) { $passThrough += '-CalVer'; $passThrough += $CalVer }
     if ($Prerelease) { $passThrough += '-Prerelease'; $passThrough += $Prerelease }
-    if ($PublishToPSGallery) { $passThrough += '-PublishToPSGallery' }
+    if ($PublishToPSGallery.IsPresent) { $passThrough += '-PublishToPSGallery' }
     if ($PSGalleryAPIPath) { $passThrough += '-PSGalleryAPIPath'; $passThrough += $PSGalleryAPIPath }
-    if ($PublishToGitHub) { $passThrough += '-PublishToGitHub' }
+    if ($PublishToGitHub.IsPresent) { $passThrough += '-PublishToGitHub' }
 
     $previousPSGalleryAPIKey = $env:PSGALLERY_API_KEY
     $previousGitHubAPIKey = $env:GITHUB_TOKEN
@@ -66,7 +66,7 @@ $CopyrightYear = if ($Calver) { $CalVer.Split('.')[0] } else { (Get-Date -Format
 # Pre-build: explicitly remove the target artefact directory so PSPublishModule
 # does not nest output inside a stale folder. The built-in -DeleteTargetModuleBeforeBuild
 # flag uses backslash paths that fail silently on macOS.
-$cleanTarget = Join-Path $PSScriptRoot '..' 'Artefacts' 'Unpacked' 'Deck'
+$cleanTarget = Join-Path -Path $PSScriptRoot -ChildPath '..' 'Artefacts' 'Unpacked' 'Deck'
 if (Test-Path $cleanTarget) {
     Write-Host "Cleaning $cleanTarget..." -ForegroundColor Cyan
     Remove-Item $cleanTarget -Recurse -Force
@@ -80,7 +80,8 @@ Build-Module -ModuleName 'Deck' {
         GUID                   = '409fc543-77b9-48d6-87cc-8bee16c2a20d'
         Author                 = 'Jake Hildreth'
         CompanyName            = 'Gilmour Technologies Ltd'
-        Copyright              = "(c) 2026 - $CopyrightYear Jake Hildreth @ Gilmour Technologies Ltd. All rights reserved."
+        Copyright              = "(c) 2026 - $CopyrightYear Jake Hildreth @ Gilmour Technologies Ltd. " +
+            'All rights reserved.'
         Description            = 'Deck makes terminal presentations easy!'
         PowerShellVersion      = '7.4'
         Tags                   = @('Windows', 'MacOS', 'Linux')
@@ -91,15 +92,34 @@ Build-Module -ModuleName 'Deck' {
     New-ConfigurationManifest @Manifest
 
     # Add standard module dependencies (directly, but can be used with loop as well)
-    New-ConfigurationModule -Type RequiredModule -Name 'TextMate', 'Microsoft.PowerShell.PSResourceGet' -Guid 'Auto' -Version 'Latest'
+    $moduleParameters = @{
+        Type = 'RequiredModule'
+        Name = 'TextMate', 'Microsoft.PowerShell.PSResourceGet'
+        Guid = 'Auto'
+        Version = 'Latest'
+    }
+    New-ConfigurationModule @moduleParameters
 
-    # Add approved modules, that can be used as a dependency, but only when specific function from those modules is used
+    # Add approved modules that can be dependencies only when specific functions from those modules are used
     # And on that time only that function and dependant functions will be copied over
-    # Keep in mind it has it's limits when "copying" functions such as it should not depend on DLLs or other external files
-    #New-ConfigurationModule -Type ApprovedModule -Name 'PSSharedGoods', 'PSWriteColor', 'Connectimo', 'PSUnifi', 'PSWebToolbox', 'PSMyPassword'
+    # Copying functions has limits; for example, copied functions must not depend on DLLs or external files
+    # $approvedModules = @{
+    #     Type = 'ApprovedModule'
+    #     Name = 'PSSharedGoods', 'PSWriteColor', 'Connectimo', 'PSUnifi', 'PSWebToolbox', 'PSMyPassword'
+    # }
+    # New-ConfigurationModule @approvedModules
 
     #New-ConfigurationModuleSkip -IgnoreFunctionName 'Invoke-Formatter', 'Find-Module' -IgnoreModuleName 'platyPS'
-    New-ConfigurationModuleSkip -IgnoreFunctionName 'Clear-Host', 'Get-TrueColorBg', 'Get-TrueColorFg', 'Format-TextMate', 'Test-TextMate' -IgnoreModuleName 'platyPS', 'Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Archive', 'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Security'
+    $skipParameters = @{
+        IgnoreFunctionName = @(
+            'Clear-Host', 'Get-TrueColorBg', 'Get-TrueColorFg', 'Format-TextMate', 'Test-TextMate'
+        )
+        IgnoreModuleName = @(
+            'platyPS', 'Microsoft.PowerShell.Utility', 'Microsoft.PowerShell.Archive',
+            'Microsoft.PowerShell.Management', 'Microsoft.PowerShell.Security'
+        )
+    }
+    New-ConfigurationModuleSkip @skipParameters
 
     $ConfigurationFormat = [ordered] @{
         RemoveComments                              = $false
@@ -139,11 +159,26 @@ Build-Module -ModuleName 'Deck' {
     New-ConfigurationFormat -ApplyTo 'OnMergePSD1' -PSD1Style 'Minimal'
 
     # configuration for documentation, at the same time it enables documentation processing
-    New-ConfigurationDocumentation -Enable:$false -StartClean -UpdateWhenNew -PathReadme 'Docs\Readme.md' -Path 'Docs'
+    $documentationParameters = @{
+        Enable = $false
+        StartClean = $true
+        UpdateWhenNew = $true
+        PathReadme = 'Docs\Readme.md'
+        Path = 'Docs'
+    }
+    New-ConfigurationDocumentation @documentationParameters
 
     New-ConfigurationImportModule -ImportSelf -ImportRequiredModules
 
-    New-ConfigurationBuild -Enable:$true -SignModule:$false -DeleteTargetModuleBeforeBuild -MergeModuleOnBuild -MergeFunctionsFromApprovedModules -DoNotAttemptToFixRelativePaths
+    $buildParameters = @{
+        Enable = $true
+        SignModule = $false
+        DeleteTargetModuleBeforeBuild = $true
+        MergeModuleOnBuild = $true
+        MergeFunctionsFromApprovedModules = $true
+        DoNotAttemptToFixRelativePaths = $true
+    }
+    New-ConfigurationBuild @buildParameters
 
     New-ConfigurationArtefact -Type Unpacked -Enable -Path "$PSScriptRoot\..\Artefacts\Unpacked"
     New-ConfigurationArtefact -Type Packed -Enable -Path "$PSScriptRoot\..\Artefacts\Packed" -IncludeTagName
@@ -155,20 +190,20 @@ Build-Module -ModuleName 'Deck' {
 }
 
 # ── Post-build: copy fonts into artefact and optionally publish ───────────────
-$artefactPath = Join-Path $PSScriptRoot '..' 'Artefacts' 'Unpacked' 'Deck'
+$artefactPath = Join-Path -Path $PSScriptRoot -ChildPath '..' 'Artefacts' 'Unpacked' 'Deck'
 
-$pdfEngineProject = Join-Path $PSScriptRoot 'PdfEngine' 'Deck.PdfEngine.csproj'
-$pdfEngineOutput = Join-Path $artefactPath 'Lib' 'Core'
+$pdfEngineProject = Join-Path -Path $PSScriptRoot -ChildPath 'PdfEngine' 'Deck.PdfEngine.csproj'
+$pdfEngineOutput = Join-Path -Path $artefactPath -ChildPath 'Lib' 'Core'
 & dotnet publish $pdfEngineProject --configuration Release --output $pdfEngineOutput --nologo --verbosity minimal
 if ($LASTEXITCODE -ne 0) {
     throw "Playwright dependency build failed with exit code $LASTEXITCODE."
 }
 
 Write-Host "Copying Fonts/ into build artefact..." -ForegroundColor Cyan
-Copy-Item -Path (Join-Path $PSScriptRoot '..' 'Fonts') -Destination $artefactPath -Recurse -Force
+Copy-Item -Path (Join-Path -Path $PSScriptRoot -ChildPath '..' 'Fonts') -Destination $artefactPath -Recurse -Force
 Write-Host "Fonts copied." -ForegroundColor Green
 
-if ($PublishToPSGallery) {
+if ($PublishToPSGallery.IsPresent) {
     if ($PSGalleryAPIKey) {
         Publish-PSResource -Path $artefactPath -ApiKey $PSGalleryAPIKey -Repository PSGallery -ErrorAction Stop
     } elseif ($PSGalleryAPIPath) {
@@ -179,8 +214,8 @@ if ($PublishToPSGallery) {
     }
 }
 
-if ($PublishToGitHub) {
-    . (Join-Path $PSScriptRoot 'Invoke-DeckGitHubRelease.ps1')
+if ($PublishToGitHub.IsPresent) {
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Invoke-DeckGitHubRelease.ps1')
     $releaseParams = @{
         ArtefactRoot = $artefactPath
         Prerelease   = $Prerelease

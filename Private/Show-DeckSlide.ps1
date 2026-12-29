@@ -33,6 +33,7 @@ function Show-DeckSlide {
         Both ordinary and audience rendering use this function; speaker notes are never read here.
     #>
     [CmdletBinding()]
+    [OutputType([void])]
     param(
         [Parameter(Mandatory)][psobject]$Slide,
         [Parameter(Mandatory)][hashtable]$Settings,
@@ -47,24 +48,37 @@ function Show-DeckSlide {
         Add-Member -InputObject $Slide -NotePropertyName 'SourceFile' -NotePropertyValue $SourceFile -Force
     }
 
+    $slideParameters = @{
+        Slide = $Slide
+        Settings = $Settings
+        IsFirstSlide = $IsFirstSlide
+        CurrentSlide = $CurrentSlide
+        TotalSlides = $TotalSlides
+    }
+    $headingParameters = @{
+        Settings = $Settings
+        IsFirstSlide = $IsFirstSlide
+        CurrentSlide = $CurrentSlide
+        TotalSlides = $TotalSlides
+    }
     $semanticSlide = ConvertTo-DeckSemanticSlide -Slide $Slide -VisibleBullets $VisibleBullets -Settings $Settings
     if ($semanticSlide.Type -eq 'Title') {
         Write-Verbose "Rendering title slide $CurrentSlide/$TotalSlides"
-        Show-TitleSlide -SemanticSlide $semanticSlide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+        Show-TitleSlide @headingParameters -SemanticSlide $semanticSlide -VisibleBullets $VisibleBullets
     } elseif ($semanticSlide.Type -eq 'Section') {
         Write-Verbose "Rendering section slide $CurrentSlide/$TotalSlides"
-        Show-SectionSlide -SemanticSlide $semanticSlide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+        Show-SectionSlide @headingParameters -SemanticSlide $semanticSlide -VisibleBullets $VisibleBullets
     } elseif ($semanticSlide.Type -eq 'MultiColumn') {
         Write-Verbose "Rendering multi-column slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-        Show-MultiColumnSlide -SemanticSlide $semanticSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+        Show-MultiColumnSlide @slideParameters -SemanticSlide $semanticSlide -VisibleBullets $VisibleBullets
     } elseif ($semanticSlide.Type -eq 'Image') {
         Write-Verbose "Rendering image slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-        Show-ImageSlide -SemanticSlide $semanticSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+        Show-ImageSlide @slideParameters -SemanticSlide $semanticSlide -VisibleBullets $VisibleBullets
     } elseif ($semanticSlide.Type -eq 'Content') {
         Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-        Show-ContentSlide -SemanticSlide $semanticSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+        Show-ContentSlide @slideParameters -SemanticSlide $semanticSlide -VisibleBullets $VisibleBullets
     } else {
         Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-        Show-ContentSlide -Slide $Slide -Settings $Settings -IsFirstSlide:$IsFirstSlide -VisibleBullets $VisibleBullets -CurrentSlide $CurrentSlide -TotalSlides $TotalSlides
+        Show-ContentSlide @slideParameters -VisibleBullets $VisibleBullets
     }
 }

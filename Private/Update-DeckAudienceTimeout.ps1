@@ -3,7 +3,8 @@ function Update-DeckAudienceTimeout {
     .SYNOPSIS
         Applies the status-only render deadline.
     .DESCRIPTION
-        Changes a rendering audience to unsynchronized when its current revision deadline expires. It never closes or resends a connection.
+        Changes a rendering audience to unsynchronized when its current revision deadline expires. It never
+        closes or resends a connection.
     .PARAMETER CurrentStatus
         The current audience synchronization status.
     .PARAMETER Deadline
@@ -25,6 +26,9 @@ function Update-DeckAudienceTimeout {
         A newer navigation revision supplies a new deadline. A later matching acknowledgement can restore Synced.
     #>
     [CmdletBinding()]
+    [System.Diagnostics.CodeAnalysis.SuppressMessageAttribute(
+        'PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Returns reduced timeout status without changing external state.')]
     [OutputType([string])]
     param(
         [Parameter(Mandatory = $true)]
@@ -40,7 +44,8 @@ function Update-DeckAudienceTimeout {
     )
 
     if ($CurrentStatus -eq 'Rendering' -and $null -ne $Deadline -and $Now -ge $Deadline) {
-        return 'Unsynchronized'
+        'Unsynchronized'
+    } else {
+        $CurrentStatus
     }
-    return $CurrentStatus
 }

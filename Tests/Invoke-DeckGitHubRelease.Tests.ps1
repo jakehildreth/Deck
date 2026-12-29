@@ -8,7 +8,7 @@ BeforeAll {
     }
 }
 
-Describe 'Invoke-DeckGitHubRelease' {
+Describe 'Invoke-DeckGitHubRelease' -Tag 'Unit' {
 
     Context 'When creating a true release' {
         BeforeAll {
@@ -48,6 +48,13 @@ Describe 'Invoke-DeckGitHubRelease' {
             Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -Prerelease 'pre' -GitHubSha 'abc123'
             Should -Invoke Invoke-RestMethod -ParameterFilter {
                 $Method -eq 'Post' -and $null -ne $Body -and ($Body | ConvertFrom-Json).prerelease -eq $true
+            } -Exactly 1 -Scope It
+        }
+
+        It 'Should not cast the string false to a true prerelease flag' {
+            Invoke-DeckGitHubRelease -ArtefactRoot $artefactRoot -GitHubAPIKey 'ghp_fake' -Prerelease 'false' -GitHubSha 'abc123'
+            Should -Invoke Invoke-RestMethod -ParameterFilter {
+                $Method -eq 'Post' -and $null -ne $Body -and ($Body | ConvertFrom-Json).prerelease -eq $false
             } -Exactly 1 -Scope It
         }
 

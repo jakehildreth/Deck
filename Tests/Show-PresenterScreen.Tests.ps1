@@ -2,11 +2,11 @@ BeforeAll {
     $modulePath = Split-Path -Parent $PSScriptRoot
     Import-Module PwshSpectreConsole -ErrorAction Stop
 
-    . (Join-Path $modulePath 'Private/Get-TerminalDimensions.ps1')
-    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSettings.ps1')
+    . (Join-Path $modulePath 'Private/Get-TerminalDimension.ps1')
+    . (Join-Path $modulePath 'Private/Get-SpectreColorFromSetting.ps1')
     . (Join-Path $modulePath 'Private/Resolve-FadeStyle.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-TruncatedText.ps1')
-    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegments.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegment.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-SpectreMarkup.ps1')
     . (Join-Path $modulePath 'Private/Format-ProgressiveBulletLine.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-DeckSemanticSlide.ps1')
@@ -37,7 +37,7 @@ BeforeAll {
     Mock Out-SpectreHost { param($Data) $script:rendered = $Data }
 }
 
-Describe 'Show-PresenterScreen' {
+Describe 'Show-PresenterScreen' -Tag 'Integration' {
     BeforeEach {
         $script:rendered = $null
         $settings = @{
@@ -92,8 +92,8 @@ Describe 'Show-PresenterScreen' {
         $output | Should -Match 'UAT-MustFix\.md \| Slide 1/1 \| Audience disconnected \| Session Code 0042'
     }
 
-    It 'Reads host dimensions through Get-TerminalDimensions' {
-        Mock Get-TerminalDimensions { @{ Width = 100; Height = 29 } }
+    It 'Reads host dimensions through Get-TerminalDimension' {
+        Mock Get-TerminalDimension { @{ Width = 100; Height = 29 } }
         $slide = [PSCustomObject]@{
             Number  = 1
             Content = '# Dimensions'
@@ -105,7 +105,7 @@ Describe 'Show-PresenterScreen' {
 
         $metrics.ContentWidth | Should -Be 47
         $metrics.ContentHeight | Should -Be 25
-        Should -Invoke Get-TerminalDimensions -Times 1 -Exactly
+        Should -Invoke Get-TerminalDimension -Times 1 -Exactly
     }
 
     It 'Strips supported color markup from the compact title' {
@@ -589,7 +589,7 @@ Get-Process
     }
 }
 
-Describe 'Update-PresenterNotesOffset' {
+Describe 'Update-PresenterNotesOffset' -Tag 'Integration' {
     It 'Returns <Expected> for <Action> from offset <Offset>' -ForEach @(
         @{ Action = 'NotesDown'; Offset = 3; MaximumOffset = 10; PageSize = 5; Expected = 4 }
         @{ Action = 'NotesUp'; Offset = 3; MaximumOffset = 10; PageSize = 5; Expected = 2 }
