@@ -1,4 +1,6 @@
-# PDF export
+# PDF export (experimental)
+
+**Experimental:** PDF rendering and behavior may change as the feature matures.
 
 `Export-Deck` converts a complete local or HTTP(S) Markdown presentation to PDF. It uses the same slide parsing and content semantics as `Show-Deck`.
 

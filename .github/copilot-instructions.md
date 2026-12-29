@@ -26,7 +26,7 @@ Always skip parsing markup inside code:
 
 ### Public API
 - `Show-Deck` — presents a local or URL-sourced deck. Accepts `-Path`, `-Strict`, `-StartSlide`, `-PresenterMode`, and `-AudienceMode`, plus frontmatter overrides
-- `Export-Deck` — exports a local or URL-sourced deck to PDF, with landscape or speaker-notes layouts
+- `Export-Deck` — experimental PDF export for local or URL-sourced decks, with landscape or speaker-notes layouts
 
 ### Slide Types (auto-detected)
 | Type | Detection | Renderer |
@@ -101,7 +101,7 @@ Uses `Format-TextMate` with `Test-TextMate -Language` for capability check. Fall
 ## Module Structure
 
 - `Public/Show-Deck.ps1` — terminal presentation and its ordinary, presenter, and audience parameter sets
-- `Public/Export-Deck.ps1` — general document export, currently supporting PDF
+- `Public/Export-Deck.ps1` — general document export, currently supporting experimental PDF export
 - `Private/` — parsing, rendering, navigation, presenter/audience transport, and terminal helpers
 - `Build/` — module build and GitHub release scripts
 - `Tests/` — Pester v6 tests
@@ -114,4 +114,4 @@ Uses `Format-TextMate` with `Test-TextMate -Language` for capability check. Fall
 `-Watch` parameter on `Show-Deck` using `FileSystemWatcher` to auto-reload on file changes with slide position preservation.
 
 ### Export Functionality
-The general `Export-Deck` command supports PDF export. Future formats can include standalone `.ps1` scripts with embedded dependencies.
+The general `Export-Deck` command provides experimental PDF export. Future formats can include standalone `.ps1` scripts with embedded dependencies.

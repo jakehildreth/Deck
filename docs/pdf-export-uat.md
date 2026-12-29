@@ -1,6 +1,6 @@
-# PDF export manual UAT
+# Experimental PDF export manual UAT
 
-Manual UAT is required for the first PDF release and every later rendering, font, geometry, or browser-policy change. Routine releases with none of those changes do not require repeat UAT.
+PDF export is experimental. Manual UAT is required for the first PDF release and every later rendering, font, geometry, or browser-policy change. Routine releases with none of those changes do not require repeat UAT.
 
 Inspect the representative landscape and notes PDFs in real viewers on Windows x64, Linux x64, and Apple-Silicon macOS. Structural tests and CI artifacts do not replace this inspection. Full PDF tagging and screen-reader testing are not release gates; automated tests cover alt text, link annotations, and print-friendly contrast.
 

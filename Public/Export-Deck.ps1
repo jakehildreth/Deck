@@ -1,9 +1,12 @@
 function Export-Deck {
     <#
     .SYNOPSIS
-        Exports a Deck presentation to a document.
+        Exports a Deck presentation to a document (experimental).
 
     .DESCRIPTION
+        PDF export is experimental. Its rendering and behavior may change as the
+        feature matures.
+
         Converts a local or HTTP(S) Markdown presentation to PDF using Deck's
         semantic slide model. By default, each included slide becomes one landscape
         Letter page. IncludeSpeakerNotes selects portrait pages with speaker notes.
