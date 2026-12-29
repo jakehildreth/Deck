@@ -2,6 +2,13 @@
 
 All notable changes to Deck are documented here. Versions are CalVer (`yyyy.M.dHHmm`) and stamped at build time. Qualifying pushes to `main` publish to PSGallery.
 
+### 2026.12.290930
+- Add presenter view with audience connections, speaker notes, recovery, and terminal capability handling
+- Restructure user documentation and update PowerShell/Pester guidance
+- Resolve module hygiene, rendering, navigation, and release remediation findings
+- Fix merged-module self-import by removing the standalone logo script's suppression attribute and empty `param()` (#160)
+- Update module dependencies and metadata
+
 ### 2026.12.42118
 - Add GitHub release publishing: qualifying pushes to `main` create a GitHub release with a zipped module artefact attached (#71)
 - True releases delete all accumulated prereleases and their git tags after the replacement release and asset publish successfully (ADR 0001)
