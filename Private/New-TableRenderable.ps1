@@ -24,6 +24,9 @@ function New-TableRenderable {
         Optional fixed table width for the presenter. Uses Markdown separators,
         truncates cells with complete hidden counts, and preserves every column.
 
+    .PARAMETER SemanticTable
+        A semantic table with aligned columns and inline cell semantics.
+
     .EXAMPLE
         $md = @'
         | Name | Value |
@@ -69,9 +72,12 @@ function New-TableRenderable {
         'PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Constructs a renderable without changing external state.')]
     param(
-        [Parameter(Mandatory)]
+        [Parameter(Mandatory, ParameterSetName = 'Text')]
         [ValidateNotNullOrEmpty()]
         [string]$RawTable,
+
+        [Parameter(Mandatory, ParameterSetName = 'Semantic')]
+        [PSCustomObject]$SemanticTable,
 
         [Parameter()]
         [switch]$Centered,
@@ -81,17 +87,30 @@ function New-TableRenderable {
         [int]$MaxWidth = 0
     )
 
-    # Split into non-empty lines
-    $lines = $RawTable -split "`r?`n" |
-        Where-Object { $_.Trim() -ne '' }
+    process {
+        $convertSemanticCell = {
+            param([PSCustomObject]$Cell)
+            $prefix = if ($Cell.Bullet -eq 'Static') { $Cell.Indentation + '• ' } else { '' }
+            $prefix + (ConvertTo-SpectreMarkup -Inlines $Cell.Inlines)
+        }
 
-    if ($lines.Count -lt 2) {
-        Write-Warning 'Table requires at least a header and separator row'
-        [Spectre.Console.Text]::new($RawTable)
-    } else {
-        # --- parse header row ---
-        $rawHeaderCells = @($lines[0].Trim().Trim('|') -split '\|' |
-            ForEach-Object { $_.Trim() })
+        if ($PSCmdlet.ParameterSetName -eq 'Text') {
+            $lines = $RawTable -split "`r?`n" |
+                Where-Object { $_.Trim() -ne '' }
+            if ($lines.Count -lt 2) {
+                Write-Warning 'Table requires at least a header and separator row'
+                return [Spectre.Console.Text]::new($RawTable)
+            }
+            $SemanticTable = ConvertTo-DeckSemanticTable -RawTable $RawTable
+        }
+
+        $rawHeaderCells = @($SemanticTable.Columns)
+        $headerCells = @($SemanticTable.Columns | ForEach-Object { & $convertSemanticCell $_ })
+        $alignments = @($SemanticTable.Columns.Alignment)
+        $dataCellRows = [System.Collections.Generic.List[object]]::new()
+        foreach ($semanticRow in $SemanticTable.Rows) {
+            [void]$dataCellRows.Add([object[]]@($semanticRow | ForEach-Object { & $convertSemanticCell $_ }))
+        }
         $columnWidths = @()
         if ($MaxWidth -gt 0) {
             $columnCount = $rawHeaderCells.Count
@@ -115,9 +134,9 @@ function New-TableRenderable {
                 $columnWidths[$index]++
             }
         }
+
         # Property keys retain full header text so truncated duplicate labels cannot collapse columns.
-        $headerCells = @($rawHeaderCells |
-            ForEach-Object { ConvertTo-TableCell -Text $_ })
+
         $truncateCell = {
             param([string]$Markup, [int]$Width)
             $visibleText = [Spectre.Console.Markup]::Remove($Markup)
@@ -134,11 +153,7 @@ function New-TableRenderable {
             }
         }
 
-        # --- parse separator row for alignment ---
-        $separatorCells = @($lines[1].Trim().Trim('|') -split '\|' |
-            ForEach-Object { $_.Trim() })
 
-        # Build -Property array with alignment from separator row
         $properties = for ($i = 0; $i -lt $headerCells.Count; $i++) {
             $columnName = if ($MaxWidth -gt 0) {
                 "Column$i"
@@ -147,32 +162,14 @@ function New-TableRenderable {
             } else {
                 ' '
             }
-            $alignment = 'Left'
-            if ($i -lt $separatorCells.Count) {
-                $cell = $separatorCells[$i]
-                $leftColon = $cell.StartsWith(':')
-                $rightColon = $cell.EndsWith(':')
-                if ($leftColon -and $rightColon) {
-                    $alignment = 'Center'
-                } elseif ($rightColon) {
-                    $alignment = 'Right'
-                }
-            }
             @{
-                Name      = $columnName
+                Name = $columnName
                 Expression = $columnName
-                Alignment = $alignment
+                Alignment = $alignments[$i]
             }
         }
 
-        # --- build PSCustomObjects from data rows ---
-        $dataLines = $lines |
-            Select-Object -Skip 2
-        $dataObjects = foreach ($dataLine in $dataLines) {
-            $rawCells = @($dataLine.Trim().Trim('|') -split '\|' |
-                ForEach-Object { $_.Trim() })
-            $cells = @($rawCells |
-                ForEach-Object { ConvertTo-TableCell -Text $_ })
+        $dataObjects = foreach ($cells in $dataCellRows) {
             if ($columnWidths.Count -gt 0) {
                 for ($index = 0; $index -lt $cells.Count -and $index -lt $columnWidths.Count; $index++) {
                     $cells[$index] = & $truncateCell -Markup $cells[$index] -Width $columnWidths[$index]
@@ -194,7 +191,7 @@ function New-TableRenderable {
         }
 
         # --- pipe to Format-SpectreTable ---
-        # AllowMarkup is required: cells now contain Spectre markup from ConvertTo-TableCell
+        # AllowMarkup is required: semantic cells contain Spectre markup.
         $border = if ($MaxWidth -gt 0) { 'Markdown' } else { 'Rounded' }
         $tableParams = @{
             Data        = $dataObjects

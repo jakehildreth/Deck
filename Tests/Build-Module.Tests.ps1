@@ -17,6 +17,7 @@ BeforeAll {
                 function Build-Module { param($ModuleName, $ScriptBlock) }
                 function Test-Path { $false }
                 function Copy-Item {}
+                function dotnet { $global:LASTEXITCODE = 0 }
                 function Publish-Module { [CmdletBinding()] param($Path, $NuGetApiKey, $Repository) Write-Error 'gallery rejected' }
                 function Publish-PSResource { [CmdletBinding()] param($Path, $ApiKey, $Repository) Write-Error 'gallery rejected' }
 
@@ -114,6 +115,50 @@ Describe 'Build-Module clean child process invocation' -Tag 'Unit' {
     }
 }
 
+Describe 'Build-Module PDF engine packaging' -Tag 'Unit' {
+    AfterEach {
+        Remove-Variable -Name DeckTestPdfEngineArguments -Scope Global -ErrorAction SilentlyContinue
+    }
+
+    It 'Publishes the pinned Playwright dependency into the Core library' {
+        $global:DeckTestPdfEngineArguments = @()
+        function Build-Module { }
+        function New-ConfigurationManifest { }
+        function New-ConfigurationModule { }
+        function New-ConfigurationModuleSkip { }
+        function New-ConfigurationFormat { }
+        function New-ConfigurationDocumentation { }
+        function New-ConfigurationImportModule { }
+        function New-ConfigurationBuild { }
+        function New-ConfigurationArtefact { }
+        Mock Get-Module { [PSCustomObject]@{} }
+        Mock Import-Module { }
+        Mock Test-Path { $false }
+        Mock Copy-Item { }
+        Mock Build-Module { param($ModuleName, $ScriptBlock) & $ScriptBlock }
+        Mock New-ConfigurationManifest { }
+        Mock New-ConfigurationModule { }
+        Mock New-ConfigurationModuleSkip { }
+        Mock New-ConfigurationFormat { }
+        Mock New-ConfigurationDocumentation { }
+        Mock New-ConfigurationImportModule { }
+        Mock New-ConfigurationBuild { }
+        Mock New-ConfigurationArtefact { }
+        Mock dotnet {
+            $global:DeckTestPdfEngineArguments += @($args)
+            $global:LASTEXITCODE = 0
+        }
+
+        & $script:buildScript
+
+        $arguments = $global:DeckTestPdfEngineArguments -join ' '
+        $arguments | Should -Match 'publish'
+        $arguments | Should -Match 'Deck.PdfEngine.csproj'
+        $arguments | Should -Match 'Lib'
+        $arguments | Should -Match 'Core'
+    }
+}
+
 Describe 'Build-Module gallery dependencies' -Tag 'Unit' {
     AfterEach {
         Remove-Variable -Name DeckTestExternalModules, DeckTestSkippedModules -Scope Global -ErrorAction SilentlyContinue
@@ -165,6 +210,7 @@ Describe 'Build-Module gallery dependencies' -Tag 'Unit' {
         Mock New-ConfigurationImportModule { }
         Mock New-ConfigurationBuild { }
         Mock New-ConfigurationArtefact { }
+        Mock dotnet { $global:LASTEXITCODE = 0 }
 
         & $script:buildScript
 

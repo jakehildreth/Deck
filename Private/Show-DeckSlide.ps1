@@ -55,28 +55,28 @@ function Show-DeckSlide {
         CurrentSlide = $CurrentSlide
         TotalSlides = $TotalSlides
     }
-
-    if ($Slide.Content -match '^\s*#\s+.+$' -and $Slide.Content -notmatch '\n[^#]') {
+    $headingParameters = @{
+        Settings = $Settings
+        IsFirstSlide = $IsFirstSlide
+        CurrentSlide = $CurrentSlide
+        TotalSlides = $TotalSlides
+    }
+    $semanticSlide = ConvertTo-DeckSemanticSlide -Slide $Slide -VisibleBullets $VisibleBullets -Settings $Settings
+    if ($semanticSlide.Type -eq 'Title') {
         Write-Verbose "Rendering title slide $CurrentSlide/$TotalSlides"
-        Show-TitleSlide @slideParameters
-    } elseif ($Slide.Content -match '^\s*##\s+.+$' -and $Slide.Content -notmatch '\n[^#]') {
+        Show-TitleSlide @headingParameters -SemanticSlide $semanticSlide -VisibleBullets $VisibleBullets
+    } elseif ($semanticSlide.Type -eq 'Section') {
         Write-Verbose "Rendering section slide $CurrentSlide/$TotalSlides"
-        Show-SectionSlide @slideParameters
-    } elseif (@(Split-DeckColumnContent -Content $Slide.Content).Count -gt 1) {
-        Write-Verbose "Rendering multi-column slide $CurrentSlide/$TotalSlides"
-        Show-MultiColumnSlide @slideParameters -VisibleBullets $VisibleBullets
-    } elseif ($Slide.Content -match '!\[[^\]]*\]\([^)]+\)' -and
-        ($Slide.Content -replace '!\[[^\]]*\]\([^)]+\)', '').Trim().Length -gt 0) {
-        $imageSegment = ConvertTo-CodeBlockSegment -Content $Slide.Content -IncludeImages |
-            Where-Object Type -eq 'Image' |
-            Select-Object -First 1
-        if ($imageSegment) {
-            Write-Verbose "Rendering image slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-            Show-ImageSlide @slideParameters -VisibleBullets $VisibleBullets
-        } else {
-            Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
-            Show-ContentSlide @slideParameters -VisibleBullets $VisibleBullets
-        }
+        Show-SectionSlide @headingParameters -SemanticSlide $semanticSlide -VisibleBullets $VisibleBullets
+    } elseif ($semanticSlide.Type -eq 'MultiColumn') {
+        Write-Verbose "Rendering multi-column slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
+        Show-MultiColumnSlide @slideParameters -SemanticSlide $semanticSlide -VisibleBullets $VisibleBullets
+    } elseif ($semanticSlide.Type -eq 'Image') {
+        Write-Verbose "Rendering image slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
+        Show-ImageSlide @slideParameters -SemanticSlide $semanticSlide -VisibleBullets $VisibleBullets
+    } elseif ($semanticSlide.Type -eq 'Content') {
+        Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
+        Show-ContentSlide @slideParameters -SemanticSlide $semanticSlide -VisibleBullets $VisibleBullets
     } else {
         Write-Verbose "Rendering content slide $CurrentSlide/$TotalSlides with $VisibleBullets bullets"
         Show-ContentSlide @slideParameters -VisibleBullets $VisibleBullets

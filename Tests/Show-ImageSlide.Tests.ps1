@@ -13,6 +13,7 @@ BeforeAll {
     . (Join-Path $modulePath 'Private/New-CodeBlockPanel.ps1')
     . (Join-Path $modulePath 'Private/New-TableRenderable.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegment.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-DeckSemanticSlide.ps1')
     . (Join-Path $modulePath 'Private/Show-ImageSlide.ps1')
 
     $script:render = {
@@ -36,6 +37,37 @@ BeforeAll {
 Describe 'Show-ImageSlide' -Tag 'Unit' {
     BeforeEach {
         $script:rendered = $null
+    }
+
+    It 'Renders a semantic image slide without reparsing its source' {
+        $slide = [PSCustomObject]@{
+            Number = 1
+            SourceFile = Join-Path $TestDrive 'deck.md'
+            Content = "### Diagram`n`n* first`n* second`n`n![Architecture](images/architecture.png)"
+        }
+        $model = ConvertTo-DeckSemanticSlide -Slide $slide -Settings @{} -VisibleBullets 1
+        Mock ConvertTo-CodeBlockSegment { throw 'Semantic rendering must not reparse source' }
+
+        { Show-ImageSlide -SemanticSlide $model -Slide $slide -Settings @{ foreground = 'white'; h3 = 'default' } } | Should -Not -Throw
+
+        Should -Invoke Out-SpectreHost -Times 1 -Exactly
+        Should -Invoke Get-SpectreImage -Times 1 -Exactly -ParameterFilter { $ImagePath -eq (Join-Path $TestDrive 'images/architecture.png') }
+    }
+
+    It 'Preserves empty alt text as decorative image semantics' {
+        $slide = [PSCustomObject]@{
+            Number = 1
+            SourceFile = Join-Path $TestDrive 'deck.md'
+            Content = "Caption`n`n![](images/decorative.png)"
+        }
+
+        $model = ConvertTo-DeckSemanticSlide -Slide $slide
+        $image = @($model.Blocks | Where-Object Type -eq 'Image')[0]
+
+        $image.AltText | Should -Be ''
+        $image.IsDecorative | Should -BeTrue
+        $image.Source | Should -Be '![](images/decorative.png)'
+        $image.SourceFile | Should -Be $slide.SourceFile
     }
 
     It 'Rejects a slide without an image' {
@@ -163,11 +195,11 @@ Get-Process
             }
             $settings = @{ foreground = 'white'; h3 = 'default'; fadeBullets = $true; fadeColor = 'grey19' }
 
-            Mock Format-ProgressiveBulletLine { $Line }
+            Mock Format-ProgressiveBulletLine { $SemanticLine.Source }
             Show-ImageSlide -Slide $slide -Settings $settings -VisibleBullets 2
 
-            Should -Invoke Format-ProgressiveBulletLine -Times 1 -Exactly -ParameterFilter { $Line -like '* first' -and $Fade }
-            Should -Invoke Format-ProgressiveBulletLine -Times 1 -Exactly -ParameterFilter { $Line -like '* second' -and -not $Fade }
+            Should -Invoke Format-ProgressiveBulletLine -Times 1 -Exactly -ParameterFilter { $SemanticLine.Source -like '* first' -and $Fade }
+            Should -Invoke Format-ProgressiveBulletLine -Times 1 -Exactly -ParameterFilter { $SemanticLine.Source -like '* second' -and -not $Fade }
         }
     }
 }

@@ -9,12 +9,11 @@ function Show-MultiColumnSlide {
         can contain text, code blocks, and markdown formatting.
 
         The rendering process:
-        1. Detects optional ### heading and renders as centered figlet text
-        2. Splits body content at each ||| delimiter
-        3. Parses code blocks in each column independently
-        4. Converts markdown formatting to Spectre markup
-        5. Renders columns with equal width distribution
-
+        1. Reads the shared semantic heading and logical column layout
+        2. Adapts ordered text, code, table, image, and inline blocks to Spectre
+        3. Applies semantic progressive-bullet reveal and fade state
+        4. Renders columns with equal width distribution
+        
         Columns are automatically sized to evenly divide the terminal width. For example,
         2 columns get 50% each, 3 columns get 33% each, etc.
 
@@ -23,6 +22,10 @@ function Show-MultiColumnSlide {
 
     .PARAMETER Slide
         The slide object containing content with ||| delimiters separating columns.
+
+    .PARAMETER SemanticSlide
+        The shared semantic multi-column model to render. Slide may also be supplied
+        to retain source metadata and navigation measurements.
 
     .PARAMETER Settings
         The presentation settings hashtable containing:
@@ -138,8 +141,12 @@ Get-Process | Where-Object CPU -gt 100
     [CmdletBinding()]
     [OutputType([void])]
     param(
-        [Parameter(Mandatory = $true)]
+        [Parameter(Mandatory = $true, ParameterSetName = 'Content')]
+        [Parameter(ParameterSetName = 'Semantic')]
         [PSCustomObject]$Slide,
+
+        [Parameter(Mandatory = $true, ParameterSetName = 'Semantic')]
+        [PSCustomObject]$SemanticSlide,
 
         [Parameter(Mandatory = $true)]
         [hashtable]$Settings,
@@ -163,48 +170,40 @@ Get-Process | Where-Object CPU -gt 100
 
     process {
         try {
+            if ($PSCmdlet.ParameterSetName -eq 'Content') {
+                $SemanticSlide = ConvertTo-DeckSemanticSlide -Slide $Slide -VisibleBullets $VisibleBullets -Settings $Settings
+            }
+            if (-not $SemanticSlide -or $SemanticSlide.Type -notin @('MultiColumn', 'Content')) {
+                throw 'Multi-column slide could not be represented by the semantic model'
+            }
+
             # Get terminal dimensions
             $dimensions = Get-TerminalDimension
             $windowWidth = $dimensions.Width
             $windowHeight = $dimensions.Height
 
-            # Determine if slide has a header and extract content
-            $hasHeader = $false
+            $heading = $SemanticSlide.Blocks | Where-Object Type -eq 'Heading' | Select-Object -First 1
+            $hasHeader = $null -ne $heading
             $headerText = $null
-            $bodyContent = $null
-
-            if ($Slide.Content -match '^(#{1,3})\s+(.+?)(?:\r?\n|$)') {
-                $hasHeader = $true
-                $headingLevel = $Matches[1].Length
-                $headerText = $Matches[2].Trim()
+            $headingColor = $null
+            $headingLevel = 3
+            if ($hasHeader) {
+                $headingLevel = $heading.Level
+                $headerText = ConvertTo-DeckSemanticLiteral -Inlines $heading.Inlines
+                $headingColor = Get-DeckSemanticInlineColor -Inlines $heading.Inlines
                 Write-Verbose "  Header (H$headingLevel): $headerText"
-
-                # Check for color tags in heading text and extract color
-                $headingColor = $null
-                if ($headerText -match '<(\w+)>.*?</\1>') {
-                    $headingColor = $Matches[1]
-                    Write-Verbose "  Extracted color from tag: $headingColor"
-                } elseif ($headerText -match "<span\s+style=['""]color:(\w+)['""]>.*?</span>") {
-                    $headingColor = $Matches[1]
-                    Write-Verbose "  Extracted color from span: $headingColor"
-                }
-
-                # Strip HTML tags from header text
-                $headerText = $headerText -replace "<span\s+style=['""]color:\w+['""]>(.*?)</span>", '$1'
-                $headerText = $headerText -replace '<(\w+)>(.*?)</\1>', '$2'
-
-                # Extract content after header
-                $bodyContent = $Slide.Content -replace '^#{1,3}\s+.+?(\r?\n|$)', ''
-                $bodyContent = $bodyContent.Trim()
-            } else {
-                # No header, use all content
-                $bodyContent = $Slide.Content.Trim()
             }
 
-            # Split only at delimiters outside fenced and inline code.
-            $columns = Split-DeckColumnContent -Content $bodyContent |
-                ForEach-Object { $_.Trim() }
-
+            $bodyContent = $SemanticSlide.BodySource
+            $columns = if ($SemanticSlide.Type -eq 'MultiColumn') {
+                @($SemanticSlide.Columns)
+            } else {
+                @([PSCustomObject]@{
+                    Type = 'Column'
+                    Source = $bodyContent
+                    Blocks = [object[]]@($SemanticSlide.Blocks | Where-Object Type -ne 'Heading')
+                })
+            }
             Write-Verbose "  Detected $($columns.Count) columns"
 
             # Get border color and style
@@ -254,17 +253,15 @@ Get-Process | Where-Object CPU -gt 100
                 $renderables.Add($figlet)
             }
 
-            # Progressive bullet state: single counter across all columns (reading order)
-            $progressiveBulletCount = 0
-            $visibleBulletCount = 0
-
             # Compute max line width per column from unfiltered content for stable layout.
             # Cached on the slide so subsequent reveals don't recompute.
-            if (-not $Slide.PSObject.Properties['MaxColumnWidths']) {
-                $maxWidths = @()
-                foreach ($columnContent in $columns) {
-                    if ($columnContent) {
-                        $colMax = ($columnContent -split "`r?`n" |
+            if ($Slide -and $Slide.PSObject.Properties['MaxColumnWidths']) {
+                $maxColumnWidths = $Slide.MaxColumnWidths
+            } else {
+                $maxColumnWidths = @()
+                foreach ($column in $columns) {
+                    if ($column.Source) {
+                        $colMax = ($column.Source -split "`r?`n" |
                             ForEach-Object {
                             $stripped = $_ -replace '<([a-zA-Z][a-zA-Z0-9]*)>(.*?)</\1>', '$2'
                             $stripped = $stripped -replace
@@ -272,82 +269,55 @@ Get-Process | Where-Object CPU -gt 100
                             $stripped.Length
                         } |
                             Measure-Object -Maximum).Maximum
-                        $maxWidths += $colMax
+                        $maxColumnWidths += $colMax
                     } else {
-                        $maxWidths += 0
+                        $maxColumnWidths += 0
                     }
                 }
-                $memberParameters = @{
-                    InputObject = $Slide
-                    NotePropertyName = 'MaxColumnWidths'
-                    NotePropertyValue = $maxWidths
-                    Force = $true
+                if ($Slide) {
+                    $memberParameters = @{
+                        InputObject = $Slide
+                        NotePropertyName = 'MaxColumnWidths'
+                        NotePropertyValue = $maxColumnWidths
+                        Force = $true
+                    }
+                    Add-Member @memberParameters
                 }
-                Add-Member @memberParameters
             }
 
-            # Create column renderables
+            $hasFadeSensitiveBlocks = @($columns | ForEach-Object { $_.Blocks } | Where-Object { $_.Type -in @('Text', 'Image') }).Count -gt 0
+            $fade = if ($hasFadeSensitiveBlocks) { Resolve-FadeStyle -Settings $Settings } else { $null }
+            $convertBlock = {
+                param(
+                    [PSCustomObject]$Block,
+                    [int]$ColumnIndex,
+                    [switch]$Measure
+                )
+
+                if ($Block.Type -eq 'Code') {
+                    New-CodeBlockPanel -SemanticBlock $Block
+                } elseif ($Block.Type -eq 'Table') {
+                    Write-Verbose '  Table detected in multi-column slide'
+                    New-TableRenderable -SemanticTable $Block
+                } elseif ($Block.Type -eq 'Image') {
+                    $escapedSource = [Spectre.Console.Markup]::Escape($Block.Source)
+                    [Spectre.Console.Markup]::new($escapedSource)
+                } else {
+                    $convertedLines = @(ConvertTo-DeckSemanticTextLine -Lines $Block.Lines -FadeColor $fade.Color -Measure:$Measure -HiddenWidth $maxColumnWidths[$ColumnIndex])
+                    [Spectre.Console.Markup]::new(($convertedLines -join "`n"))
+                }
+            }
+
             $columnRenderables = [System.Collections.Generic.List[object]]::new()
 
             $columnIndex = -1
-            foreach ($columnContent in $columns) {
+            foreach ($column in $columns) {
                 $columnIndex++
-                if ($columnContent) {
-                    # Parse code blocks in this column
-                    $columnSegments = ConvertTo-CodeBlockSegment -Content $columnContent
-
-                    # Build renderables for this column
+                if ($column.Blocks.Count -gt 0) {
                     $columnParts = [System.Collections.Generic.List[object]]::new()
-
-                    foreach ($segment in $columnSegments) {
-                        if ($segment.Type -eq 'Code') {
-                            # Render code block in a panel with syntax highlighting
-                            $codeBlockParams = @{
-                                Content = $segment.Content
-                            }
-                            if ($segment.Language) {
-                                $codeBlockParams['Language'] = $segment.Language
-                            }
-                            $codePanel = New-CodeBlockPanel @codeBlockParams
-
-                            $columnParts.Add($codePanel)
-                        } elseif ($segment.Type -eq 'Table') {
-                            # Render markdown table via Format-SpectreTable
-                            Write-Verbose '  Table detected in multi-column slide'
-                            $tableRenderable = New-TableRenderable -RawTable $segment.RawTable
-                            $columnParts.Add($tableRenderable)
-                        } else {
-                            # Render text, filtering progressive bullets against the global counter
-                            # Resolve the fade tone once (validates fadeColor, falls back to dim)
-                            $fade = Resolve-FadeStyle -Settings $Settings
-                            $textLines = $segment.Content -split "`r?`n" |
-                                ForEach-Object {
-                                if ($_ -match '^\s*\*\s+') {
-                                    $progressiveBulletCount++
-                                    if ($visibleBulletCount -lt $VisibleBullets) {
-                                        $revealIndex = $visibleBulletCount
-                                        $visibleBulletCount++
-                                        $isNewest = ($revealIndex -eq ($VisibleBullets - 1))
-                                        # Helper converts the line and applies the fade tone
-                                        if ($fade.Enabled -and -not $isNewest) {
-                                            Format-ProgressiveBulletLine -Line $_ -Fade -FadeColor $fade.Color
-                                        } else {
-                                            Format-ProgressiveBulletLine -Line $_
-                                        }
-                                    } else {
-                                        # Pad to column's max width to prevent horizontal layout shift
-                                        ' ' * $Slide.MaxColumnWidths[$columnIndex]
-                                    }
-                                } else {
-                                    ConvertTo-SpectreMarkup -Text $_
-                                }
-                            }
-                            $textMarkup = [Spectre.Console.Markup]::new(($textLines -join "`n"))
-                            $columnParts.Add($textMarkup)
-                        }
+                    foreach ($block in $column.Blocks) {
+                        $columnParts.Add((& $convertBlock -Block $block -ColumnIndex $columnIndex))
                     }
-
-                    # Combine column parts into Rows if multiple, otherwise use single part
                     if ($columnParts.Count -gt 1) {
                         $columnRenderable = [Spectre.Console.Rows]::new([object[]]$columnParts.ToArray())
                     } else {
@@ -356,17 +326,16 @@ Get-Process | Where-Object CPU -gt 100
 
                     $columnRenderables.Add($columnRenderable)
                 } else {
-                    # Empty column
-                    $columnRenderables.Add([Spectre.Console.Text]::new(""))
+                    $columnRenderables.Add([Spectre.Console.Text]::new(''))
                 }
             }
 
             # Store total progressive bullet count on the slide object for navigation
-            if (-not $Slide.PSObject.Properties['TotalProgressiveBullets']) {
+            if ($Slide -and -not $Slide.PSObject.Properties['TotalProgressiveBullets']) {
                 $memberParameters = @{
                     InputObject = $Slide
                     NotePropertyName = 'TotalProgressiveBullets'
-                    NotePropertyValue = $progressiveBulletCount
+                    NotePropertyValue = $SemanticSlide.RevealState.TotalProgressiveBullets
                     Force = $true
                 }
                 Add-Member @memberParameters
@@ -396,25 +365,18 @@ Get-Process | Where-Object CPU -gt 100
 
             # Measure height from unfiltered content so progressive bullet reveals
             # don't shift the layout. Compute once, cache on the slide object.
-            if (-not $Slide.PSObject.Properties['FullContentHeight']) {
-                # Build a temporary grid with ALL bullets visible for measurement
+            if ($Slide -and $Slide.PSObject.Properties['FullContentHeight']) {
+                $actualContentHeight = $Slide.FullContentHeight
+            } else {
+                # Measure the same semantic blocks with every progressive bullet visible.
                 $measureColumns = [System.Collections.Generic.List[object]]::new()
-                foreach ($columnContent in $columns) {
-                    if ($columnContent) {
-                        $measureSegments = ConvertTo-CodeBlockSegment -Content $columnContent
+                $columnIndex = -1
+                foreach ($column in $columns) {
+                    $columnIndex++
+                    if ($column.Blocks.Count -gt 0) {
                         $measureParts = [System.Collections.Generic.List[object]]::new()
-                        foreach ($segment in $measureSegments) {
-                            if ($segment.Type -eq 'Code') {
-                                $measureParams = @{ Content = $segment.Content }
-                                if ($segment.Language) { $measureParams['Language'] = $segment.Language }
-                                $measureParts.Add((New-CodeBlockPanel @measureParams))
-                            } elseif ($segment.Type -eq 'Table') {
-                                $measureParts.Add((New-TableRenderable -RawTable $segment.RawTable))
-                            } else {
-                                $measureLines = $segment.Content -split "`r?`n" |
-                                    ForEach-Object { ConvertTo-SpectreMarkup -Text $_ }
-                                $measureParts.Add([Spectre.Console.Markup]::new(($measureLines -join "`n")))
-                            }
+                        foreach ($block in $column.Blocks) {
+                            $measureParts.Add((& $convertBlock -Block $block -ColumnIndex $columnIndex -Measure))
                         }
                         if ($measureParts.Count -gt 1) {
                             $measureColumns.Add([Spectre.Console.Rows]::new([object[]]$measureParts.ToArray()))
@@ -422,7 +384,7 @@ Get-Process | Where-Object CPU -gt 100
                             $measureColumns.Add($measureParts[0])
                         }
                     } else {
-                        $measureColumns.Add([Spectre.Console.Text]::new(""))
+                        $measureColumns.Add([Spectre.Console.Text]::new(''))
                     }
                 }
                 $measureGrid = [Spectre.Console.Grid]::new()
@@ -439,15 +401,17 @@ Get-Process | Where-Object CPU -gt 100
                 $measureRenderables.Add($measureGrid)
                 $measureRows = [Spectre.Console.Rows]::new([object[]]$measureRenderables.ToArray())
                 $fullSize = Get-SpectreRenderableSize -Renderable $measureRows -ContainerWidth ($windowWidth - 8)
-                $memberParameters = @{
-                    InputObject = $Slide
-                    NotePropertyName = 'FullContentHeight'
-                    NotePropertyValue = $fullSize.Height
-                    Force = $true
+                $actualContentHeight = $fullSize.Height
+                if ($Slide) {
+                    $memberParameters = @{
+                        InputObject = $Slide
+                        NotePropertyName = 'FullContentHeight'
+                        NotePropertyValue = $actualContentHeight
+                        Force = $true
+                    }
+                    Add-Member @memberParameters
                 }
-                Add-Member @memberParameters
             }
-            $actualContentHeight = $Slide.FullContentHeight
 
             # Now center the grid for display
             $centeredGrid = Format-SpectreAligned -Data $grid -HorizontalAlignment Center

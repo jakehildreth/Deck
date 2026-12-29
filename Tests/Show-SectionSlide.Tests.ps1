@@ -6,6 +6,8 @@ BeforeAll {
     . (Join-Path $modulePath 'Private/Get-SpectreColorFromSetting.ps1')
     . (Join-Path $modulePath 'Private/Format-PaginationText.ps1')
     . (Join-Path $modulePath 'Private/New-FigletText.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegment.ps1')
+    . (Join-Path $modulePath 'Private/ConvertTo-DeckSemanticSlide.ps1')
     . (Join-Path $modulePath 'Private/Resolve-DeckHeadingFont.ps1')
     . (Join-Path $modulePath 'Private/Show-SectionSlide.ps1')
 
@@ -13,7 +15,45 @@ BeforeAll {
     Import-Module PwshSpectreConsole -ErrorAction SilentlyContinue
 }
 
+Describe 'ConvertTo-DeckSemanticSlide' {
+    It 'Represents section content, inline semantics, links, and final reveal state' {
+        $slide = [PSCustomObject]@{
+            Content = '## **Deck** <magenta>rocks</magenta> [site](https://example.com)'
+        }
+
+        $model = ConvertTo-DeckSemanticSlide -Slide $slide -VisibleBullets 0
+
+        $model.Type | Should -Be 'Section'
+        $model.Blocks | Should -HaveCount 1
+        $model.Blocks[0].Type | Should -Be 'Heading'
+        $model.Blocks[0].Level | Should -Be 2
+        ($model.Blocks[0].Inlines.Text -join '') | Should -Be 'Deck rocks site'
+        ($model.Blocks[0].Inlines | Where-Object Type -eq 'Bold').Text | Should -Be 'Deck'
+        ($model.Blocks[0].Inlines | Where-Object Type -eq 'Color').Color | Should -Be 'magenta'
+        ($model.Blocks[0].Inlines | Where-Object Type -eq 'Link').Url | Should -Be 'https://example.com'
+        $model.RevealState.VisibleProgressiveBullets | Should -Be 0
+        $model.RevealState.TotalProgressiveBullets | Should -Be 0
+        $model.RevealState.IsFinal | Should -BeTrue
+    }
+}
+
 Describe 'Show-SectionSlide' -Tag 'Unit' {
+    It 'Adapts semantic section inlines while preserving literal figlet fallbacks' {
+        $slide = [PSCustomObject]@{
+            Content = '## **Deck** <magenta>rocks</magenta> [site](https://example.com)'
+        }
+        $model = ConvertTo-DeckSemanticSlide -Slide $slide
+        $script:figletText = $null
+        Mock New-FigletText {
+            $script:figletText = $Text
+            [Spectre.Console.FigletText]::new($Text)
+        }
+
+        Show-SectionSlide -SemanticSlide $model -Settings @{ foreground = 'white' }
+
+        $script:figletText | Should -Be '**Deck** rocks [site](https://example.com)'
+    }
+
     Context 'When rendering a valid section slide' {
         BeforeAll {
             $slide = [PSCustomObject]@{

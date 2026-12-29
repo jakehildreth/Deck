@@ -32,6 +32,20 @@ Describe 'Format-ProgressiveBulletLine' -Tag 'Unit' {
         }
     }
 
+    Context 'Semantic lines' {
+        It 'Preserves indentation and literal code while applying fixed fade' {
+            $code = [PSCustomObject]@{
+                Type = 'Code'; Text = '**literal**'; Source = '`**literal**`'; Color = $null; Url = $null; Inlines = @()
+            }
+            $line = [PSCustomObject]@{
+                Source = '  * `**literal**`'; Bullet = 'Progressive'; Indentation = '  '; Inlines = @($code)
+            }
+
+            Format-ProgressiveBulletLine -SemanticLine $line -Fade -FadeColor 'grey19' |
+                Should -Be '[grey19]  • [grey19 on grey15]**literal**[/][/]'
+        }
+    }
+
     Context 'When fading with a fixed fadeColor' {
         It 'Should wrap the converted line in the fade color' {
             $result = Format-ProgressiveBulletLine -Line '* first' -Fade -FadeColor 'grey19'
