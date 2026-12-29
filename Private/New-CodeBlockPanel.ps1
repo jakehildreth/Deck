@@ -23,9 +23,6 @@ function New-CodeBlockPanel {
     .PARAMETER Centered
         When specified, wraps the panel in Format-SpectreAligned with Center horizontal alignment.
 
-    .PARAMETER SemanticBlock
-        A semantic code block containing literal content and optional highlighted tokens.
-
     .EXAMPLE
         New-CodeBlockPanel -Content 'Get-Process | Select-Object -First 5' -Language 'powershell'
 
@@ -54,57 +51,16 @@ function New-CodeBlockPanel {
         'PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Constructs a renderable without changing external state.')]
     param(
-        [Parameter(Mandatory, ParameterSetName = 'Content')]
+        [Parameter(Mandatory)]
         [ValidateNotNullOrEmpty()]
         [string]$Content,
 
-        [Parameter(ParameterSetName = 'Content')]
+        [Parameter()]
         [string]$Language,
-
-        [Parameter(Mandatory, ParameterSetName = 'Semantic')]
-        [PSCustomObject]$SemanticBlock,
 
         [Parameter()]
         [switch]$Centered
     )
-
-    if ($PSCmdlet.ParameterSetName -eq 'Semantic') {
-        $Content = $SemanticBlock.Content
-        $Language = $SemanticBlock.Language
-        if ($SemanticBlock.IsHighlighted) {
-            $markupLines = foreach ($line in $SemanticBlock.Lines) {
-                $tokens = foreach ($token in $line.Tokens) {
-                    $styles = [System.Collections.Generic.List[string]]::new()
-                    if ($token.Foreground) { $styles.Add($token.Foreground) }
-                    if ($token.Background) { $styles.Add("on $($token.Background)") }
-                    if ($token.Decoration) { $styles.Add($token.Decoration) }
-                    if ($token.Url) { $styles.Add("link=$($token.Url)") }
-                    $escapedToken = [Spectre.Console.Markup]::Escape($token.Text)
-                    if ($styles.Count -gt 0) {
-                        "[$($styles -join ' ')]$escapedToken[/]"
-                    } else {
-                        $escapedToken
-                    }
-                }
-                $tokens -join ''
-            }
-            $codeRenderable = [Spectre.Console.Markup]::new(($markupLines -join "`n"))
-        } else {
-            $escapedContent = [Spectre.Console.Markup]::Escape($Content)
-            $codeRenderable = [Spectre.Console.Markup]::new($escapedContent)
-        }
-
-        $codePanel = [Spectre.Console.Panel]::new($codeRenderable)
-        $codePanel.Border = [Spectre.Console.BoxBorder]::Rounded
-        $codePanel.Padding = [Spectre.Console.Padding]::new(2, 1, 2, 1)
-        if ($Language) {
-            $codePanel.Header = [Spectre.Console.PanelHeader]::new($Language)
-        }
-        if ($Centered.IsPresent) {
-            $codePanel = Format-SpectreAligned -Data $codePanel -HorizontalAlignment Center
-        }
-        return $codePanel
-    }
 
     # Determine if we can syntax-highlight this language
     $useHighlighting = $false

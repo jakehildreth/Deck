@@ -79,10 +79,6 @@ For speaker notes and two-terminal presenting, see [Examples/PresenterView.md](E
 
 - [Customize colors, fonts, borders, pagination, timing, and bullets](docs/customization.md)
 
-### PDF export (experimental)
-
-- [Export local or URL-sourced presentations to PDF](docs/pdf-export.md) — **Experimental:** rendering and behavior may change. Choose landscape slides or portrait speaker-notes pages, configure geometry and print colors, and understand browser fallback and errors.
-
 ### Navigation and presenter view
 
 - [Presentation navigation](docs/navigation.md) — Operate an ordinary presentation, reveal progressive bullets, and start at a selected slide.

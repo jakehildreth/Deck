@@ -7,9 +7,9 @@
         Centralizes the fade behavior for progressive (*) bullets shared by the
         content, image, and multi-column slide renderers.
 
-        A raw line is converted to Spectre markup via ConvertTo-SpectreMarkup;
-        a semantic line is adapted directly from its inline nodes. The bullet marker
-        becomes the • glyph in either case. Fade is then applied at the markup stage:
+        The raw line is first converted to Spectre markup via ConvertTo-SpectreMarkup
+        (bullet marker becomes the • glyph, inline colors/bold/links are converted).
+        The fade is then applied at the markup stage:
 
         - No -Fade switch (the newest revealed bullet, or fadeBullets off): the
           converted markup is returned unchanged, full strength.
@@ -24,9 +24,6 @@
 
     .PARAMETER Line
         The raw markdown line to convert and optionally fade.
-
-    .PARAMETER SemanticLine
-        The semantic progressive-bullet line to adapt without reparsing Markdown.
 
     .PARAMETER Fade
         Switch. When present, the line is faded (revealed-but-older bullets). When
@@ -62,12 +59,9 @@
     [CmdletBinding()]
     [OutputType([string])]
     param(
-        [Parameter(Mandatory = $true, ParameterSetName = 'Text')]
+        [Parameter(Mandatory = $true)]
         [AllowEmptyString()]
         [string]$Line,
-
-        [Parameter(Mandatory = $true, ParameterSetName = 'Semantic')]
-        [PSCustomObject]$SemanticLine,
 
         [Parameter(Mandatory = $false)]
         [switch]$Fade,
@@ -78,11 +72,7 @@
         [string]$FadeColor
     )
 
-    $converted = if ($PSCmdlet.ParameterSetName -eq 'Semantic') {
-        $SemanticLine.Indentation + '• ' + (ConvertTo-SpectreMarkup -Inlines $SemanticLine.Inlines)
-    } else {
-        ConvertTo-SpectreMarkup -Text $Line
-    }
+    $converted = ConvertTo-SpectreMarkup -Text $Line
 
     if (-not $Fade.IsPresent) {
         $converted

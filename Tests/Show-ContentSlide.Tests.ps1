@@ -14,7 +14,6 @@ BeforeAll {
     . (Join-Path $modulePath 'Private/New-TableRenderable.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-TableCell.ps1')
     . (Join-Path $modulePath 'Private/ConvertTo-CodeBlockSegment.ps1')
-    . (Join-Path $modulePath 'Private/ConvertTo-DeckSemanticSlide.ps1')
     . (Join-Path $modulePath 'Private/Show-ContentSlide.ps1')
 
     # Import dependency for type availability
@@ -26,94 +25,6 @@ BeforeAll {
 }
 
 Describe 'Show-ContentSlide' -Tag 'Unit' {
-    It 'Renders a semantic content slide without reparsing its source' {
-        $slide = [PSCustomObject]@{
-            Number = 1
-            Content = "### Heading`n`nText with **bold** and ``**literal**``.`n* first`n* second"
-        }
-        $model = ConvertTo-DeckSemanticSlide -Slide $slide -Settings @{} -VisibleBullets 1
-
-        { Show-ContentSlide -SemanticSlide $model -Settings @{ foreground = 'white' } } | Should -Not -Throw
-        Should -Invoke Out-SpectreHost -Times 1 -Exactly
-    }
-
-    It 'Represents highlighted code as semantic tokens and adapts them to Spectre' {
-        $slide = [PSCustomObject]@{
-            Number = 1
-            Content = @'
-```powershell
-Get-Process
-```
-'@
-        }
-
-        $model = ConvertTo-DeckSemanticSlide -Slide $slide
-        $block = $model.Blocks[0]
-
-        $block.IsHighlighted | Should -BeTrue
-        ($block.Lines.Tokens.Text -join '') | Should -Be 'Get-Process'
-        { New-CodeBlockPanel -SemanticBlock $block } | Should -Not -Throw
-    }
-
-    It 'Retains plain-text semantics for unsupported code languages' {
-        $slide = [PSCustomObject]@{
-            Number = 1
-            Content = @'
-```brainfuck
-**literal**
-```
-'@
-        }
-
-        $model = ConvertTo-DeckSemanticSlide -Slide $slide
-        $block = $model.Blocks[0]
-
-        $block.IsHighlighted | Should -BeFalse
-        $block.Content | Should -Be '**literal**'
-        { New-CodeBlockPanel -SemanticBlock $block } | Should -Not -Throw
-    }
-
-    It 'Represents table cells, alignment, and links in shared semantics' {
-        $slide = [PSCustomObject]@{
-            Number = 1
-            Content = @'
-| **Name** | Value |
-| :------- | ----: |
-| `**literal**` | [site](https://example.com) |
-'@
-        }
-
-        $model = ConvertTo-DeckSemanticSlide -Slide $slide
-        $block = $model.Blocks[0]
-
-        $block.Columns[0].Alignment | Should -Be 'Left'
-        $block.Columns[1].Alignment | Should -Be 'Right'
-        ($block.Columns[0].Inlines | Where-Object Type -eq 'Bold').Text | Should -Be 'Name'
-        $block.Rows[0][0].Inlines[0].Type | Should -Be 'Code'
-        $block.Rows[0][0].Inlines[0].Text | Should -Be '**literal**'
-        $block.Rows[0][1].Inlines[0].Url | Should -Be 'https://example.com'
-        { New-TableRenderable -SemanticTable $block } | Should -Not -Throw
-    }
-
-    It 'Preserves heading color semantics without stripping color-like text from inline code' {
-        $slide = [PSCustomObject]@{
-            Number = 1
-            Content = '### **<red>Heading</red>** and `<red>literal</red>`'
-        }
-        $script:figletText = $null
-        $script:figletColor = $null
-        Mock New-FigletText {
-            $script:figletText = $Text
-            $script:figletColor = $Color
-            [Spectre.Console.FigletText]::new($Text)
-        }
-
-        Show-ContentSlide -Slide $slide -Settings @{ foreground = 'white' }
-
-        $script:figletText | Should -Be '**Heading** and `<red>literal</red>`'
-        $script:figletColor.ToString() | Should -Be 'red'
-    }
-
     Context 'When rendering a content slide with header' {
         BeforeAll {
             $slide = [PSCustomObject]@{
@@ -306,12 +217,12 @@ After
                 IsBlank    = $false
             }
             $settings = @{ foreground = 'white' }
-            Mock New-CodeBlockPanel { [Spectre.Console.Text]::new($SemanticBlock.Content) }
+            Mock New-CodeBlockPanel { [Spectre.Console.Text]::new($Content) }
             Mock Get-SpectreImage { [Spectre.Console.Text]::new('image') }
 
             Show-ContentSlide -Slide $slide -Settings $settings
 
-            Should -Invoke New-CodeBlockPanel -Times 1 -Exactly -ParameterFilter { $SemanticBlock.Content -eq '![example](example.png)' }
+            Should -Invoke New-CodeBlockPanel -Times 1 -Exactly -ParameterFilter { $Content -eq '![example](example.png)' }
             Should -Invoke Get-SpectreImage -Times 0 -Exactly
         }
     }
@@ -365,11 +276,11 @@ Get-Process
             }
             $settings = @{ foreground = 'white'; fadeBullets = $true; fadeColor = 'grey19' }
 
-            Mock Format-ProgressiveBulletLine { $SemanticLine.Source }
+            Mock Format-ProgressiveBulletLine { $Line }
             Show-ContentSlide -Slide $slide -Settings $settings -VisibleBullets 2
 
-            Should -Invoke Format-ProgressiveBulletLine -Times 1 -Exactly -ParameterFilter { $SemanticLine.Source -like '* first' -and $Fade }
-            Should -Invoke Format-ProgressiveBulletLine -Times 1 -Exactly -ParameterFilter { $SemanticLine.Source -like '* second' -and -not $Fade }
+            Should -Invoke Format-ProgressiveBulletLine -Times 1 -Exactly -ParameterFilter { $Line -like '* first' -and $Fade }
+            Should -Invoke Format-ProgressiveBulletLine -Times 1 -Exactly -ParameterFilter { $Line -like '* second' -and -not $Fade }
         }
     }
 

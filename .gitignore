@@ -15,10 +15,6 @@ Sources/packages/*
 Lib/Default/*
 Lib/Standard/*
 Lib/Core/*
-Build/PdfEngine/bin/*
-Build/PdfEngine/obj/*
-Tests/PdfInspector/bin/*
-Tests/PdfInspector/obj/*
 
 # Test output artifacts
 testResults.xml
