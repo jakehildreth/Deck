@@ -271,8 +271,8 @@ A much longer line that establishes the content group width.
         $border = $page.Paths | Where-Object {
             $_.Operation -eq '1' -and ($_.StrokeColor -join ',') -eq '0,0,1'
         } | Select-Object -Last 1
-        $background.Width | Should -Be ($page.Width - 72)
-        [Math]::Abs($background.Width / $background.Height - 1864 / 1120) | Should -BeLessThan 0.01
+        $background.Height | Should -Be ($page.Height - 72)
+        [Math]::Abs($background.Width / $background.Height - 100 / (40 * 2)) | Should -BeLessThan 0.01
         [Math]::Abs(($background.X + $background.Width / 2) - $page.Width / 2) | Should -BeLessThan 1
         [Math]::Abs(($background.Y + $background.Height / 2) - $page.Height / 2) | Should -BeLessThan 1
         [Math]::Abs(($background.X + $background.Width / 2) - ($border.X + $border.Width / 2)) | Should -BeLessThan 1
