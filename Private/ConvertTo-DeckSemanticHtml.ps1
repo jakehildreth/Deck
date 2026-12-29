@@ -272,28 +272,31 @@ function ConvertTo-DeckSemanticHtml {
     [void]$document.AppendLine(":root { --page-width: ${pageWidthCss}in; --page-height: ${pageHeightCss}in; --page-margin: ${marginCss}in; }")
     [void]$document.AppendLine("@page { size: $PageSize $pageOrientation; margin: $normalizedMargin; }")
     [void]$document.AppendLine('html, body { margin: 0; padding: 0; background: white; }')
-    [void]$document.AppendLine('body { font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace; font-size: 14pt; line-height: 1.35; }')
+    [void]$document.AppendLine('body { font-family: "Cascadia Mono", "SFMono-Regular", Consolas, monospace; font-size: 14pt; line-height: 0.9; }')
     [void]$document.AppendLine('.slide-region { box-sizing: border-box; display: flex; align-items: center; justify-content: center; width: calc(var(--page-width) - 2 * var(--page-margin)); height: calc(var(--page-height) - 2 * var(--page-margin)); min-width: 0; min-height: 0; overflow: hidden; }')
     [void]$document.AppendLine('.slide-layout > .slide-region { break-after: page; } .slide-layout > .slide-region:last-child { break-after: auto; }')
-    [void]$document.AppendLine('.slide-frame { position: relative; flex: none; }')
+    [void]$document.AppendLine(".slide-frame { position: relative; flex: none; background: $background; color: $foreground; }")
     # The border is an untransformed inset overlay so print rasterizers keep all four edges visible.
     [void]$document.AppendLine(".slide-border { position: absolute; top: 0; left: 0; width: 100%; height: 100%; box-sizing: border-box; pointer-events: none; z-index: 2; border: $borderCss; }")
-    [void]$document.AppendLine(".slide { box-sizing: border-box; position: absolute; top: 0; left: 0; display: flex; flex-direction: column; justify-content: center; padding: calc(var(--slide-advance, 0px) * 4); overflow: visible; transform-origin: top left; background: $background; color: $foreground; }")
+    [void]$document.AppendLine('.slide { box-sizing: border-box; position: absolute; top: 0; left: 0; display: flex; align-items: center; justify-content: center; padding: calc(var(--slide-advance, 0px) * 4); overflow: visible; transform-origin: top left; color: inherit; }')
+    [void]$document.AppendLine('.slide-content { box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-start; width: max-content; max-width: 100%; text-align: left; }')
+    [void]$document.AppendLine('.slide-help, .slide-pagination { position: absolute; top: 0; z-index: 1; white-space: nowrap; }')
+    [void]$document.AppendLine('.slide-help, .slide-pagination { left: 0; }')
     [void]$document.AppendLine('.page { box-sizing: border-box; display: grid; grid-template-rows: minmax(0, 45fr) minmax(0, 55fr); gap: 0.125in; width: calc(var(--page-width) - 2 * var(--page-margin)); height: calc(var(--page-height) - 2 * var(--page-margin)); break-after: page; }')
     [void]$document.AppendLine('.page:last-child { break-after: auto; } .page > .slide-region { width: 100%; height: 100%; }')
     [void]$document.AppendLine('.notes { box-sizing: border-box; min-height: 0; overflow: hidden; color: #111111; font-size: var(--notes-font-size, 11pt); line-height: 1.2; white-space: pre-wrap; } .notes a { color: inherit; }')
-    [void]$document.AppendLine('.slide.title, .slide.section { display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }')
     [void]$document.AppendLine('.print-friendly .faded, .print-friendly .faded * { color: #666666 !important; }')
     [void]$document.AppendLine('h1 { font-size: 32pt; color: var(--h1-color); } h2 { font-size: 28pt; color: var(--h2-color); } h3 { font-size: 22pt; color: var(--h3-color); }')
     [void]$document.AppendLine('pre.figlet { margin: 0; font-size: 12pt; line-height: 1; white-space: pre; text-align: left; }')
-    [void]$document.AppendLine('.line { min-height: 1.35em; white-space: pre-wrap; } .bullet { padding-left: 1em; }')
-    [void]$document.AppendLine('pre { white-space: pre-wrap; } code { font-family: inherit; } a { color: inherit; }')
+    [void]$document.AppendLine('.line { min-height: 0.9em; white-space: pre-wrap; } .bullet { padding-left: 1em; }')
+    [void]$document.AppendLine('pre { white-space: pre-wrap; } pre.code-panel { margin: 0; padding: 0.5em 1em; border: 1px solid currentColor; white-space: pre-wrap; } code { font-family: inherit; } a { color: inherit; }')
     [void]$document.AppendLine('table { border-collapse: collapse; } th, td { border: 1px solid currentColor; padding: 0.2em 0.5em; text-align: left; }')
     [void]$document.AppendLine('.columns { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 1em; }')
-    [void]$document.AppendLine('.image-layout { display: grid; grid-template-columns: 3fr 2fr; gap: 1em; align-items: center; height: 100%; }')
-    [void]$document.AppendLine('.image-copy { min-width: 0; }')
-    [void]$document.AppendLine('.image-asset { display: flex; align-items: center; justify-content: center; min-width: 0; height: 100%; }')
-    [void]$document.AppendLine('img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }')
+    [void]$document.AppendLine('.slide.image .slide-content { width: 100%; height: 100%; }')
+    [void]$document.AppendLine('.image-layout { display: grid; grid-template-columns: 3fr 2fr; gap: 1em; align-items: stretch; height: 100%; }')
+    [void]$document.AppendLine('.image-copy { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: 100%; padding: 1em; } .image-copy-content { display: flex; flex-direction: column; justify-content: center; width: 100%; height: 100%; }')
+    [void]$document.AppendLine('.image-asset { box-sizing: border-box; display: flex; align-items: center; justify-content: center; min-width: 0; height: 100%; padding: 1em; }')
+    [void]$document.AppendLine('img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; } .image-asset img { width: 100%; height: 100%; }')
     [void]$document.AppendLine('.image-placeholder { box-sizing: border-box; width: 100%; padding: 1em; border: 1px dashed currentColor; text-align: center; }')
     [void]$document.AppendLine("</style></head><body class=`"$layoutClass$printClass`">")
 
@@ -376,7 +379,7 @@ function ConvertTo-DeckSemanticHtml {
             }
             'Code' {
                 if ($Block.IsHighlighted -and $Block.Lines.Count -gt 0) {
-                    [void]$html.AppendLine('<pre><code>')
+                    [void]$html.AppendLine('<pre class="code-panel"><code>')
                     foreach ($line in $Block.Lines) {
                         foreach ($token in $line.Tokens) {
                             $tokenText = [System.Net.WebUtility]::HtmlEncode([string]$token.Text)
@@ -406,7 +409,7 @@ function ConvertTo-DeckSemanticHtml {
                     [void]$html.AppendLine('</code></pre>')
                 } else {
                     $content = [System.Net.WebUtility]::HtmlEncode([string]$Block.Content)
-                    [void]$html.AppendLine("<pre><code>$content</code></pre>")
+                    [void]$html.AppendLine("<pre class=`"code-panel`"><code>$content</code></pre>")
                 }
             }
             'Table' {
@@ -507,6 +510,7 @@ function ConvertTo-DeckSemanticHtml {
         $html.ToString()
     }
 
+    $slideIndex = 0
     foreach ($slide in $SemanticSlides) {
         $type = [string]$slide.Type
         $slideSettings = if ($slide.PSObject.Properties['Settings'] -and $slide.Settings) { $slide.Settings } else { $Settings }
@@ -522,6 +526,7 @@ function ConvertTo-DeckSemanticHtml {
             [void]$document.AppendLine('<div class="slide-region"><div class="slide-frame">')
         }
         [void]$document.AppendLine("<section class=`"slide $($type.ToLowerInvariant())`" data-terminal-width=`"$TerminalWidth`" data-terminal-height=`"$TerminalHeight`" style=`"$($headingStyles -join '; ')`">")
+        [void]$document.AppendLine('<div class="slide-content">')
         if ($type -eq 'MultiColumn') {
             [void]$document.Append((& $emitBlocks $slide.Blocks))
             [void]$document.AppendLine('<div class="columns">')
@@ -532,15 +537,24 @@ function ConvertTo-DeckSemanticHtml {
             }
             [void]$document.AppendLine('</div>')
         } elseif ($type -eq 'Image') {
-            [void]$document.AppendLine('<div class="image-layout"><div class="image-copy">')
+            [void]$document.AppendLine('<div class="image-layout"><div class="image-copy"><div class="image-copy-content">')
             [void]$document.Append((& $emitBlocks @($slide.Blocks | Where-Object Type -ne 'Image')))
-            [void]$document.AppendLine('</div><div class="image-asset">')
+            [void]$document.AppendLine('</div></div><div class="image-asset">')
             [void]$document.Append((& $emitBlocks @($slide.Blocks | Where-Object Type -eq 'Image')))
             [void]$document.AppendLine('</div></div>')
         } else {
             [void]$document.Append((& $emitBlocks $slide.Blocks))
         }
+        [void]$document.AppendLine('</div>')
         [void]$document.AppendLine('</section>')
+        if ($slideIndex -eq 0) {
+            $helpColor = if ($PrintFriendly.IsPresent) { '#666666' } else { '#5f5f5f' }
+            [void]$document.AppendLine("<div class=`"slide-help`" style=`"color:$helpColor`">press ? for help</div>")
+        } elseif ($slideSettings.pagination -eq $true) {
+            $pagination = Format-PaginationText -CurrentSlide ($slideIndex + 1) -TotalSlides $SemanticSlides.Count -Style ([string]$slideSettings.paginationStyle)
+            $pagination = [System.Net.WebUtility]::HtmlEncode($pagination)
+            [void]$document.AppendLine("<div class=`"slide-pagination`" style=`"color:$borderColor`">$pagination</div>")
+        }
         [void]$document.AppendLine('<div class="slide-border" aria-hidden="true"></div>')
         if ($IncludeSpeakerNotes.IsPresent) {
             $notes = & $emitNotes ([string]$slide.Notes)
@@ -548,6 +562,7 @@ function ConvertTo-DeckSemanticHtml {
         } else {
             [void]$document.AppendLine('</div></div>')
         }
+        $slideIndex++
     }
 
     if ($PrintFriendly.IsPresent) {
@@ -651,11 +666,17 @@ function ConvertTo-DeckSemanticHtml {
     const paddingReference = slides.length > 0 ? slides[0] : document.body;
     const referenceStyle = getComputedStyle(paddingReference);
     context.font = `${referenceStyle.fontStyle} ${referenceStyle.fontWeight} ${referenceStyle.fontSize} ${referenceStyle.fontFamily}`;
-    document.documentElement.style.setProperty('--slide-advance', `${context.measureText('M').width}px`);
-    const overflow = slides.flatMap((slide, index) =>
-        slide.scrollWidth > slide.clientWidth + 1 || slide.scrollHeight > slide.clientHeight + 1
+    const slideAdvance = context.measureText('M').width;
+    document.documentElement.style.setProperty('--slide-advance', `${slideAdvance}px`);
+    const overflow = slides.flatMap((slide, index) => {
+        const style = getComputedStyle(slide);
+        const content = slide.querySelector('.slide-content');
+        const availableWidth = Number(slide.dataset.canvasWidth) - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const availableHeight = Number(slide.dataset.canvasHeight) - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        return content.scrollWidth > availableWidth + 1 || content.scrollHeight > availableHeight + 1
             ? [`Slide ${index + 1} overflows its ${slide.dataset.terminalWidth} by ${slide.dataset.terminalHeight} virtual canvas.`]
-            : []);
+            : [];
+    });
     if (overflow.length > 0) {
         document.documentElement.dataset.slideOverflow = overflow.join(' ');
         return;
@@ -669,6 +690,15 @@ function ConvertTo-DeckSemanticHtml {
         frame.style.width = `${width * scale}px`;
         frame.style.height = `${height * scale}px`;
         slide.style.transform = `scale(${scale})`;
+        const style = getComputedStyle(slide);
+        for (const chrome of frame.querySelectorAll('.slide-help, .slide-pagination')) {
+            chrome.style.fontSize = `${parseFloat(style.fontSize) * scale}px`;
+            chrome.style.lineHeight = `${parseFloat(style.lineHeight) * scale}px`;
+            chrome.style.left = `${slideAdvance * scale}px`;
+            if (chrome.classList.contains('slide-pagination')) {
+                chrome.style.left = `${width * scale - slideAdvance * scale - chrome.offsetWidth}px`;
+            }
+        }
     }
     document.documentElement.dataset.layoutReady = 'true';
 })();</script>

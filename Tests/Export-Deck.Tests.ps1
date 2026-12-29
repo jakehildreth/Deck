@@ -249,6 +249,122 @@ First **bold** line.
         $pdf.Pages[2].Text | Should -Match 'progressive two'
     }
 
+    It 'Shares background and border geometry and centers a left-aligned content group' {
+        $source = Join-Path $TestDrive 'centered-content.md'
+        $output = Join-Path $TestDrive 'centered-content.pdf'
+        Set-Content -Path $source -Value @'
+---
+background: Black
+foreground: Cyan1
+border: Blue
+---
+Short
+A much longer line that establishes the content group width.
+'@
+
+        Export-Deck -Format Pdf -Path $source -OutputPath $output -TerminalWidth 100 -TerminalHeight 40 -Confirm:$false
+
+        $page = (Get-PdfStructure -Path $output).Pages[0]
+        $background = $page.Paths | Where-Object {
+            $_.Operation -eq '2' -and ($_.FillColor -join ',') -eq '0,0,0'
+        } | Select-Object -Last 1
+        $border = $page.Paths | Where-Object {
+            $_.Operation -eq '1' -and ($_.StrokeColor -join ',') -eq '0,0,1'
+        } | Select-Object -Last 1
+        $background.Width | Should -Be ($page.Width - 72)
+        [Math]::Abs($background.Width / $background.Height - 1864 / 1120) | Should -BeLessThan 0.01
+        [Math]::Abs(($background.X + $background.Width / 2) - $page.Width / 2) | Should -BeLessThan 1
+        [Math]::Abs(($background.Y + $background.Height / 2) - $page.Height / 2) | Should -BeLessThan 1
+        [Math]::Abs(($background.X + $background.Width / 2) - ($border.X + $border.Width / 2)) | Should -BeLessThan 1
+        [Math]::Abs(($background.Y + $background.Height / 2) - ($border.Y + $border.Height / 2)) | Should -BeLessThan 1
+        [Math]::Abs($background.Width - $border.Width) | Should -BeLessThan 2
+        [Math]::Abs($background.Height - $border.Height) | Should -BeLessThan 2
+
+        $short = $page.TextRuns | Where-Object Text -eq 'Short' | Select-Object -First 1
+        $long = $page.TextRuns | Where-Object Text -Match '^A much longer line' | Select-Object -First 1
+        $short.X | Should -Be $long.X
+        [Math]::Abs(($long.X + $long.EndX) - $page.Width) | Should -BeLessThan 1
+        [Math]::Abs((($short.Y + $long.Y) / 2) - ($border.Y + $border.Height / 2)) | Should -BeLessThan $long.FontSize
+    }
+
+    It 'Exports terminal help and configured pagination inside the slide frame' {
+        $source = Join-Path $TestDrive 'pagination.md'
+        $output = Join-Path $TestDrive 'pagination.pdf'
+        Set-Content -Path $source -Value @'
+---
+pagination: true
+paginationStyle: minimal
+---
+First slide
+
+---
+
+Second slide
+
+---
+
+<!-- paginationStyle: fraction -->
+Third slide
+
+---
+
+<!-- paginationStyle: progress -->
+Fourth slide
+
+---
+
+<!-- paginationStyle: dots -->
+Fifth slide
+'@
+
+        Export-Deck -Format Pdf -Path $source -OutputPath $output -TerminalWidth 100 -TerminalHeight 40 -Confirm:$false
+
+        $pdf = Get-PdfStructure -Path $output
+        $pdf.NumberOfPages | Should -Be 5
+        $help = $pdf.Pages[0].TextRuns | Where-Object Text -eq 'press ? for help' | Select-Object -First 1
+        $help | Should -Not -BeNullOrEmpty
+        @($pdf.Pages[0].TextRuns | Where-Object Text -eq '1').Count | Should -Be 0
+        @($pdf.Pages[1].TextRuns | Where-Object Text -eq '2').Count | Should -Be 1
+        $fraction = $pdf.Pages[2].TextRuns | Where-Object Text -eq '3/5' | Select-Object -First 1
+        $fraction | Should -Not -BeNullOrEmpty
+        $pdf.Pages[3].Text | Should -Match '████████░░'
+        $pdf.Pages[4].Text | Should -Match '○ ○ ○ ○ ●'
+
+        $border = $pdf.Pages[0].Paths | Where-Object Operation -eq '1' | Select-Object -Last 1
+        $help.X | Should -BeGreaterThan $border.X
+        $help.X | Should -BeLessThan ($pdf.Pages[0].Width / 2)
+        $help.Y | Should -BeGreaterThan ($border.Y + $border.Height - 2 * $help.FontSize)
+        $fraction.EndX | Should -BeGreaterThan ($pdf.Pages[2].Width / 2)
+        $fraction.EndX | Should -BeLessThan ($border.X + $border.Width)
+        $fraction.Y | Should -BeGreaterThan ($border.Y + $border.Height - 2 * $fraction.FontSize)
+    }
+
+    It 'Draws a terminal-style border around exported code panels' {
+        $source = Join-Path $TestDrive 'code-panel.md'
+        $output = Join-Path $TestDrive 'code-panel.pdf'
+        Set-Content -Path $source -Value @'
+### Code Panel
+
+```powershell
+Get-Process | Select-Object -First 1
+```
+'@
+
+        Export-Deck -Format Pdf -Path $source -OutputPath $output -TerminalWidth 100 -TerminalHeight 40 -Confirm:$false
+
+        $page = (Get-PdfStructure -Path $output).Pages[0]
+        $slideBorder = $page.Paths | Where-Object Operation -eq '1' | Sort-Object Width -Descending | Select-Object -First 1
+        $codeBorder = $page.Paths | Where-Object {
+            $_.Operation -eq '1' -and $_.Width -lt $slideBorder.Width - 10 -and $_.Height -lt $slideBorder.Height - 10
+        } | Select-Object -First 1
+        $codeBorder | Should -Not -BeNullOrEmpty
+        $code = $page.TextRuns | Where-Object Text -Match 'Get-Process' | Select-Object -First 1
+        $code.X | Should -BeGreaterThan $codeBorder.X
+        $code.EndX | Should -BeLessThan ($codeBorder.X + $codeBorder.Width)
+        $code.Y | Should -BeGreaterThan $codeBorder.Y
+        $code.Y | Should -BeLessThan ($codeBorder.Y + $codeBorder.Height)
+    }
+
     It 'Exports a comprehensive landscape deck with every slide type and rich content' {
         $source = Join-Path $PSScriptRoot 'Fixtures' 'Pdf' 'Comprehensive.md'
         $output = if ($script:pdfArtifactPath) {
@@ -368,6 +484,7 @@ Right `code`.
         $pdf.NumberOfPages | Should -Be 2
         $pdf.Pages[0].Text | Should -Match 'Image caption\.'
         @($pdf.Pages[0].Images).Count | Should -Be 1
+        $pdf.Pages[0].Images[0].DisplayHeight | Should -BeGreaterThan 180
         $pdf.Pages[0].AltTexts | Should -Contain 'Pixel'
         $pdf.Pages[1].Text | Should -Match 'Left bold\.'
         $pdf.Pages[1].Text | Should -Match 'Right code\.'
@@ -1403,7 +1520,7 @@ Describe 'Export-Deck slide chrome regressions' {
         function Get-DeckSlideContentBox {
             param([Parameter(Mandatory = $true)]$Page)
 
-            $runs = @($Page.TextRuns)
+            $runs = @($Page.TextRuns | Where-Object Text -ne 'press ? for help')
             [pscustomobject]@{
                 Left = ($runs.X | Measure-Object -Minimum).Minimum
                 Right = ($runs.EndX | Measure-Object -Maximum).Maximum
@@ -1484,35 +1601,22 @@ Right column body.
         }
     }
 
-    It 'Uses one consistent content inset across slide types and both layouts' {
+    It 'Centers content groups across slide types and both layouts' {
         $landscapeOutput = Join-Path $TestDrive 'chrome-inset-landscape.pdf'
         $notesOutput = Join-Path $TestDrive 'chrome-inset-notes.pdf'
         Export-Deck -Format Pdf -Path $script:chromeDeckSource -OutputPath $landscapeOutput -Confirm:$false
         Export-Deck -Format Pdf -Path $script:chromeDeckSource -OutputPath $notesOutput -IncludeSpeakerNotes -Confirm:$false
 
-        # Left-aligned slide types must share one scale-invariant inset ratio in each layout.
-        $leftAligned = @(2, 3, 4)
         foreach ($pdf in @((Get-PdfStructure -Path $landscapeOutput), (Get-PdfStructure -Path $notesOutput))) {
-            $ratios = foreach ($index in $leftAligned) {
+            # The image layout fills the content area, so its visible ink is not the group bounds.
+            foreach ($index in @(0, 1, 2, 4)) {
                 $page = $pdf.Pages[$index]
                 $border = Get-DeckSlideBorder -Page $page
                 $border | Should -Not -BeNullOrEmpty -Because "slide $($index + 1) must carry the Deck border"
                 $content = Get-DeckSlideContentBox -Page $page
-                ($content.Left - $border.X) / $border.Width
-            }
-            ($ratios | Measure-Object -Maximum).Maximum | Should -BeGreaterThan 0
-            (($ratios | Measure-Object -Maximum).Maximum - ($ratios | Measure-Object -Minimum).Minimum) | Should -BeLessThan 0.005
-        }
-
-        # Centered slide types keep their content centered within the same bordered box.
-        foreach ($pdf in @((Get-PdfStructure -Path $landscapeOutput), (Get-PdfStructure -Path $notesOutput))) {
-            foreach ($index in @(0, 1)) {
-                $page = $pdf.Pages[$index]
-                $border = Get-DeckSlideBorder -Page $page
-                $content = Get-DeckSlideContentBox -Page $page
                 $contentCenter = ($content.Left + $content.Right) / 2
                 $borderCenter = $border.X + $border.Width / 2
-                ([Math]::Abs($contentCenter - $borderCenter) / $border.Width) | Should -BeLessThan 0.01
+                ([Math]::Abs($contentCenter - $borderCenter) / $border.Width) | Should -BeLessThan 0.01 -Because "slide $($index + 1) content must be centered"
             }
         }
     }
