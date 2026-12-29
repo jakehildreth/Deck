@@ -115,6 +115,18 @@ Describe 'Build-Module clean child process invocation' -Tag 'Unit' {
 }
 
 Describe 'Build-Module gallery dependencies' -Tag 'Unit' {
+    It 'Should keep runtime rendering dependencies out of RequiredModules' {
+        $manifest = Import-PowerShellDataFile (Join-Path $PSScriptRoot '..' 'Deck.psd1')
+        $requiredModules = @($manifest.RequiredModules | ForEach-Object {
+            if ($_ -is [string]) { $_ } else { $_.ModuleName }
+        })
+
+        $requiredModules | Should -Not -Contain 'TextMate'
+        $requiredModules | Should -Not -Contain 'PwshSpectreConsole'
+        $requiredModules | Should -Contain 'Microsoft.PowerShell.PSResourceGet'
+        $manifest.PowerShellVersion | Should -Be '7.6'
+    }
+
     AfterEach {
         Remove-Variable -Name DeckTestExternalModules, DeckTestSkippedModules -Scope Global -ErrorAction SilentlyContinue
     }

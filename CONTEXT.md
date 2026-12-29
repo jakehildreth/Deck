@@ -1,6 +1,6 @@
 # Deck
 
-Terminal presentations from Markdown using PowerShell 7.4+ and Spectre.Console.
+Terminal presentations from Markdown using PowerShell 7.6+ and Spectre.Console.
 
 ## Language
 

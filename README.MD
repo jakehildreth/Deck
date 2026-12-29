@@ -3,7 +3,7 @@
 
 Terminal-based presentations from Markdown files using ~~PowerPoint~~ PowerShell.
 
-![PowerShell 7.4+](https://img.shields.io/badge/PowerShell-7.4%2B-blue)
+![PowerShell 7.6+](https://img.shields.io/badge/PowerShell-7.6%2B-blue)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20arm64%20%7C%20Linux-lightgrey)
 [![PSGallery](https://img.shields.io/powershellgallery/v/Deck)](https://www.powershellgallery.com/packages/Deck)
 ![License](https://img.shields.io/badge/license-MIT%20w%2FCommons%20Clause-green)
@@ -86,7 +86,7 @@ For speaker notes and two-terminal presenting, see [Examples/PresenterView.md](E
 
 ## Requirements
 
-- PowerShell 7.4 or later
+- PowerShell 7.6 or later
 - [TextMate](https://github.com/trackd/TextMate) (auto-installed if missing; transitively loads PwshSpectreConsole)
 - Windows, Linux, or macOS (Apple Silicon only — x64 Intel macOS is not supported)
 

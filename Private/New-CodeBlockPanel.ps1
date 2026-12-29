@@ -42,7 +42,7 @@ function New-CodeBlockPanel {
         Spectre.Console.IRenderable. A Panel (or aligned Panel) renderable for composition into slide layouts.
 
     .NOTES
-        Requires TextMate module (loaded transitively via Import-DeckDependency).
+        Requires TextMate (loaded explicitly by Import-DeckDependency).
         Falls back gracefully when TextMate or the requested language grammar is unavailable.
     #>
     [CmdletBinding()]

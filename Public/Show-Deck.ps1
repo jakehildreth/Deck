@@ -163,8 +163,8 @@
         heading, or pagination.
 
         Requirements:
-        - PowerShell 7.4 or later
-        - TextMate module (auto-installed if missing; transitively loads PwshSpectreConsole)
+        - PowerShell 7.6 or later
+        - TextMate and PwshSpectreConsole modules (auto-installed if missing)
 
         Frontmatter Settings (YAML block at top of file, all keys optional):
 

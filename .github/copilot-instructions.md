@@ -1,6 +1,6 @@
 # Deck Module Guidelines
 
-Terminal presentations from Markdown using PowerShell 7.4+ and Spectre.Console.
+Terminal presentations from Markdown using PowerShell 7.6+ and Spectre.Console.
 
 ## Code Style
 
@@ -20,9 +20,9 @@ Always skip parsing markup inside code:
 ## Architecture
 
 ### Dependencies
-- **TextMate** v0.3.0 — syntax highlighting for fenced code blocks via `Format-TextMate`. Loaded at runtime via [Import-DeckDependency.ps1](../Private/Import-DeckDependency.ps1); falls back to `Install-PSResource`, then sad ASCII art. Declared in `RequiredModules`
-- **PwshSpectreConsole** — rendering (tables, panels, aligned content, colors). Loaded transitively by TextMate
-- **Microsoft.PowerShell.PSResourceGet** 1.2.0
+- **TextMate** — syntax highlighting for fenced code blocks via `Format-TextMate`. Installed and loaded at runtime via [Import-DeckDependency.ps1](../Private/Import-DeckDependency.ps1); falls back to sad ASCII art. Kept out of `RequiredModules` so fresh-system auto-install can run
+- **PwshSpectreConsole** — rendering (tables, panels, aligned content, colors). Installed and loaded explicitly because TextMate 0.4+ does not declare it as a dependency. Also kept out of `RequiredModules`
+- **Microsoft.PowerShell.PSResourceGet** 1.3.1
 
 ### Public API
 - `Show-Deck` — the only exported cmdlet. Accepts `-Path` (file or URL), `-Strict`, `-StartSlide`, `-PresenterMode`, and `-AudienceMode`, plus frontmatter overrides
